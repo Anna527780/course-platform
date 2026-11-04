@@ -1,9 +1,14 @@
 require("dotenv").config();
 
 const express = require("express");
+const cors = require("cors"); // Перенесено наверх
 const app = express();
 
+app.use(cors()); // Теперь используется после импорта
 app.use(express.json());
+
+const path = require("path");
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const courseRoutes = require("./routes/courses");
 app.use("/api/courses", courseRoutes);

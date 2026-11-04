@@ -1,5 +1,18 @@
-
 const { Course } = require("../models");
+const multer = require("multer");
+const path = require("path");
+
+// Настройка хранилища для загружаемых файлов
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, "uploads/"); // Файлы будут сохраняться в папку uploads
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  },
+});
+const upload = multer({ storage: storage });
 
 const getAllCourses = async (req, res) => {
   try {
@@ -45,7 +58,14 @@ const createCourse = async (req, res) => {
       });
     }
 
-    const newCourse = await Course.create(req.body);
+    const courseData = { ...req.body };
+
+    // Если файл загружен, сохраняем путь к нему
+    if (req.file) {
+      courseData.imageUrl = `/uploads/${req.file.filename}`;
+    }
+
+    const newCourse = await Course.create(courseData);
     res.status(201).json(newCourse);
   } catch (error) {
     res.status(500).json({
@@ -76,7 +96,14 @@ const updateCourse = async (req, res) => {
       });
     }
 
-    await Course.update(req.body, { where: { id } });
+    const courseData = { ...req.body };
+
+    // Если загружен новый файл, обновляем картинку
+    if (req.file) {
+      courseData.imageUrl = `/uploads/${req.file.filename}`;
+    }
+
+    await Course.update(courseData, { where: { id } });
     const updatedCourse = await Course.findByPk(id);
     res.json(updatedCourse);
   } catch (error) {
@@ -145,6 +172,7 @@ const updateProgress = async (req, res) => {
 };
 
 module.exports = {
+  upload,
   getAllCourses,
   getCourseById,
   createCourse,

@@ -1,30 +1,6 @@
 import { useState, useEffect } from "react";
-import { useLocalStorage } from "./hooks/useLocalStorage";
+import { fetchCourses, addCourse, deleteCourse, updateCourse } from "./api";
 import "./CourseList.css";
-
-const initialCourses = [
-  {
-    id: 1,
-    title: "Python-разработчик",
-    category: "Программирование",
-    level: "Начальный",
-    price: 0,
-  },
-  {
-    id: 2,
-    title: "Специалист по кибербезопасности",
-    category: "Программирование",
-    level: "Продвинутый",
-    price: 49.99,
-  },
-  {
-    id: 3,
-    title: "1С-разработчик",
-    category: "Программирование",
-    level: "Средний",
-    price: 39.99,
-  },
-];
 
 const ALL_CATEGORIES = [
   "Все направления",
@@ -38,23 +14,127 @@ const ALL_CATEGORIES = [
 ];
 
 export default function CourseList() {
-  const [courses, setCourses] = useLocalStorage("courses", initialCourses);
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("Все направления");
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // ЭФФЕКТ 1: Изменение заголовка страницы в зависимости от количества курсов
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState(null);
+
+  const [notification, setNotification] = useState(null);
+
+  const showNotify = (msg, type = "error") => {
+    setNotification({ msg, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const loadCourses = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetchCourses();
+      setCourses(response.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось загрузить курсы");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCourses();
+  }, []);
+
   useEffect(() => {
     document.title = `Курсы (${courses.length}) — Платформа`;
   }, [courses.length]);
 
-  const handleDelete = (id) => {
-    setCourses(courses.filter((c) => c.id !== id));
+  const handleDelete = async (id) => {
+    const deletedCourse = courses.find((c) => c.id === id);
+    if (!deletedCourse) return;
+
+    setCourses((prev) => prev.filter((c) => c.id !== id));
+    try {
+      await deleteCourse(id);
+      showNotify("Курс удалён", "success");
+    } catch (err) {
+      setCourses((prev) => [...prev, deletedCourse]);
+      showNotify(
+        err.response?.data?.message ||
+          "Ошибка при удалении (нужны права админа)",
+      );
+    }
   };
 
-  const handleAdd = (newCourse) => {
-    setCourses([...courses, { ...newCourse, id: Date.now() }]);
-    setIsModalOpen(false);
+  const handleSave = async (formData) => {
+    const isEditing = !!editingCourse;
+
+    // Вытаскиваем данные из FormData для мгновенного (оптимистичного) отображения
+    const optimisticData = {
+      title: formData.get("title"),
+      category: formData.get("category"),
+      level: formData.get("level"),
+      price: Number(formData.get("price")),
+      description: formData.get("description"),
+      duration: formData.get("duration"),
+      imageUrl: formData.get("image")
+        ? URL.createObjectURL(formData.get("image"))
+        : isEditing
+          ? editingCourse.imageUrl
+          : null,
+    };
+
+    if (isEditing) {
+      const oldCourse = editingCourse;
+      setCourses((prev) =>
+        prev.map((c) =>
+          c.id === oldCourse.id ? { ...c, ...optimisticData } : c,
+        ),
+      );
+      setIsModalOpen(false);
+
+      try {
+        const response = await updateCourse(oldCourse.id, formData);
+        setCourses((prev) =>
+          prev.map((c) => (c.id === oldCourse.id ? response.data : c)),
+        );
+        showNotify("Курс обновлён!", "success");
+      } catch (err) {
+        setCourses((prev) =>
+          prev.map((c) => (c.id === oldCourse.id ? oldCourse : c)),
+        );
+        showNotify(err.response?.data?.message || "Ошибка при обновлении");
+      }
+    } else {
+      const tempId = Date.now();
+      const optimisticCourse = { ...optimisticData, id: tempId };
+      setCourses((prev) => [...prev, optimisticCourse]);
+      setIsModalOpen(false);
+
+      try {
+        const response = await addCourse(formData);
+        setCourses((prev) =>
+          prev.map((c) => (c.id === tempId ? response.data : c)),
+        );
+        showNotify("Курс добавлен!", "success");
+      } catch (err) {
+        setCourses((prev) => prev.filter((c) => c.id !== tempId));
+        showNotify(err.response?.data?.message || "Ошибка при добавлении");
+      }
+    }
+  };
+
+  const openAddModal = () => {
+    setEditingCourse(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (course) => {
+    setEditingCourse(course);
+    setIsModalOpen(true);
   };
 
   const filteredCourses = courses.filter((course) => {
@@ -67,15 +147,62 @@ export default function CourseList() {
     return matchesSearch && matchesCategory;
   });
 
-  // ЭФФЕКТ 2: Подсчёт статистики
   const totalCourses = courses.length;
-  const freeCourses = courses.filter((c) => c.price === 0).length;
+  const freeCourses = courses.filter((c) => !c.price || c.price === 0).length;
   const paidCourses = totalCourses - freeCourses;
+
+  if (loading) {
+    return (
+      <div
+        className="main-wrapper"
+        style={{ textAlign: "center", padding: "100px" }}
+      >
+        <h2>⏳ Загрузка данных...</h2>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        className="main-wrapper"
+        style={{ textAlign: "center", padding: "100px" }}
+      >
+        <h2 style={{ color: "red" }}>❌ Ошибка</h2>
+        <p>{error}</p>
+        <button
+          className="btn-primary"
+          onClick={loadCourses}
+          style={{ marginTop: "20px" }}
+        >
+          Повторить
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="main-wrapper">
+      {notification && (
+        <div
+          style={{
+            position: "fixed",
+            top: "20px",
+            right: "20px",
+            padding: "15px",
+            borderRadius: "8px",
+            color: "white",
+            zIndex: 9999,
+            backgroundColor:
+              notification.type === "error" ? "#e53935" : "#43a047",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+          }}
+        >
+          {notification.msg}
+        </div>
+      )}
+
       <div className="page-container">
-        {/* 1. Фильтры-категории */}
         <div className="categories-row">
           {ALL_CATEGORIES.map((cat) => (
             <button
@@ -88,7 +215,6 @@ export default function CourseList() {
           ))}
         </div>
 
-        {/* 2. Поиск */}
         <div className="search-section">
           <input
             type="text"
@@ -99,7 +225,6 @@ export default function CourseList() {
           />
         </div>
 
-        {/* 3. Блок статистики (теперь под поиском) */}
         <div className="stats-container">
           <div className="stat-card">
             <span className="stat-value">{totalCourses}</span>
@@ -115,48 +240,91 @@ export default function CourseList() {
           </div>
         </div>
 
-        {/* 4. Шапка списка */}
         <div className="list-header">
           <h2 className="list-title">Курсы</h2>
-          <button className="btn-primary" onClick={() => setIsModalOpen(true)}>
+          <button className="btn-primary" onClick={openAddModal}>
             + Добавить курс
           </button>
         </div>
 
-        {/* 5. Сетка карточек */}
         <div className="course-grid">
           {filteredCourses.length === 0 ? (
             <div className="empty-state">В этой категории курсов пока нет.</div>
           ) : (
             filteredCourses.map((course, index) => (
               <div key={course.id} className="course-card">
+                {/* Блок вывода картинки */}
                 <div
-                  className={`card-image placeholder-${(index % 3) + 1}`}
-                ></div>
+                  className="card-image"
+                  style={{
+                    backgroundImage: course.imageUrl
+                      ? `url(http://localhost:3000${course.imageUrl})`
+                      : "none",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    backgroundColor: course.imageUrl
+                      ? "transparent"
+                      : "#e0e0e0",
+                    height: "150px",
+                    borderRadius: "8px 8px 0 0",
+                  }}
+                >
+                  {!course.imageUrl && (
+                    <div
+                      className={`placeholder-${(index % 3) + 1}`}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        borderRadius: "8px 8px 0 0",
+                      }}
+                    ></div>
+                  )}
+                </div>
 
                 <div className="card-content">
                   <h3 className="card-title">{course.title}</h3>
                   <div className="card-tags">
                     <span className="tag">
-                      {course.category || "Без категории"}
+                      {course.category || course.level || "Без категории"}
                     </span>
                   </div>
                   <div className="card-meta">
-                    <span>⏱ {course.level}</span>
+                    <span>
+                      ⏱{" "}
+                      {course.duration ||
+                        (course.durationHours
+                          ? `${course.durationHours} ч.`
+                          : "Не указано")}
+                    </span>
                   </div>
                   <div className="card-footer">
                     <span className="card-price">
-                      {course.price === 0
+                      {!course.price || course.price === 0
                         ? "Бесплатно"
                         : `${course.price} руб.`}
                     </span>
-                    <button
-                      className="btn-delete-icon"
-                      onClick={() => handleDelete(course.id)}
-                      title="Удалить"
-                    >
-                      ✕
-                    </button>
+                    <div style={{ display: "flex", gap: "10px" }}>
+                      <button
+                        onClick={() => openEditModal(course)}
+                        title="Редактировать"
+                        style={{
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          fontSize: "16px",
+                          color: "#1a73e8",
+                        }}
+                      >
+                        ✎
+                      </button>
+                      <button
+                        className="btn-delete-icon"
+                        onClick={() => handleDelete(course.id)}
+                        title="Удалить"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -166,22 +334,25 @@ export default function CourseList() {
       </div>
 
       {isModalOpen && (
-        <AddCourseModal
+        <CourseModal
+          initialData={editingCourse}
           onClose={() => setIsModalOpen(false)}
-          onAdd={handleAdd}
+          onSave={handleSave}
         />
       )}
     </div>
   );
 }
 
-// Модальное окно
-function AddCourseModal({ onClose, onAdd }) {
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [level, setLevel] = useState("Начальный");
-  const [price, setPrice] = useState("");
-  const [description, setDescription] = useState("");
+function CourseModal({ initialData, onClose, onSave }) {
+  const [title, setTitle] = useState(initialData?.title || "");
+  const [category, setCategory] = useState(initialData?.category || "");
+  const [level, setLevel] = useState(initialData?.level || "Начальный");
+  const [price, setPrice] = useState(initialData?.price || "");
+  const [description, setDescription] = useState(
+    initialData?.description || "",
+  );
+  const [image, setImage] = useState(null); // Состояние для файла
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -194,7 +365,22 @@ function AddCourseModal({ onClose, onAdd }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
-    onAdd({ title: title.trim(), category, level, price: Number(price) || 0 });
+
+    // Собираем FormData для отправки файла
+    const formData = new FormData();
+    formData.append("title", title.trim());
+    formData.append("category", category);
+    formData.append("level", level);
+    formData.append("price", Number(price) || 0);
+    formData.append("description", description);
+    formData.append("duration", initialData?.duration || "Не указано");
+
+    // Если картинка выбрана - прикрепляем
+    if (image) {
+      formData.append("image", image);
+    }
+
+    onSave(formData);
   };
 
   return (
@@ -203,6 +389,10 @@ function AddCourseModal({ onClose, onAdd }) {
         <button className="modal-close" onClick={onClose} type="button">
           ✕
         </button>
+        <h2 style={{ marginTop: 0, marginBottom: "20px" }}>
+          {initialData ? "Редактировать курс" : "Новый курс"}
+        </h2>
+
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
             <label className="form-label">Название курса</label>
@@ -217,9 +407,7 @@ function AddCourseModal({ onClose, onAdd }) {
               autoFocus
             />
             <div className="form-hint">
-              <span>
-                От 3 до 150 символов. Разрешены буквы, цифры, пробелы...
-              </span>
+              <span>От 3 до 150 символов.</span>
               <span>{title.length} / 150</span>
             </div>
           </div>
@@ -233,7 +421,7 @@ function AddCourseModal({ onClose, onAdd }) {
               required
             >
               <option value="" disabled>
-                — выберите категорию —
+                — выберите —
               </option>
               {ALL_CATEGORIES.filter((cat) => cat !== "Все направления").map(
                 (cat) => (
@@ -243,9 +431,6 @@ function AddCourseModal({ onClose, onAdd }) {
                 ),
               )}
             </select>
-            <div className="form-hint">
-              Выберите одну из предложенных категорий
-            </div>
           </div>
 
           <div className="form-group">
@@ -276,20 +461,58 @@ function AddCourseModal({ onClose, onAdd }) {
             <label className="form-label">Описание</label>
             <textarea
               className="form-input form-textarea"
-              placeholder="Краткое описание курса"
+              placeholder="Краткое описание"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={1000}
             />
-            <div className="form-hint">
-              <span>От 5 до 1000 символов (необязательно)</span>
-              <span>{description.length} / 1000</span>
+          </div>
+
+          {/* НОВОЕ ПОЛЕ ДЛЯ ЗАГРУЗКИ КАРТИНКИ */}
+          {/* НОВОЕ ПОЛЕ ДЛЯ ЗАГРУЗКИ КАРТИНКИ */}
+          <div className="form-group">
+            <label className="form-label">Обложка курса (картинка)</label>
+
+            {/* Скрываем стандартный инпут */}
+            <input
+              type="file"
+              accept="image/*"
+              id="file-upload"
+              style={{ display: "none" }}
+              onChange={(e) => setImage(e.target.files[0])}
+            />
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "15px",
+                marginTop: "10px",
+              }}
+            >
+              {/* Стилизованная фиолетовая кнопка */}
+              <label
+                htmlFor="file-upload"
+                className="btn-primary"
+                style={{
+                  cursor: "pointer",
+                  display: "inline-block",
+                  padding: "10px 15px",
+                }}
+              >
+                Выбрать картинку
+              </label>
+
+              {/* Показываем имя файла, если он выбран */}
+              <span style={{ fontSize: "14px", color: "#666" }}>
+                {image ? image.name : "Файл не выбран"}
+              </span>
             </div>
           </div>
 
           <div className="modal-actions">
             <button type="submit" className="btn-primary">
-              Сохранить курс
+              {initialData ? "Сохранить изменения" : "Сохранить курс"}
             </button>
           </div>
         </form>

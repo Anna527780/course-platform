@@ -2,7 +2,6 @@ const { User } = require("../models");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
-// POST /api/auth/register - регистрация
 const register = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -45,7 +44,6 @@ const register = async (req, res) => {
   }
 };
 
-// POST /api/auth/login - вход
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -98,7 +96,6 @@ const login = async (req, res) => {
   }
 };
 
-// GET /api/auth/profile - данные текущего пользователя
 const getProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {

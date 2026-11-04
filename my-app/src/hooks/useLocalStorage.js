@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 
 export function useLocalStorage(key, initialValue) {
-  // Инициализация состояния: берем из localStorage или ставим начальное значение
+  
   const [value, setValue] = useState(() => {
     try {
       const item = window.localStorage.getItem(key);
@@ -12,7 +12,7 @@ export function useLocalStorage(key, initialValue) {
     }
   });
 
-  // Эффект для сохранения изменений в localStorage
+  
   useEffect(() => {
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
