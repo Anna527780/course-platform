@@ -1,71 +1,133 @@
 import { useState } from "react";
-import { login } from "./api";
-import "./Login.css"; // Создадим этот файл чуть ниже
+import { login, registerUser } from "./api";
+import "./Login.css";
 
 function Login({ onLoginSuccess }) {
+  
+  const [mode, setMode] = useState("login");
+
+ 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setLoading(true);
 
     try {
-      const response = await login(email, password);
-      localStorage.setItem("token", response.data.token);
-      onLoginSuccess();
+      if (mode === "login") {
+        const response = await login(email, password);
+        localStorage.setItem("token", response.data.token);
+        onLoginSuccess();
+      } else {
+      
+        await registerUser(email, password);
+        setSuccess("Регистрация успешна! Теперь войдите.");
+        setMode("login"); 
+        setPassword(""); 
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Ошибка входа. Проверьте email и пароль.",
+          (mode === "login"
+            ? "Неверный email или пароль"
+            : "Ошибка при регистрации"),
       );
     } finally {
       setLoading(false);
     }
   };
 
+  const switchMode = (newMode) => {
+    setMode(newMode);
+    setError("");
+    setSuccess("");
+    setPassword("");
+  };
+
   return (
     <div className="login-page">
       <div className="login-container">
-        {/* Левая часть с заголовком */}
+     
         <div className="login-left">
-          <h1>Вход</h1>
-          <p>Авторизуйтесь, используя ваш email и пароль</p>
+          <h1>{mode === "login" ? "Вход" : "Регистрация"}</h1>
+          <p>
+            {mode === "login"
+              ? "Авторизуйтесь, используя ваш email и пароль"
+              : "Создайте аккаунт, чтобы начать обучение"}
+          </p>
         </div>
 
-        {/* Правая часть с формой */}
+       
         <div className="login-right">
           <form onSubmit={handleSubmit} className="login-form">
             {error && <div className="login-error">{error}</div>}
+            {success && (
+              <div
+                className="login-error"
+                style={{ background: "#e5ffe5", color: "#2e7d32" }}
+              >
+                {success}
+              </div>
+            )}
 
-            <div className="input-group">
-            
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
+            <input
+              type="email"
+              placeholder="Email"
+              className="login-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
 
-            <div className="input-group">
-              
-              <input
-                type="password"
-                placeholder="Пароль"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
+            <input
+              type="password"
+              placeholder="Пароль"
+              className="login-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={mode === "register" ? 6 : undefined}
+            />
 
             <button type="submit" disabled={loading} className="login-btn">
-              {loading ? "Загрузка..." : "Войти"}
+              {loading
+                ? "Загрузка..."
+                : mode === "login"
+                  ? "Войти"
+                  : "Зарегистрироваться"}
             </button>
+
+          
+            <p
+              style={{
+                textAlign: "center",
+                marginTop: "15px",
+                fontSize: "14px",
+                color: "#666",
+              }}
+            >
+              {mode === "login" ? "Нет аккаунта? " : "Уже есть аккаунт? "}
+              <span
+                onClick={() =>
+                  switchMode(mode === "login" ? "register" : "login")
+                }
+                style={{
+                  color: "#8B5CF6",
+                  cursor: "pointer",
+                  fontWeight: "bold",
+                }}
+              >
+                {mode === "login" ? "Зарегистрироваться" : "Войти"}
+              </span>
+            </p>
           </form>
         </div>
       </div>

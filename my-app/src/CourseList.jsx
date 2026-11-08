@@ -72,8 +72,7 @@ export default function CourseList() {
   const handleSave = async (formData) => {
     const isEditing = !!editingCourse;
 
-    // Вытаскиваем данные из FormData для мгновенного (оптимистичного) отображения
-    const optimisticData = {
+      const optimisticData = {
       title: formData.get("title"),
       category: formData.get("category"),
       level: formData.get("level"),
@@ -157,7 +156,7 @@ export default function CourseList() {
         className="main-wrapper"
         style={{ textAlign: "center", padding: "100px" }}
       >
-        <h2>⏳ Загрузка данных...</h2>
+        <h2>Загрузка данных...</h2>
       </div>
     );
   }
@@ -168,7 +167,7 @@ export default function CourseList() {
         className="main-wrapper"
         style={{ textAlign: "center", padding: "100px" }}
       >
-        <h2 style={{ color: "red" }}>❌ Ошибка</h2>
+        <h2 style={{ color: "red" }}>Ошибка</h2>
         <p>{error}</p>
         <button
           className="btn-primary"
@@ -253,7 +252,7 @@ export default function CourseList() {
           ) : (
             filteredCourses.map((course, index) => (
               <div key={course.id} className="course-card">
-                {/* Блок вывода картинки */}
+             
                 <div
                   className="card-image"
                   style={{
@@ -352,7 +351,7 @@ function CourseModal({ initialData, onClose, onSave }) {
   const [description, setDescription] = useState(
     initialData?.description || "",
   );
-  const [image, setImage] = useState(null); // Состояние для файла
+  const [image, setImage] = useState(null); 
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -366,7 +365,6 @@ function CourseModal({ initialData, onClose, onSave }) {
     e.preventDefault();
     if (!title.trim()) return;
 
-    // Собираем FormData для отправки файла
     const formData = new FormData();
     formData.append("title", title.trim());
     formData.append("category", category);
@@ -375,7 +373,7 @@ function CourseModal({ initialData, onClose, onSave }) {
     formData.append("description", description);
     formData.append("duration", initialData?.duration || "Не указано");
 
-    // Если картинка выбрана - прикрепляем
+   
     if (image) {
       formData.append("image", image);
     }
@@ -468,13 +466,11 @@ function CourseModal({ initialData, onClose, onSave }) {
             />
           </div>
 
-          {/* НОВОЕ ПОЛЕ ДЛЯ ЗАГРУЗКИ КАРТИНКИ */}
-          {/* НОВОЕ ПОЛЕ ДЛЯ ЗАГРУЗКИ КАРТИНКИ */}
+     
           <div className="form-group">
             <label className="form-label">Обложка курса (картинка)</label>
 
-            {/* Скрываем стандартный инпут */}
-            <input
+              <input
               type="file"
               accept="image/*"
               id="file-upload"
@@ -490,7 +486,7 @@ function CourseModal({ initialData, onClose, onSave }) {
                 marginTop: "10px",
               }}
             >
-              {/* Стилизованная фиолетовая кнопка */}
+          
               <label
                 htmlFor="file-upload"
                 className="btn-primary"
@@ -503,7 +499,7 @@ function CourseModal({ initialData, onClose, onSave }) {
                 Выбрать картинку
               </label>
 
-              {/* Показываем имя файла, если он выбран */}
+             
               <span style={{ fontSize: "14px", color: "#666" }}>
                 {image ? image.name : "Файл не выбран"}
               </span>

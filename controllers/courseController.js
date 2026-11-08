@@ -2,10 +2,9 @@ const { Course } = require("../models");
 const multer = require("multer");
 const path = require("path");
 
-// Настройка хранилища для загружаемых файлов
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, "uploads/"); // Файлы будут сохраняться в папку uploads
+    cb(null, "uploads/");
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);

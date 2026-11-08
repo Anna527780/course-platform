@@ -153,6 +153,53 @@ Content-Type: application/json
     "password": "123456"
 }
 
+### Проверка регистрации
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "newstudent@example.com",
+  "password": "qwerty123"
+}
+
+
 ### Удалить курс (обычный пользователь — должен быть 403)
 DELETE http://localhost:3000/api/courses/1
 Authorization: Bearer {{loginUser.response.body.token}}
+
+### Получить курсы из MongoDB
+GET http://localhost:3000/api/mongo/courses
+
+### Создать курс в MongoDB
+POST http://localhost:3000/api/mongo/courses
+Content-Type: application/json
+
+{
+  "title": "Тестовый курс в MongoDB",
+  "description": "Проверка NoSQL",
+  "price": 100,
+  "level": "Средний"
+}
+
+### Получить один курс из MongoDB по ID
+GET http://localhost:3000/api/mongo/courses/6af0559a815739be0b207577
+
+
+### Добавить урок в курс (MongoDB)
+POST http://localhost:3000/api/mongo/courses/6af0559a815739be0b207577/lessons
+Content-Type: application/json
+
+{
+  "title": "Введение в React",
+  "duration": 45
+}
+
+
+### Обновить конкретный урок в массиве
+PATCH http://localhost:3000/api/mongo/courses/6af0559a815739be0b207577/lessons/6af05b2100f40f9a4f9af495
+Content-Type: application/json
+
+{
+  "title": "Введение в React (обновлено)",
+  "duration": 60
+}
