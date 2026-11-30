@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 180" width="680" height="180" fill="none">
+  
+  <g id="icon">
+    
+    <path d="M46 96 L112 122 L178 96 V134 C178 134 140 144 112 162 C84 144 46 134 46 134 Z" fill="#A78BFA" />
+    
+    
+    <path d="M112 24 L26 62 C21 64 21 70 26 72 L112 110 L198 72 C203 70 203 64 198 62 L112 24 Z" fill="#6D28D9" />
+    
+    
+    <rect x="184" y="66" width="8" height="44" rx="4" fill="#6D28D9" />
+    <rect x="180" y="104" width="16" height="28" rx="7" fill="#6D28D9" />
+  </g>
+
+  
+  <g id="wordmark" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-weight="700" font-size="68" letter-spacing="-1.5">
+    
+    <text x="235" y="82" fill="#0F172A">Course</text>
+    
+    <rect x="466" y="54" width="24" height="9" rx="2" fill="#6D28D9" />
+    
+    <text x="235" y="148" fill="#6D28D9">Platform</text>
+  </g>
+</svg>

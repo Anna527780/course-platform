@@ -186,7 +186,7 @@ GET http://localhost:3000/api/mongo/courses/6af0559a815739be0b207577
 
 
 ### Добавить урок в курс (MongoDB)
-POST http://localhost:3000/api/mongo/courses/6af0559a815739be0b207577/lessons
+POST http://localhost:3000/api/mongo/courses/6afd8541e41eff636cbf13f4/lessons
 Content-Type: application/json
 
 {
@@ -196,7 +196,7 @@ Content-Type: application/json
 
 
 ### Обновить конкретный урок в массиве
-PATCH http://localhost:3000/api/mongo/courses/6af0559a815739be0b207577/lessons/6af05b2100f40f9a4f9af495
+PATCH http://localhost:3000/api/mongo/courses/6afd8541e41eff636cbf13f4/lessons/6af05b2100f40f9a4f9af495
 Content-Type: application/json
 
 {

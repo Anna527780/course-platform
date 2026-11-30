@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./Login";
 import CourseList from "./CourseList";
+import Profile from "./Profile";
+import Header from "./Header";
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -12,39 +15,30 @@ function App() {
 
   const handleLogout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("userName"); // Очищаем имя при выходе
     setIsAuthenticated(false);
   };
 
   return (
-    <div style={{ backgroundColor: "#f8f6fc", minHeight: "100vh" }}>
-      {isAuthenticated ? (
-        <div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              padding: "20px",
-            }}
-          >
-            <button
-              onClick={handleLogout}
-              className="btn-primary"
-              style={{
-                padding: "10px 20px",
-                fontSize: "15px",
-                borderRadius: "8px",
-                cursor: "pointer",
-              }}
-            >
-              Выйти
-            </button>
-          </div>
-          <CourseList />
+    // BrowserRouter оборачивает ВСЁ приложение
+    <BrowserRouter>
+      <div style={{ backgroundColor: "#f8f6fc", minHeight: "100vh" }}>
+        {/* Header теперь внутри BrowserRouter, поэтому Link работает */}
+        <Header isAuthenticated={isAuthenticated} onLogout={handleLogout} />
+
+        <div style={{ paddingTop: "70px" }}>
+          {!isAuthenticated ? (
+            <Login onLoginSuccess={() => setIsAuthenticated(true)} />
+          ) : (
+            <Routes>
+              <Route path="/" element={<CourseList />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          )}
         </div>
-      ) : (
-        <Login onLoginSuccess={() => setIsAuthenticated(true)} />
-      )}
-    </div>
+      </div>
+    </BrowserRouter>
   );
 }
 

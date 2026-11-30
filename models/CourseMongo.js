@@ -17,7 +17,7 @@ const courseSchema = new mongoose.Schema(
     },
     level: {
       type: String,
-      enum: ["Начальный", "Средний", "Продвинутый"], // Валидация на уровне БД
+      enum: ["Начальный", "Средний", "Продвинутый"],
       default: "Начальный",
     },
     price: {
@@ -33,7 +33,7 @@ const courseSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
-    // Документная фишка MongoDB: вложенный массив (например, список уроков)
+
     lessons: [
       {
         title: String,
@@ -41,7 +41,7 @@ const courseSchema = new mongoose.Schema(
       },
     ],
   },
-  { timestamps: true }, // Автоматически добавляет createdAt и updatedAt
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Course", courseSchema);

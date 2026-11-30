@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+node_modules/
+.env
+.DS_Store
+*.log
+my-app/node_modules/
+my-app/dist/
+my-app/build/

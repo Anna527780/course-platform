@@ -99,7 +99,16 @@ const login = async (req, res) => {
 const getProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: ["id", "email", "role", "createdAt"],
+      // ВОТ ЗДЕСЬ БЫЛА ОШИБКА - ДОБАВЛЕНЫ ПОЛЯ ПРОФИЛЯ
+      attributes: [
+        "id",
+        "email",
+        "role",
+        "nickname",
+        "bio",
+        "avatar",
+        "createdAt",
+      ],
     });
 
     if (!user) {
@@ -121,4 +130,36 @@ const getProfile = async (req, res) => {
   }
 };
 
-module.exports = { register, login, getProfile };
+const updateProfile = async (req, res) => {
+  try {
+    const { nickname, bio, avatar } = req.body;
+    const user = await User.findByPk(req.user.id);
+
+    if (!user)
+      return res.status(404).json({ message: "Пользователь не найден" });
+
+    user.nickname = nickname !== undefined ? nickname : user.nickname;
+    user.bio = bio !== undefined ? bio : user.bio;
+    user.avatar = avatar !== undefined ? avatar : user.avatar;
+
+    await user.save();
+
+    res.json({
+      message: "Профиль обновлен",
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        nickname: user.nickname,
+        bio: user.bio,
+        avatar: user.avatar,
+      },
+    });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ error: "Ошибка при обновлении", message: error.message });
+  }
+};
+
+module.exports = { register, login, getProfile, updateProfile };

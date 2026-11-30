@@ -1,6 +1,5 @@
 const Course = require("../models/CourseMongo");
 
-// GET: получить все курсы из MongoDB
 exports.getAllCourses = async (req, res) => {
   try {
     const courses = await Course.find().sort({ createdAt: -1 });
@@ -12,7 +11,6 @@ exports.getAllCourses = async (req, res) => {
   }
 };
 
-// GET: получить один курс по ID
 exports.getCourseById = async (req, res) => {
   try {
     const course = await Course.findById(req.params.id);
@@ -27,7 +25,6 @@ exports.getCourseById = async (req, res) => {
   }
 };
 
-// POST: создать курс
 exports.createCourse = async (req, res) => {
   try {
     const courseData = { ...req.body };
@@ -41,7 +38,6 @@ exports.createCourse = async (req, res) => {
   }
 };
 
-// DELETE: удалить курс
 exports.deleteCourse = async (req, res) => {
   try {
     const deleted = await Course.findByIdAndDelete(req.params.id);
@@ -54,7 +50,6 @@ exports.deleteCourse = async (req, res) => {
   }
 };
 
-// PUT: обновить курс
 exports.updateCourse = async (req, res) => {
   try {
     const courseData = { ...req.body };
@@ -62,8 +57,8 @@ exports.updateCourse = async (req, res) => {
       courseData.imageUrl = `/uploads/${req.file.filename}`;
     }
     const updated = await Course.findByIdAndUpdate(req.params.id, courseData, {
-      new: true, // Вернуть обновленный документ
-      runValidators: true, // Применить валидацию из схемы
+      new: true, 
+      runValidators: true, 
     });
     if (!updated) return res.status(404).json({ message: "Курс не найден" });
     res.json(updated);
@@ -74,13 +69,12 @@ exports.updateCourse = async (req, res) => {
   }
 };
 
-// POST: добавить урок в массив lessons (демонстрация $push)
 exports.addLesson = async (req, res) => {
   try {
     const { title, duration } = req.body;
     const course = await Course.findByIdAndUpdate(
       req.params.id,
-      { $push: { lessons: { title, duration } } }, // $push добавляет элемент в массив
+      { $push: { lessons: { title, duration } } }, 
       { new: true, runValidators: true }
     );
     if (!course) return res.status(404).json({ message: "Курс не найден" });
@@ -90,13 +84,11 @@ exports.addLesson = async (req, res) => {
   }
 };
 
-// PATCH: обновить конкретный урок в массиве (демонстрация позиционного оператора $)
 exports.updateLesson = async (req, res) => {
   try {
-    const { lessonId } = req.params; // ID самого урока (у вложенных документов Mongoose автоматически создает _id)
+    const { lessonId } = req.params;
     const { title, duration } = req.body;
 
-    // Используем позиционный оператор $, чтобы обновить именно тот урок, который нашли
     const course = await Course.findOneAndUpdate(
       { _id: req.params.id, "lessons._id": lessonId },
       { 
