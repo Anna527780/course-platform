@@ -26,6 +26,7 @@ fs.readdirSync(__dirname)
     return (
       file.indexOf(".") !== 0 &&
       file !== basename &&
+      file !== "CourseMongo.js" &&
       file.slice(-3) === ".js" &&
       file.indexOf(".test.js") === -1
     );
