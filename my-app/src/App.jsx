@@ -5,26 +5,33 @@ import CourseList from "./CourseList";
 import LessonPage, { LessonEditorPage } from "./LessonPage";
 import Profile from "./Profile";
 import Header from "./Header";
+import TeacherDashboard from "./TeacherDashboard";
+import { fetchProfile } from "./api";
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userRole, setUserRole] = useState("");
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (token) setIsAuthenticated(true);
+    if (token) {
+      setIsAuthenticated(true);
+      fetchProfile().then((response) => setUserRole(response.data.user.role)).catch(() => setUserRole(""));
+    }
   }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("userName");
     localStorage.removeItem("userEmail");
+    setUserRole("");
     setIsAuthenticated(false);
   };
 
   return (
     <BrowserRouter>
       <div style={{ backgroundColor: "#f8f6fc", minHeight: "100vh" }}>
-        <Header isAuthenticated={isAuthenticated} onLogout={handleLogout} />
+        <Header isAuthenticated={isAuthenticated} userRole={userRole} onLogout={handleLogout} />
         <div style={{ paddingTop: "70px" }}>
           {!isAuthenticated ? (
             <Login onLoginSuccess={() => setIsAuthenticated(true)} />
@@ -35,6 +42,7 @@ function App() {
               <Route path="/courses/:courseId/lessons/new" element={<LessonEditorPage />} />
               <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/teacher" element={["teacher", "admin"].includes(userRole) ? <TeacherDashboard /> : <Navigate to="/" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
