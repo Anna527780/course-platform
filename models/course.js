@@ -14,7 +14,7 @@ module.exports = (sequelize, DataTypes) => {
   Course.init(
     {
       title: DataTypes.STRING,
-      description: DataTypes.STRING,
+      description: DataTypes.TEXT,
       category: DataTypes.STRING,
       duration: DataTypes.STRING,
       level: DataTypes.STRING,
