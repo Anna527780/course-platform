@@ -19,11 +19,11 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024, files: 2 },
+  limits: { fileSize: 100 * 1024 * 1024, files: 12 },
   fileFilter: (_req, file, callback) => {
     const allowedImages = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     const allowedVideos = ["video/mp4", "video/webm", "video/ogg"];
-    const isImage = file.fieldname === "image" && allowedImages.includes(file.mimetype);
+    const isImage = ["image", "inlineImages"].includes(file.fieldname) && allowedImages.includes(file.mimetype);
     const isVideo = file.fieldname === "video" && allowedVideos.includes(file.mimetype);
     if (!isImage && !isVideo) {
       return callback(new Error("Разрешена загрузка только изображений и видеофайлов"));
@@ -32,6 +32,7 @@ const upload = multer({
   },
 }).fields([
   { name: "image", maxCount: 1 },
+  { name: "inlineImages", maxCount: 10 },
   { name: "video", maxCount: 1 },
 ]);
 
@@ -61,7 +62,7 @@ const getLessons = async (req, res) => {
         courseId: course.id,
         ...(canEdit ? {} : { isPublished: true }),
       },
-      attributes: ["id", "courseId", "title", "textContent", "imageUrl", "videoUrl", "position", "isPublished", "createdAt", "updatedAt"],
+      attributes: ["id", "courseId", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position", "isPublished", "createdAt", "updatedAt"],
       order: [["position", "ASC"], ["id", "ASC"]],
     });
 
@@ -102,6 +103,7 @@ const createLesson = async (req, res) => {
       title: title.trim(),
       textContent: textContent.trim(),
       imageUrl: image ? `/uploads/${image.filename}` : null,
+      inlineImages: (req.files?.inlineImages || []).map((file) => `/uploads/${file.filename}`),
       videoUrl: video ? `/uploads/${video.filename}` : (videoUrl.trim() || null),
       position,
       isPublished: parseBoolean(req.body.isPublished),
@@ -145,6 +147,8 @@ const updateLesson = async (req, res) => {
     }
 
     const nextImageUrl = image ? `/uploads/${image.filename}` : (parseBoolean(req.body.removeImage) ? null : lesson.imageUrl);
+    const addedInlineImages = (req.files?.inlineImages || []).map((file) => `/uploads/${file.filename}`);
+    const nextInlineImages = [...(lesson.inlineImages || []), ...addedInlineImages];
     const nextStoredVideo = video ? `/uploads/${video.filename}` : (parseBoolean(req.body.removeVideo) ? null : nextVideoUrl);
 
     if (!nextText && !nextImageUrl && !nextStoredVideo) {
@@ -160,6 +164,7 @@ const updateLesson = async (req, res) => {
       title: nextTitle,
       textContent: nextText,
       imageUrl: nextImageUrl,
+      inlineImages: nextInlineImages,
       videoUrl: nextStoredVideo,
       position,
       isPublished: parseBoolean(req.body.isPublished, lesson.isPublished),
