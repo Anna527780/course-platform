@@ -1,11 +1,16 @@
 "use strict";
 const { Model } = require("sequelize");
+
 module.exports = (sequelize, DataTypes) => {
   class Course extends Model {
     static associate(models) {
-      // define association here
+      Course.belongsTo(models.User, { foreignKey: "createdById", as: "creator" });
+      Course.hasMany(models.Lesson, { foreignKey: "courseId", as: "courseLessons", onDelete: "CASCADE" });
+      Course.hasMany(models.Test, { foreignKey: "courseId", as: "courseTests", onDelete: "CASCADE" });
+      Course.hasMany(models.Enrollment, { foreignKey: "courseId", as: "enrollments" });
     }
   }
+
   Course.init(
     {
       title: DataTypes.STRING,
@@ -14,14 +19,17 @@ module.exports = (sequelize, DataTypes) => {
       level: DataTypes.STRING,
       price: DataTypes.FLOAT,
       lessons: DataTypes.INTEGER,
+      // Legacy field retained for compatibility. Personal progress is stored in LessonProgress.
       progress: DataTypes.INTEGER,
       isPublished: DataTypes.BOOLEAN,
-      imageUrl: DataTypes.STRING, // <--- НОВОЕ ПОЛЕ ДЛЯ КАРТИНКИ
+      imageUrl: DataTypes.STRING,
+      createdById: { type: DataTypes.INTEGER, allowNull: true },
     },
     {
       sequelize,
       modelName: "Course",
     },
   );
+
   return Course;
 };
