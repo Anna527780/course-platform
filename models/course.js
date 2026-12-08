@@ -15,13 +15,14 @@ module.exports = (sequelize, DataTypes) => {
     {
       title: DataTypes.STRING,
       description: DataTypes.STRING,
+      category: DataTypes.STRING,
       duration: DataTypes.STRING,
       level: DataTypes.STRING,
       price: DataTypes.FLOAT,
       lessons: DataTypes.INTEGER,
       // Legacy field retained for compatibility. Personal progress is stored in LessonProgress.
       progress: DataTypes.INTEGER,
-      isPublished: DataTypes.BOOLEAN,
+      isPublished: { type: DataTypes.BOOLEAN, defaultValue: false },
       imageUrl: DataTypes.STRING,
       createdById: { type: DataTypes.INTEGER, allowNull: true },
     },
