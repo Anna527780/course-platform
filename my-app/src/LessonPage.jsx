@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   createLesson,
@@ -35,6 +35,165 @@ const getVideoEmbedUrl = (url) => {
   }
   return null;
 };
+
+function renderInline(text, keyPrefix = "inline") {
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+  return text.split(pattern).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return <code className="lesson-inline-code" key={`${keyPrefix}-${index}`}>{part.slice(1, -1)}</code>;
+    }
+    if (part.startsWith("*") && part.endsWith("*")) {
+      return <em key={`${keyPrefix}-${index}`}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
+function LessonContent({ content, images = [] }) {
+  const lines = (content || "").replace(/\r\n/g, "\n").split("\n");
+  const blocks = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+
+    const codeStart = line.match(/^\s*```([\w+-]*)\s*$/);
+    if (codeStart) {
+      const codeLines = [];
+      index += 1;
+      while (index < lines.length && !/^\s*```\s*$/.test(lines[index])) {
+        codeLines.push(lines[index]);
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      blocks.push(
+        <CodeExample key={`code-${blocks.length}`} language={codeStart[1] || "Код"} code={codeLines.join("\n")} />,
+      );
+      continue;
+    }
+
+    const imageMatch = line.trim().match(/^\{\{image:(\d+)\}\}$/);
+    if (imageMatch) {
+      const imageIndex = Number(imageMatch[1]);
+      const image = images[imageIndex];
+      if (image) {
+        const src = typeof image === "string" ? image : image.url;
+        blocks.push(
+          <figure className="lesson-inline-figure" key={`image-${imageIndex}-${blocks.length}`}>
+            <img src={mediaUrl(src)} alt={`Иллюстрация ${imageIndex + 1}`} />
+            <figcaption>Иллюстрация к уроку</figcaption>
+          </figure>,
+        );
+      }
+      index += 1;
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      const Tag = heading[1].length === 1 ? "h2" : heading[1].length === 2 ? "h3" : "h4";
+      blocks.push(<Tag className="lesson-content-heading" key={`heading-${blocks.length}`}>{renderInline(heading[2])}</Tag>);
+      index += 1;
+      continue;
+    }
+
+    const definition = line.match(/^>\s*(?:Определение|Важно|Обратите внимание):?\s*(.*)$/i);
+    if (definition) {
+      const calloutLines = [definition[1]];
+      index += 1;
+      while (index < lines.length && /^>\s?/.test(lines[index])) {
+        calloutLines.push(lines[index].replace(/^>\s?/, ""));
+        index += 1;
+      }
+      blocks.push(
+        <aside className="lesson-callout" key={`callout-${blocks.length}`}>
+          <strong>Ключевой момент</strong>
+          <p>{calloutLines.map((item, itemIndex) => <span key={itemIndex}>{renderInline(item)}{itemIndex < calloutLines.length - 1 ? <br /> : null}</span>)}</p>
+        </aside>,
+      );
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(line)) {
+      const items = [];
+      while (index < lines.length && /^[-*]\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^[-*]\s+/, ""));
+        index += 1;
+      }
+      blocks.push(<ul className="lesson-content-list" key={`ul-${blocks.length}`}>{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>);
+      continue;
+    }
+
+    if (/^\d+[.)]\s+/.test(line)) {
+      const items = [];
+      while (index < lines.length && /^\d+[.)]\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\d+[.)]\s+/, ""));
+        index += 1;
+      }
+      blocks.push(<ol className="lesson-content-list" key={`ol-${blocks.length}`}>{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ol>);
+      continue;
+    }
+
+    if (/^>\s?/.test(line)) {
+      const quote = [];
+      while (index < lines.length && /^>\s?/.test(lines[index])) {
+        quote.push(lines[index].replace(/^>\s?/, ""));
+        index += 1;
+      }
+      blocks.push(<blockquote className="lesson-quote" key={`quote-${blocks.length}`}>{quote.map((item, itemIndex) => <p key={itemIndex}>{renderInline(item)}</p>)}</blockquote>);
+      continue;
+    }
+
+    const paragraph = [line];
+    index += 1;
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^\s*```[\w+-]*\s*$/.test(lines[index]) &&
+      !/^\{\{image:\d+\}\}$/.test(lines[index].trim()) &&
+      !/^#{1,3}\s+/.test(lines[index]) &&
+      !/^[-*]\s+/.test(lines[index]) &&
+      !/^\d+[.)]\s+/.test(lines[index]) &&
+      !/^>\s?/.test(lines[index])
+    ) {
+      paragraph.push(lines[index]);
+      index += 1;
+    }
+    blocks.push(<p className="lesson-paragraph" key={`paragraph-${blocks.length}`}>{paragraph.map((item, itemIndex) => <span key={itemIndex}>{renderInline(item, `p-${blocks.length}-${itemIndex}`)}{itemIndex < paragraph.length - 1 ? " " : ""}</span>)}</p>);
+  }
+
+  return <div className="lesson-rich-content">{blocks}</div>;
+}
+
+function CodeExample({ language, code }) {
+  const [copied, setCopied] = useState(false);
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="lesson-code-block">
+      <div className="lesson-code-toolbar">
+        <span>{language}</span>
+        <button type="button" onClick={copyCode}>{copied ? "Скопировано" : "Копировать"}</button>
+      </div>
+      <pre><code>{code}</code></pre>
+    </div>
+  );
+}
 
 export default function LessonPage() {
   const { courseId } = useParams();
@@ -92,9 +251,7 @@ export default function LessonPage() {
   };
 
   const handleDelete = async (lesson) => {
-    if (!window.confirm(`Удалить урок «${lesson.title}»? Это действие нельзя отменить.`)) {
-      return;
-    }
+    if (!window.confirm(`Удалить урок «${lesson.title}»? Это действие нельзя отменить.`)) return;
     try {
       await deleteLesson(courseId, lesson.id);
       setLessons((current) => current.filter((item) => item.id !== lesson.id));
@@ -135,42 +292,23 @@ export default function LessonPage() {
     <main className="lesson-page">
       <div className="lesson-topline">
         <Link className="lesson-back" to="/">← Все курсы</Link>
-        {canManage && (
-          <button className="lesson-button primary" onClick={openCreate}>
-            + Добавить урок
-          </button>
-        )}
+        {canManage && <button className="lesson-button primary" onClick={openCreate}>+ Добавить урок</button>}
       </div>
 
       <section className="lesson-heading">
         <span className="lesson-eyebrow">УЧЕБНАЯ ПРОГРАММА</span>
         <h1>{course?.title || "Курс"}</h1>
-        <p>
-          {lessons.length
-            ? `${lessons.length} ${lessons.length === 1 ? "урок" : lessons.length < 5 ? "урока" : "уроков"} в программе`
-            : "Учебные материалы пока не добавлены"}
-        </p>
+        <p>{lessons.length ? `${lessons.length} ${lessons.length === 1 ? "урок" : lessons.length < 5 ? "урока" : "уроков"} в программе` : "Учебные материалы пока не добавлены"}</p>
       </section>
 
-      {notice && (
-        <div className="lesson-notice" role="status">
-          {notice}
-          <button onClick={() => setNotice("")} aria-label="Закрыть уведомление">×</button>
-        </div>
-      )}
+      {notice && <div className="lesson-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Закрыть уведомление">×</button></div>}
 
       {lessons.length === 0 ? (
         <section className="lesson-empty">
           <div className="lesson-empty-icon">▤</div>
           <h2>Здесь скоро появятся уроки</h2>
-          <p>
-            {canManage
-              ? "Добавьте первый урок: текст, изображение или видео."
-              : "Преподаватель ещё не опубликовал учебные материалы."}
-          </p>
-          {canManage && (
-            <button className="lesson-button primary" onClick={openCreate}>Создать первый урок</button>
-          )}
+          <p>{canManage ? "Добавьте первый урок: текст, изображения или видео." : "Преподаватель ещё не опубликовал учебные материалы."}</p>
+          {canManage && <button className="lesson-button primary" onClick={openCreate}>Создать первый урок</button>}
         </section>
       ) : (
         <section className="lesson-list">
@@ -185,52 +323,35 @@ export default function LessonPage() {
                     <h2>{lesson.title}</h2>
                     <span>{lesson.isPublished ? "Опубликован" : "Черновик"}</span>
                   </div>
-                  {canManage && (
-                    <div className="lesson-actions">
-                      <button className="lesson-button subtle" onClick={() => openEdit(lesson)}>Изменить</button>
-                      <button className="lesson-button danger" onClick={() => handleDelete(lesson)}>Удалить</button>
-                    </div>
-                  )}
+                  {canManage && <div className="lesson-actions">
+                    <button className="lesson-button subtle" onClick={() => openEdit(lesson)}>Изменить</button>
+                    <button className="lesson-button danger" onClick={() => handleDelete(lesson)}>Удалить</button>
+                  </div>}
                 </div>
 
-                {lesson.textContent && (
-                  <div className="lesson-text">{lesson.textContent}</div>
-                )}
+                {lesson.textContent && <LessonContent content={lesson.textContent} images={lesson.inlineImages || []} />}
 
-                {lesson.imageUrl && (
-                  <img className="lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />
-                )}
+                {lesson.imageUrl && <img className="lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
 
-                {lesson.videoUrl && (
-                  <div className="lesson-video">
-                    {embedUrl ? (
-                      <iframe
-                        src={embedUrl}
-                        title={`Видео: ${lesson.title}`}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <video controls preload="metadata" src={mediaUrl(lesson.videoUrl)}>
-                        Ваш браузер не поддерживает воспроизведение видео.
-                      </video>
-                    )}
-                  </div>
-                )}
+                {lesson.videoUrl && <div className="lesson-video">
+                  {embedUrl ? (
+                    <iframe src={embedUrl} title={`Видео: ${lesson.title}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+                  ) : (
+                    <video controls preload="metadata" src={mediaUrl(lesson.videoUrl)}>Ваш браузер не поддерживает воспроизведение видео.</video>
+                  )}
+                </div>}
               </article>
             );
           })}
         </section>
       )}
 
-      {showForm && (
-        <LessonForm
-          initialData={editingLesson}
-          nextPosition={lessons.length + 1}
-          onClose={() => { setShowForm(false); setEditingLesson(null); }}
-          onSave={handleSave}
-        />
-      )}
+      {showForm && <LessonForm
+        initialData={editingLesson}
+        nextPosition={lessons.length + 1}
+        onClose={() => { setShowForm(false); setEditingLesson(null); }}
+        onSave={handleSave}
+      />}
     </main>
   );
 }
@@ -238,15 +359,46 @@ export default function LessonPage() {
 function LessonForm({ initialData, nextPosition, onClose, onSave }) {
   const [title, setTitle] = useState(initialData?.title || "");
   const [textContent, setTextContent] = useState(initialData?.textContent || "");
-  const [videoUrl, setVideoUrl] = useState(
-    initialData?.videoUrl?.startsWith("/uploads/") ? "" : (initialData?.videoUrl || ""),
-  );
+  const [videoUrl, setVideoUrl] = useState(initialData?.videoUrl?.startsWith("/uploads/") ? "" : (initialData?.videoUrl || ""));
   const [position, setPosition] = useState(initialData?.position || nextPosition);
   const [isPublished, setIsPublished] = useState(initialData?.isPublished ?? false);
   const [image, setImage] = useState(null);
   const [video, setVideo] = useState(null);
+  const [inlineImages, setInlineImages] = useState(initialData?.inlineImages || []);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const textAreaRef = useRef(null);
+  const inlineImageInputRef = useRef(null);
+
+  const insertAtCursor = (before, after = "", placeholder = "Текст") => {
+    const textarea = textAreaRef.current;
+    const start = textarea?.selectionStart ?? textContent.length;
+    const end = textarea?.selectionEnd ?? textContent.length;
+    const selected = textContent.slice(start, end) || placeholder;
+    const next = `${textContent.slice(0, start)}${before}${selected}${after}${textContent.slice(end)}`;
+    setTextContent(next);
+    requestAnimationFrame(() => {
+      textarea?.focus();
+      const cursor = start + before.length + selected.length + after.length;
+      textarea?.setSelectionRange(cursor, cursor);
+    });
+  };
+
+  const addInlineImage = (file) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFormError("Выберите файл изображения");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setFormError("Размер одного изображения не должен превышать 10 МБ");
+      return;
+    }
+    const imageIndex = inlineImages.length;
+    setInlineImages((current) => [...current, file]);
+    insertAtCursor(`\n\n{{image:${imageIndex}}}\n\n`, "", "");
+    setFormError("");
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -255,7 +407,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
       setFormError("Введите название урока");
       return;
     }
-    if (!textContent.trim() && !image && !video && !videoUrl.trim() && !initialData?.imageUrl && !initialData?.videoUrl) {
+    if (!textContent.trim() && !image && !video && !videoUrl.trim() && !initialData?.imageUrl && !initialData?.videoUrl && inlineImages.length === 0) {
       setFormError("Добавьте текст, изображение или видео");
       return;
     }
@@ -268,6 +420,9 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     data.append("isPublished", String(isPublished));
     if (image) data.append("image", image);
     if (video) data.append("video", video);
+    inlineImages.forEach((item) => {
+      if (item instanceof File) data.append("inlineImages", item);
+    });
 
     setSaving(true);
     try {
@@ -279,7 +434,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
 
   return (
     <div className="lesson-modal-backdrop" onMouseDown={onClose}>
-      <section className="lesson-modal" onMouseDown={(event) => event.stopPropagation()}>
+      <section className="lesson-modal lesson-editor-modal" onMouseDown={(event) => event.stopPropagation()}>
         <button className="lesson-modal-close" type="button" onClick={onClose}>×</button>
         <span className="lesson-eyebrow">{initialData ? "РЕДАКТИРОВАНИЕ" : "НОВЫЙ МАТЕРИАЛ"}</span>
         <h2>{initialData ? "Изменить урок" : "Создать урок"}</h2>
@@ -288,10 +443,52 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
             Название урока
             <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required placeholder="Например, Введение в тему" />
           </label>
-          <label>
-            Текст урока
-            <textarea value={textContent} onChange={(event) => setTextContent(event.target.value)} rows={6} placeholder="Добавьте объяснение, инструкции и учебный материал…" />
-          </label>
+
+          <div className="lesson-editor-field">
+            <label htmlFor="lesson-content">Содержание урока</label>
+            <div className="lesson-editor-toolbar">
+              <button type="button" onClick={() => insertAtCursor("## ", "", "Заголовок раздела")}>H2 Заголовок</button>
+              <button type="button" onClick={() => insertAtCursor("### ", "", "Подзаголовок")}>H3 Подзаголовок</button>
+              <button type="button" onClick={() => insertAtCursor("**", "**", "важный текст")}>Жирный</button>
+              <button type="button" onClick={() => insertAtCursor("- ", "", "Пункт списка")}>• Список</button>
+              <button type="button" onClick={() => insertAtCursor("1. ", "", "Первый шаг")}>1. Нумерация</button>
+              <button type="button" onClick={() => insertAtCursor("> Определение: ", "", "Объяснение термина")}>Определение</button>
+              <button type="button" onClick={() => insertAtCursor("```python\n", "\n```", "print(\"Hello, World!\")")}>Код Python</button>
+              <button type="button" onClick={() => inlineImageInputRef.current?.click()}>+ Изображение в тексте</button>
+            </div>
+            <textarea
+              id="lesson-content"
+              ref={textAreaRef}
+              value={textContent}
+              onChange={(event) => setTextContent(event.target.value)}
+              rows={12}
+              placeholder={"Напишите материал урока…\n\nИспользуйте панель форматирования или Markdown-разметку."}
+            />
+            <input
+              ref={inlineImageInputRef}
+              className="lesson-hidden-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={(event) => {
+                addInlineImage(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+            <div className="lesson-editor-help">
+              <span>Заголовки: ## и ###</span>
+              <span>Жирный: **текст**</span>
+              <span>Списки: - или 1.</span>
+              <span>Код: блок ```python</span>
+            </div>
+            {inlineImages.length > 0 && <div className="lesson-inline-image-count">Изображений внутри текста: {inlineImages.length}</div>}
+            <div className="lesson-editor-preview">
+              <div className="lesson-preview-heading">Предварительный просмотр</div>
+              {textContent.trim() ? (
+                <LessonContent content={textContent} images={inlineImages.map((item) => item instanceof File ? { url: URL.createObjectURL(item) } : item)} />
+              ) : <p className="lesson-preview-empty">Здесь появится отформатированный материал</p>}
+            </div>
+          </div>
+
           <div className="lesson-form-grid">
             <label>
               Порядковый номер
@@ -303,9 +500,9 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
             </label>
           </div>
           <label>
-            Изображение
-            <input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] || null)} />
-            {initialData?.imageUrl && <small>Текущее изображение сохранится, если не выбрать новое.</small>}
+            Обложка / главное изображение (необязательно)
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setImage(event.target.files?.[0] || null)} />
+            {initialData?.imageUrl && <small>Текущее главное изображение сохранится, если не выбрать новое.</small>}
           </label>
           <label>
             Ссылка на видео
@@ -314,14 +511,12 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
           </label>
           <label>
             Или загрузите видеофайл (до 100 МБ)
-            <input type="file" accept="video/*" onChange={(event) => setVideo(event.target.files?.[0] || null)} />
+            <input type="file" accept="video/mp4,video/webm,video/ogg" onChange={(event) => setVideo(event.target.files?.[0] || null)} />
           </label>
           {formError && <p className="lesson-form-error">{formError}</p>}
           <div className="lesson-modal-footer">
             <button type="button" className="lesson-button subtle" onClick={onClose}>Отмена</button>
-            <button type="submit" className="lesson-button primary" disabled={saving}>
-              {saving ? "Сохранение…" : initialData ? "Сохранить изменения" : "Создать урок"}
-            </button>
+            <button type="submit" className="lesson-button primary" disabled={saving}>{saving ? "Сохранение…" : initialData ? "Сохранить изменения" : "Создать урок"}</button>
           </div>
         </form>
       </section>
