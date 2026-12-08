@@ -6,9 +6,7 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -17,6 +15,8 @@ export const login = (email, password) =>
 
 export const registerUser = (email, password) =>
   api.post("/auth/register", { email, password });
+
+export const fetchProfile = () => api.get("/auth/profile");
 
 export const fetchCourses = () => api.get("/courses");
 
@@ -31,5 +31,21 @@ export const updateCourse = (id, formData) =>
   });
 
 export const deleteCourse = (id) => api.delete(`/courses/${id}`);
+
+export const fetchLessons = (courseId) =>
+  api.get(`/courses/${courseId}/lessons`);
+
+export const createLesson = (courseId, formData) =>
+  api.post(`/courses/${courseId}/lessons`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+
+export const updateLesson = (courseId, lessonId, formData) =>
+  api.put(`/courses/${courseId}/lessons/${lessonId}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+
+export const deleteLesson = (courseId, lessonId) =>
+  api.delete(`/courses/${courseId}/lessons/${lessonId}`);
 
 export default api;
