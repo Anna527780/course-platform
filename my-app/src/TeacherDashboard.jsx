@@ -1,0 +1,78 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "./api";
+import "./TeacherDashboard.css";
+
+const Stat = ({ label, value, hint }) => (
+  <div className="teacher-stat">
+    <span className="teacher-stat-value">{value}</span>
+    <span className="teacher-stat-label">{label}</span>
+    {hint && <small>{hint}</small>}
+  </div>
+);
+
+export default function TeacherDashboard() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadDashboard = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await api.get("/teacher/dashboard");
+      setData(response.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось загрузить данные кабинета");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadDashboard(); }, []);
+
+  if (loading) return <main className="teacher-page"><div className="teacher-state">Загружаем кабинет преподавателя…</div></main>;
+  if (error) return <main className="teacher-page"><div className="teacher-state teacher-error"><h2>Не удалось открыть кабинет</h2><p>{error}</p><button onClick={loadDashboard}>Повторить</button></div></main>;
+
+  const stats = data?.stats || {};
+  return (
+    <main className="teacher-page">
+      <div className="teacher-container">
+        <div className="teacher-heading">
+          <div><span className="teacher-eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</span><h1>Кабинет преподавателя</h1><p>Управляйте учебными материалами и следите за результатами студентов.</p></div>
+          <Link className="teacher-primary" to="/">Открыть каталог курсов</Link>
+        </div>
+
+        <section className="teacher-stats">
+          <Stat label="Мои курсы" value={stats.courses || 0} />
+          <Stat label="Уроки" value={stats.lessons || 0} />
+          <Stat label="Тесты" value={stats.tests || 0} />
+          <Stat label="Студенты" value={stats.students || 0} hint={`${stats.enrollments || 0} записей на курсы`} />
+          <Stat label="Средний прогресс" value={`${stats.averageProgress || 0}%`} />
+        </section>
+
+        <section className="teacher-section">
+          <div className="teacher-section-heading"><div><h2>Мои курсы</h2><p>Содержание и активность по каждому курсу</p></div><Link className="teacher-secondary" to="/">+ Создать курс</Link></div>
+          {data.courses.length === 0 ? <div className="teacher-empty"><h3>Пока нет созданных курсов</h3><p>Создайте курс в каталоге, чтобы начать добавлять уроки и тесты.</p><Link to="/">Перейти к курсам</Link></div> :
+            <div className="teacher-course-list">{data.courses.map(course => (
+              <article className="teacher-course-card" key={course.id}>
+                <div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.isPublished ? "published" : ""}`}>{course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>
+                  <div className="teacher-course-metrics"><span>{course.lessonsCount} уроков</span><span>{course.testsCount} тестов</span><span>{course.studentsCount} студентов</span><span>{course.completedStudentsCount} завершили</span></div>
+                </div>
+                <div className="teacher-course-actions"><Link to={`/courses/${course.id}`}>Управлять уроками</Link><Link to={`/teacher/courses/${course.id}/tests`}>Тесты</Link></div>
+                {course.students.length > 0 && <div className="teacher-progress-list"><h4>Прогресс студентов</h4>{course.students.slice(0, 5).map(student => <div className="teacher-progress-row" key={student.enrollmentId}><div className="teacher-student"><strong>{student.name}</strong><small>{student.email}</small></div><div className="teacher-progress-track"><span style={{ width: `${student.progress}%` }} /></div><b>{student.progress}%</b><small>{student.averageScore === null ? "Нет попыток" : `Тесты: ${student.averageScore}%`}</small></div>)}</div>}
+              </article>
+            ))}</div>
+          }
+        </section>
+
+        <section className="teacher-section">
+          <div className="teacher-section-heading"><div><h2>Последняя активность студентов</h2><p>Недавнее обучение по вашим курсам</p></div></div>
+          {data.students.length === 0 ? <div className="teacher-empty compact">Пока никто не записался на ваши курсы.</div> :
+            <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Студент</th><th>Курс</th><th>Прогресс</th><th>Пройдено тестов</th><th>Последняя активность</th></tr></thead><tbody>{data.students.slice(0, 12).map((student, index) => <tr key={`${student.enrollmentId}-${index}`}><td><strong>{student.name}</strong><small>{student.email}</small></td><td>{student.courseTitle}</td><td>{student.progress}%</td><td>{student.passedTests} / {student.attemptsCount}</td><td>{student.lastActivity ? new Date(student.lastActivity).toLocaleDateString("ru-RU") : "—"}</td></tr>)}</tbody></table></div>
+          }
+        </section>
+      </div>
+    </main>
+  );
+}
