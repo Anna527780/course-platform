@@ -426,7 +426,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     if (textarea && textarea.selectionStart === textarea.selectionEnd) {
       const cursor = textarea.selectionStart;
       const lineStart = textContent.lastIndexOf("\n", Math.max(0, cursor - 1)) + 1;
-      const lineEndIndex = textContent.indexOf("\\n", cursor);
+      const lineEndIndex = textContent.indexOf("\n", cursor);
       const lineEnd = lineEndIndex === -1 ? textContent.length : lineEndIndex;
       textarea.setSelectionRange(lineStart, lineEnd);
     }
