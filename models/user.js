@@ -1,9 +1,14 @@
 "use strict";
 const { Model } = require("sequelize");
+
 module.exports = (sequelize, DataTypes) => {
   class User extends Model {
-    static associate(models) {}
+    static associate(models) {
+      User.hasMany(models.Course, { foreignKey: "createdById", as: "createdCourses" });
+      User.hasMany(models.Enrollment, { foreignKey: "userId", as: "enrollments" });
+    }
   }
+
   User.init(
     {
       email: {
@@ -13,12 +18,18 @@ module.exports = (sequelize, DataTypes) => {
         validate: { isEmail: true },
       },
       passwordHash: { type: DataTypes.STRING, allowNull: false },
-      role: { type: DataTypes.STRING, defaultValue: "user", allowNull: false },
-      nickname: { type: DataTypes.STRING, defaultValue: "" }, // Одно поле для ника
+      role: {
+        type: DataTypes.STRING,
+        defaultValue: "user",
+        allowNull: false,
+        validate: { isIn: [["user", "admin", "teacher"]] },
+      },
+      nickname: { type: DataTypes.STRING, defaultValue: "" },
       bio: { type: DataTypes.TEXT, defaultValue: "" },
       avatar: { type: DataTypes.STRING, defaultValue: "" },
     },
     { sequelize, modelName: "User" },
   );
+
   return User;
 };
