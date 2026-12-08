@@ -1,0 +1,193 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const multer = require("multer");
+const { Op } = require("sequelize");
+const { Course, Lesson, Enrollment } = require("../models");
+
+const uploadsDirectory = path.resolve(__dirname, "../uploads");
+fs.mkdirSync(uploadsDirectory, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, callback) => callback(null, uploadsDirectory),
+  filename: (_req, file, callback) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    callback(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${extension}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 100 * 1024 * 1024, files: 2 },
+  fileFilter: (_req, file, callback) => {
+    const isImage = file.fieldname === "image" && file.mimetype.startsWith("image/");
+    const isVideo = file.fieldname === "video" && file.mimetype.startsWith("video/");
+    if (!isImage && !isVideo) {
+      return callback(new Error("Разрешена загрузка только изображений и видеофайлов"));
+    }
+    callback(null, true);
+  },
+}).fields([
+  { name: "image", maxCount: 1 },
+  { name: "video", maxCount: 1 },
+]);
+
+const parseBoolean = (value, fallback = false) => {
+  if (value === undefined) return fallback;
+  return value === true || value === "true";
+};
+
+const canManage = (course, user) =>
+  user.role === "admin" ||
+  (user.role === "teacher" && Number(course.createdById) === Number(user.id));
+
+const getCourseForRequest = async (courseId) => {
+  const id = Number.parseInt(courseId, 10);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  return Course.findByPk(id);
+};
+
+const getLessons = async (req, res) => {
+  try {
+    const course = await getCourseForRequest(req.params.courseId);
+    if (!course) return res.status(404).json({ message: "Курс не найден" });
+
+    const canEdit = canManage(course, req.user);
+    const lessons = await Lesson.findAll({
+      where: {
+        courseId: course.id,
+        ...(canEdit ? {} : { isPublished: true }),
+      },
+      attributes: ["id", "courseId", "title", "textContent", "imageUrl", "videoUrl", "position", "isPublished", "createdAt", "updatedAt"],
+      order: [["position", "ASC"], ["id", "ASC"]],
+    });
+
+    res.json({ course: { id: course.id, title: course.title }, lessons });
+  } catch (error) {
+    res.status(500).json({ message: "Не удалось загрузить уроки", error: error.message });
+  }
+};
+
+const createLesson = async (req, res) => {
+  try {
+    const course = await getCourseForRequest(req.params.courseId);
+    if (!course) return res.status(404).json({ message: "Курс не найден" });
+    if (!canManage(course, req.user)) {
+      return res.status(403).json({ message: "Управлять уроками могут только автор курса и администратор" });
+    }
+
+    const { title, textContent = "", videoUrl = "" } = req.body;
+    const position = Number(req.body.position || 1);
+    const image = req.files?.image?.[0];
+    const video = req.files?.video?.[0];
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ message: "Укажите название урока" });
+    }
+    if (!Number.isInteger(position) || position < 1) {
+      return res.status(400).json({ message: "Позиция урока должна быть положительным целым числом" });
+    }
+    if (!textContent.trim() && !image && !video && !videoUrl.trim()) {
+      return res.status(400).json({ message: "Добавьте текст, изображение или видео в урок" });
+    }
+    if (videoUrl && !/^https?:\/\//i.test(videoUrl)) {
+      return res.status(400).json({ message: "Ссылка на видео должна начинаться с http:// или https://" });
+    }
+
+    const lesson = await Lesson.create({
+      courseId: course.id,
+      title: title.trim(),
+      textContent: textContent.trim(),
+      imageUrl: image ? `/uploads/${image.filename}` : null,
+      videoUrl: video ? `/uploads/${video.filename}` : (videoUrl.trim() || null),
+      position,
+      isPublished: parseBoolean(req.body.isPublished),
+    });
+
+    res.status(201).json({ message: "Урок создан", lesson });
+  } catch (error) {
+    if (error.name === "SequelizeUniqueConstraintError") {
+      return res.status(409).json({ message: "Урок с такой позицией уже существует. Измените номер позиции." });
+    }
+    res.status(500).json({ message: "Не удалось создать урок", error: error.message });
+  }
+};
+
+const updateLesson = async (req, res) => {
+  try {
+    const course = await getCourseForRequest(req.params.courseId);
+    if (!course) return res.status(404).json({ message: "Курс не найден" });
+    if (!canManage(course, req.user)) {
+      return res.status(403).json({ message: "Управлять уроками могут только автор курса и администратор" });
+    }
+
+    const lesson = await Lesson.findOne({
+      where: { id: req.params.lessonId, courseId: course.id },
+    });
+    if (!lesson) return res.status(404).json({ message: "Урок не найден" });
+
+    const { title, textContent, videoUrl } = req.body;
+    const nextTitle = title === undefined ? lesson.title : title.trim();
+    const nextText = textContent === undefined ? lesson.textContent : textContent.trim();
+    const nextVideoUrl = videoUrl === undefined ? lesson.videoUrl : videoUrl.trim();
+    const image = req.files?.image?.[0];
+    const video = req.files?.video?.[0];
+
+    if (!nextTitle) return res.status(400).json({ message: "Название урока не может быть пустым" });
+    if (nextVideoUrl && !nextVideoUrl.startsWith("/uploads/") && !/^https?:\/\//i.test(nextVideoUrl)) {
+      return res.status(400).json({ message: "Укажите корректную ссылку на видео" });
+    }
+
+    const nextImageUrl = image ? `/uploads/${image.filename}` : (parseBoolean(req.body.removeImage) ? null : lesson.imageUrl);
+    const nextStoredVideo = video ? `/uploads/${video.filename}` : (parseBoolean(req.body.removeVideo) ? null : nextVideoUrl);
+
+    if (!nextText && !nextImageUrl && !nextStoredVideo) {
+      return res.status(400).json({ message: "В уроке должен остаться текст, изображение или видео" });
+    }
+
+    const position = req.body.position === undefined ? lesson.position : Number(req.body.position);
+    if (!Number.isInteger(position) || position < 1) {
+      return res.status(400).json({ message: "Позиция урока должна быть положительным целым числом" });
+    }
+
+    await lesson.update({
+      title: nextTitle,
+      textContent: nextText,
+      imageUrl: nextImageUrl,
+      videoUrl: nextStoredVideo,
+      position,
+      isPublished: parseBoolean(req.body.isPublished, lesson.isPublished),
+    });
+
+    res.json({ message: "Урок обновлён", lesson });
+  } catch (error) {
+    if (error.name === "SequelizeUniqueConstraintError") {
+      return res.status(409).json({ message: "Урок с такой позицией уже существует. Измените номер позиции." });
+    }
+    res.status(500).json({ message: "Не удалось обновить урок", error: error.message });
+  }
+};
+
+const deleteLesson = async (req, res) => {
+  try {
+    const course = await getCourseForRequest(req.params.courseId);
+    if (!course) return res.status(404).json({ message: "Курс не найден" });
+    if (!canManage(course, req.user)) {
+      return res.status(403).json({ message: "Управлять уроками могут только автор курса и администратор" });
+    }
+
+    const lesson = await Lesson.findOne({
+      where: { id: req.params.lessonId, courseId: course.id },
+    });
+    if (!lesson) return res.status(404).json({ message: "Урок не найден" });
+
+    await lesson.destroy();
+    res.json({ message: "Урок удалён" });
+  } catch (error) {
+    res.status(500).json({ message: "Не удалось удалить урок", error: error.message });
+  }
+};
+
+module.exports = { upload, getLessons, createLesson, updateLesson, deleteLesson };
