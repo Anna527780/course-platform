@@ -598,7 +598,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
                 onKeyUp={rememberSelection}
                 onClick={rememberSelection}
                 rows={18}
-                placeholder={"Напишите материал урока…\\n\\nВыделите фрагмент текста и примените к нему форматирование."}
+                placeholder={"Напишите материал урока…\n\nВыделите фрагмент текста и примените к нему форматирование."}
               />
               <input
                 ref={inlineImageInputRef}
