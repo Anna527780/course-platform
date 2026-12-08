@@ -417,7 +417,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     replaceSelectedText((selected, hasSelection) => {
       const source = hasSelection ? selected : placeholder;
       const formatted = source.split("\n").map((line) => line.startsWith(prefix) ? line : `${prefix}${line}`).join("\n");
-      return hasSelection ? `\\n${formatted.trim()}\\n` : formatted;
+      return hasSelection ? `\n${formatted.trim()}\n` : formatted;
     }, placeholder);
   };
 
@@ -425,7 +425,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     const textarea = textAreaRef.current;
     if (textarea && textarea.selectionStart === textarea.selectionEnd) {
       const cursor = textarea.selectionStart;
-      const lineStart = textContent.lastIndexOf("\\n", Math.max(0, cursor - 1)) + 1;
+      const lineStart = textContent.lastIndexOf("\n", Math.max(0, cursor - 1)) + 1;
       const lineEndIndex = textContent.indexOf("\\n", cursor);
       const lineEnd = lineEndIndex === -1 ? textContent.length : lineEndIndex;
       textarea.setSelectionRange(lineStart, lineEnd);
