@@ -12,6 +12,8 @@ services:
       DB_PASSWORD: postgres
       DB_NAME: course_platform
       MONGO_URI: mongodb://mongo:27017/course_platform_mongo
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       - postgres
       - mongo
@@ -23,6 +25,8 @@ services:
 
   postgres:
     image: postgres:15-alpine
+    ports:
+      - "5434:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -38,3 +42,4 @@ services:
 volumes:
   pgdata:
   mongodata:
+  uploads:
