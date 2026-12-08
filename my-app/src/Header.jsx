@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
-const Header = ({ isAuthenticated, onLogout }) => {
+const Header = ({ isAuthenticated, userRole, onLogout }) => {
   const [userInitial, setUserInitial] = useState("П");
 
   useEffect(() => {
@@ -51,6 +51,9 @@ const Header = ({ isAuthenticated, onLogout }) => {
         >
           Добавить курс
         </a>
+        {["teacher", "admin"].includes(userRole) && (
+          <Link to="/teacher" style={{ color: "white", textDecoration: "none", fontWeight: "600" }}>Кабинет преподавателя</Link>
+        )}
       </div>
 
       <div
