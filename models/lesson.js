@@ -15,6 +15,7 @@ module.exports = (sequelize, DataTypes) => {
     title: { type: DataTypes.STRING(200), allowNull: false },
     textContent: { type: DataTypes.TEXT, allowNull: true },
     imageUrl: { type: DataTypes.STRING, allowNull: true },
+    inlineImages: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
     videoUrl: { type: DataTypes.STRING, allowNull: true },
     position: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     isPublished: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false }
