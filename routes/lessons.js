@@ -1,7 +1,8 @@
 "use strict";
 
 const express = require("express");
-const router = express.Router();
+// Preserve :courseId from the parent route mounted in server.js.
+const router = express.Router({ mergeParams: true });
 const lessonController = require("../controllers/lessonController");
 const { authenticateToken } = require("../middleware/auth");
 
