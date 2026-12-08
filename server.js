@@ -24,7 +24,9 @@ const lessonRoutes = require("./routes/lessons");
 app.use("/api/courses/:courseId/lessons", lessonRoutes);
 
 const authRoutes = require("./routes/auth");
+const teacherRoutes = require("./routes/teacher");
 app.use("/api/auth", authRoutes);
+app.use("/api/teacher", teacherRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err.stack || err);
