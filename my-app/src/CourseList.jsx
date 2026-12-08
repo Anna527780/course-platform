@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { fetchCourses, addCourse, deleteCourse, updateCourse } from "./api";
 import "./CourseList.css";
 import Chat from "./Chat";
@@ -15,6 +16,7 @@ const ALL_CATEGORIES = [
 ];
 
 export default function CourseList() {
+  const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -327,8 +329,24 @@ export default function CourseList() {
                           display: "flex",
                           gap: "10px",
                           alignItems: "center",
+                          flexWrap: "wrap",
                         }}
                       >
+                        <button
+                          onClick={() => navigate(`/courses/${course.id}`)}
+                          title="Открыть программу курса"
+                          style={{
+                            border: "none",
+                            borderRadius: "8px",
+                            padding: "8px 12px",
+                            background: "#f1eafe",
+                            color: "#6a1b9a",
+                            cursor: "pointer",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Уроки →
+                        </button>
                         <button
                           onClick={() =>
                             setActiveChat({
