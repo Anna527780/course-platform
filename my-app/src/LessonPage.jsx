@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   createLesson,
   deleteLesson,
@@ -197,14 +197,13 @@ function CodeExample({ language, code }) {
 
 export default function LessonPage() {
   const { courseId } = useParams();
+  const navigate = useNavigate();
   const [course, setCourse] = useState(null);
   const [lessons, setLessons] = useState([]);
   const [role, setRole] = useState("user");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [editingLesson, setEditingLesson] = useState(null);
-  const [showForm, setShowForm] = useState(false);
 
   const canManage = role === "admin" || role === "teacher";
 
@@ -233,23 +232,6 @@ export default function LessonPage() {
     loadPage();
   }, [loadPage]);
 
-  const handleSave = async (formData) => {
-    try {
-      if (editingLesson) {
-        await updateLesson(courseId, editingLesson.id, formData);
-        setNotice("Изменения урока сохранены");
-      } else {
-        await createLesson(courseId, formData);
-        setNotice("Урок успешно добавлен");
-      }
-      setShowForm(false);
-      setEditingLesson(null);
-      await loadPage();
-    } catch (err) {
-      setNotice(err.response?.data?.message || "Не удалось сохранить урок");
-    }
-  };
-
   const handleDelete = async (lesson) => {
     if (!window.confirm(`Удалить урок «${lesson.title}»? Это действие нельзя отменить.`)) return;
     try {
@@ -261,15 +243,8 @@ export default function LessonPage() {
     }
   };
 
-  const openCreate = () => {
-    setEditingLesson(null);
-    setShowForm(true);
-  };
-
-  const openEdit = (lesson) => {
-    setEditingLesson(lesson);
-    setShowForm(true);
-  };
+  const openCreate = () => navigate(`/courses/${courseId}/lessons/new`);
+  const openEdit = (lesson) => navigate(`/courses/${courseId}/lessons/${lesson.id}/edit`);
 
   if (loading) {
     return <main className="lesson-page"><div className="lesson-state">Загружаем учебные материалы…</div></main>;
@@ -345,13 +320,85 @@ export default function LessonPage() {
         </section>
       )}
 
-      {showForm && <LessonForm
-        initialData={editingLesson}
-        nextPosition={lessons.length + 1}
-        onClose={() => { setShowForm(false); setEditingLesson(null); }}
-        onSave={handleSave}
-      />}
+
     </main>
+  );
+}
+
+export function LessonEditorPage() {
+  const { courseId, lessonId } = useParams();
+  const navigate = useNavigate();
+  const [initialData, setInitialData] = useState(null);
+  const [nextPosition, setNextPosition] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const loadEditor = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const [lessonsResponse, profileResponse] = await Promise.all([
+          fetchLessons(courseId),
+          fetchProfile(),
+        ]);
+        const currentRole = profileResponse.data.user.role || "user";
+        if (currentRole !== "admin" && currentRole !== "teacher") {
+          throw new Error("Недостаточно прав для создания и редактирования уроков.");
+        }
+        const lessons = lessonsResponse.data.lessons || [];
+        if (lessonId) {
+          const found = lessons.find((item) => String(item.id) === String(lessonId));
+          if (!found) throw new Error("Урок не найден.");
+          if (active) setInitialData(found);
+        } else {
+          if (active) setInitialData(null);
+        }
+        if (active) setNextPosition(lessons.length + 1);
+      } catch (err) {
+        if (active) setError(err.response?.data?.message || err.message || "Не удалось загрузить редактор урока.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadEditor();
+    return () => { active = false; };
+  }, [courseId, lessonId]);
+
+  const handleSave = async (formData) => {
+    if (lessonId) {
+      await updateLesson(courseId, lessonId, formData);
+    } else {
+      await createLesson(courseId, formData);
+    }
+    navigate(`/courses/${courseId}`);
+  };
+
+  const goBack = () => navigate(`/courses/${courseId}`);
+
+  if (loading) {
+    return <main className="lesson-editor-page"><div className="lesson-editor-state">Загружаем редактор урока…</div></main>;
+  }
+  if (error) {
+    return (
+      <main className="lesson-editor-page">
+        <div className="lesson-editor-state lesson-editor-error">
+          <h1>Не удалось открыть редактор</h1>
+          <p>{error}</p>
+          <button type="button" className="lesson-button primary" onClick={goBack}>Вернуться к курсу</button>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <LessonForm
+      initialData={initialData}
+      nextPosition={nextPosition}
+      onClose={goBack}
+      onSave={handleSave}
+    />
   );
 }
 
@@ -502,103 +549,119 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     setSaving(true);
     try {
       await onSave(data);
+    } catch (err) {
+      setFormError(err.response?.data?.message || err.message || "Не удалось сохранить урок");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="lesson-modal-backdrop" onMouseDown={onClose}>
-      <section className="lesson-modal lesson-editor-modal" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="lesson-modal-close" type="button" onClick={onClose}>×</button>
-        <span className="lesson-eyebrow">{initialData ? "РЕДАКТИРОВАНИЕ" : "НОВЫЙ МАТЕРИАЛ"}</span>
-        <h2>{initialData ? "Изменить урок" : "Создать урок"}</h2>
-        <form onSubmit={submit}>
-          <label>
-            Название урока
-            <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required placeholder="Например, Введение в тему" />
-          </label>
-
-          <div className="lesson-editor-field">
-            <label htmlFor="lesson-content">Содержание урока</label>
-            <div className="lesson-editor-toolbar" aria-label="Форматирование выделенного текста">
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("## ", "Заголовок раздела")}>H2 Заголовок</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("### ", "Подзаголовок")}>H3 Подзаголовок</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("**", "**", "важный текст")}>Жирный</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("- ", "Пункт списка")}>• Список</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("1. ", "Первый шаг")}>1. Нумерация</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("> Определение: ", "Объяснение термина")}>Определение</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("\n```python\n", "\n```\n", 'print("Hello, World!")')}>Код Python</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={removeFormatting}>Обычный текст</button>
-              <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }} onClick={() => inlineImageInputRef.current?.click()}>+ Изображение в тексте</button>
-            </div>
-            <textarea
-              id="lesson-content"
-              ref={textAreaRef}
-              value={textContent}
-              onChange={(event) => { setTextContent(event.target.value); rememberSelection(); }}
-              onSelect={rememberSelection}
-              onKeyUp={rememberSelection}
-              onClick={rememberSelection}
-              rows={12}
-              placeholder={"Напишите материал урока…\n\nИспользуйте панель форматирования или Markdown-разметку."}
-            />
-            <input
-              ref={inlineImageInputRef}
-              className="lesson-hidden-file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              onChange={(event) => {
-                addInlineImage(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-            <div className="lesson-editor-help">
-              <span>Заголовки: ## и ###</span>
-              <span>Жирный: **текст**</span>
-              <span>Списки: - или 1.</span>
-              <span>Код: блок ```python</span>
-            </div>
-            {inlineImages.length > 0 && <div className="lesson-inline-image-count">Изображений внутри текста: {inlineImages.length}</div>}
-            <div className="lesson-editor-preview">
-              <div className="lesson-preview-heading">Предварительный просмотр</div>
-              {textContent.trim() ? (
-                <LessonContent content={textContent} images={previewImages} />
-              ) : <p className="lesson-preview-empty">Здесь появится отформатированный материал</p>}
+    <main className="lesson-editor-page">
+      <div className="lesson-editor-container">
+        <div className="lesson-editor-page-top">
+          <button type="button" className="lesson-back-button" onClick={onClose}>← Вернуться к курсу</button>
+          <span className="lesson-eyebrow">{initialData ? "РЕДАКТИРОВАНИЕ" : "СОЗДАНИЕ МАТЕРИАЛА"}</span>
+        </div>
+        <section className="lesson-editor-shell">
+          <div className="lesson-editor-title">
+            <div>
+              <h1>{initialData ? "Редактирование урока" : "Создание нового урока"}</h1>
+              <p>Подготовьте содержание, добавьте иллюстрации и видео, проверьте предварительный просмотр.</p>
             </div>
           </div>
-
-          <div className="lesson-form-grid">
+          <form onSubmit={submit} className="lesson-editor-form">
             <label>
-              Порядковый номер
-              <input type="number" min="1" value={position} onChange={(event) => setPosition(event.target.value)} required />
+              Название урока
+              <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required placeholder="Например, Введение в тему" />
             </label>
-            <label className="lesson-checkbox">
-              <input type="checkbox" checked={isPublished} onChange={(event) => setIsPublished(event.target.checked)} />
-              Опубликовать урок
-            </label>
-          </div>
-          <label>
-            Обложка / главное изображение (необязательно)
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setImage(event.target.files?.[0] || null)} />
-            {initialData?.imageUrl && <small>Текущее главное изображение сохранится, если не выбрать новое.</small>}
-          </label>
-          <label>
-            Ссылка на видео
-            <input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://youtube.com/watch?v=…" />
-            {initialData?.videoUrl && <small>Чтобы заменить загруженное видео, выберите новый файл ниже.</small>}
-          </label>
-          <label>
-            Или загрузите видеофайл (до 100 МБ)
-            <input type="file" accept="video/mp4,video/webm,video/ogg" onChange={(event) => setVideo(event.target.files?.[0] || null)} />
-          </label>
-          {formError && <p className="lesson-form-error">{formError}</p>}
-          <div className="lesson-modal-footer">
-            <button type="button" className="lesson-button subtle" onClick={onClose}>Отмена</button>
-            <button type="submit" className="lesson-button primary" disabled={saving}>{saving ? "Сохранение…" : initialData ? "Сохранить изменения" : "Создать урок"}</button>
-          </div>
-        </form>
-      </section>
-    </div>
+
+            <div className="lesson-editor-field">
+              <label htmlFor="lesson-content">Содержание урока</label>
+              <div className="lesson-editor-toolbar" aria-label="Форматирование выделенного текста">
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("## ", "Заголовок раздела")}>H2 Заголовок</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("### ", "Подзаголовок")}>H3 Подзаголовок</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("**", "**", "важный текст")}>Жирный</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("- ", "Пункт списка")}>• Список</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("1. ", "Первый шаг")}>1. Нумерация</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("> Определение: ", "Объяснение термина")}>Определение</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("\n```python\n", "\n```\n", 'print("Hello, World!")')}>Код Python</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={removeFormatting}>Обычный текст</button>
+                <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }} onClick={() => inlineImageInputRef.current?.click()}>+ Изображение в тексте</button>
+              </div>
+              <textarea
+                id="lesson-content"
+                ref={textAreaRef}
+                value={textContent}
+                onChange={(event) => { setTextContent(event.target.value); rememberSelection(); }}
+                onSelect={rememberSelection}
+                onKeyUp={rememberSelection}
+                onClick={rememberSelection}
+                rows={18}
+                placeholder={"Напишите материал урока…\\n\\nВыделите фрагмент текста и примените к нему форматирование."}
+              />
+              <input
+                ref={inlineImageInputRef}
+                className="lesson-hidden-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(event) => {
+                  addInlineImage(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <div className="lesson-editor-help">
+                <span>Форматирование применяется к выделенному фрагменту</span>
+                <span>Без выделения кнопка добавит пример в конец текста</span>
+              </div>
+              {inlineImages.length > 0 && <div className="lesson-inline-image-count">Изображений внутри текста: {inlineImages.length}</div>}
+              <div className="lesson-editor-preview">
+                <div className="lesson-preview-heading">Предварительный просмотр</div>
+                {textContent.trim() ? (
+                  <LessonContent content={textContent} images={previewImages} />
+                ) : <p className="lesson-preview-empty">Здесь появится отформатированный материал</p>}
+              </div>
+            </div>
+
+            <div className="lesson-editor-section">
+              <h2>Параметры урока</h2>
+              <div className="lesson-form-grid">
+                <label>
+                  Порядковый номер
+                  <input type="number" min="1" value={position} onChange={(event) => setPosition(event.target.value)} required />
+                </label>
+                <label className="lesson-checkbox">
+                  <input type="checkbox" checked={isPublished} onChange={(event) => setIsPublished(event.target.checked)} />
+                  Опубликовать урок
+                </label>
+              </div>
+            </div>
+
+            <div className="lesson-editor-section">
+              <h2>Изображение и видео</h2>
+              <label>
+                Обложка / главное изображение (необязательно)
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setImage(event.target.files?.[0] || null)} />
+                {initialData?.imageUrl && <small>Текущее главное изображение сохранится, если не выбрать новое.</small>}
+              </label>
+              <label>
+                Ссылка на видео
+                <input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://youtube.com/watch?v=…" />
+                {initialData?.videoUrl && <small>Чтобы заменить загруженное видео, выберите новый файл ниже.</small>}
+              </label>
+              <label>
+                Или загрузите видеофайл (до 100 МБ)
+                <input type="file" accept="video/mp4,video/webm,video/ogg" onChange={(event) => setVideo(event.target.files?.[0] || null)} />
+              </label>
+            </div>
+            {formError && <p className="lesson-form-error">{formError}</p>}
+            <div className="lesson-editor-page-footer">
+              <button type="button" className="lesson-button subtle" onClick={onClose}>Отмена</button>
+              <button type="submit" className="lesson-button primary" disabled={saving}>{saving ? "Сохранение…" : initialData ? "Сохранить изменения" : "Создать урок"}</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
   );
 }
