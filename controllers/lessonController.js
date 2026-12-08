@@ -22,8 +22,10 @@ const upload = multer({
   storage,
   limits: { fileSize: 100 * 1024 * 1024, files: 2 },
   fileFilter: (_req, file, callback) => {
-    const isImage = file.fieldname === "image" && file.mimetype.startsWith("image/");
-    const isVideo = file.fieldname === "video" && file.mimetype.startsWith("video/");
+    const allowedImages = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    const allowedVideos = ["video/mp4", "video/webm", "video/ogg"];
+    const isImage = file.fieldname === "image" && allowedImages.includes(file.mimetype);
+    const isVideo = file.fieldname === "video" && allowedVideos.includes(file.mimetype);
     if (!isImage && !isVideo) {
       return callback(new Error("Разрешена загрузка только изображений и видеофайлов"));
     }
