@@ -4,8 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
-const { Op } = require("sequelize");
-const { Course, Lesson, Enrollment } = require("../models");
+const { Course, Lesson } = require("../models");
 
 const uploadsDirectory = path.resolve(__dirname, "../uploads");
 fs.mkdirSync(uploadsDirectory, { recursive: true });
