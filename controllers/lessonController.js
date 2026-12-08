@@ -133,7 +133,10 @@ const updateLesson = async (req, res) => {
     const { title, textContent, videoUrl } = req.body;
     const nextTitle = title === undefined ? lesson.title : title.trim();
     const nextText = textContent === undefined ? lesson.textContent : textContent.trim();
-    const nextVideoUrl = videoUrl === undefined ? lesson.videoUrl : videoUrl.trim();
+    const nextVideoUrl =
+      videoUrl === undefined || videoUrl.trim() === ""
+        ? lesson.videoUrl
+        : videoUrl.trim();
     const image = req.files?.image?.[0];
     const video = req.files?.video?.[0];
 
