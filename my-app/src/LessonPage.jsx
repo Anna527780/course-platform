@@ -416,11 +416,20 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
   const prefixLines = (prefix, placeholder) => {
     replaceSelectedText((selected, hasSelection) => {
       const source = hasSelection ? selected : placeholder;
-      return source.split("\n").map((line) => line.startsWith(prefix) ? line : `${prefix}${line}`).join("\n");
+      const formatted = source.split("\n").map((line) => line.startsWith(prefix) ? line : `${prefix}${line}`).join("\n");
+      return hasSelection ? `\\n${formatted.trim()}\\n` : formatted;
     }, placeholder);
   };
 
   const removeFormatting = () => {
+    const textarea = textAreaRef.current;
+    if (textarea && textarea.selectionStart === textarea.selectionEnd) {
+      const cursor = textarea.selectionStart;
+      const lineStart = textContent.lastIndexOf("\\n", Math.max(0, cursor - 1)) + 1;
+      const lineEndIndex = textContent.indexOf("\\n", cursor);
+      const lineEnd = lineEndIndex === -1 ? textContent.length : lineEndIndex;
+      textarea.setSelectionRange(lineStart, lineEnd);
+    }
     replaceSelectedText((selected) =>
       selected
         .split("\n")
@@ -519,7 +528,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("- ", "Пункт списка")}>• Список</button>
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("1. ", "Первый шаг")}>1. Нумерация</button>
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("> Определение: ", "Объяснение термина")}>Определение</button>
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("```python\n", "\n```", 'print("Hello, World!")')}>Код Python</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("\n```python\n", "\n```\n", 'print("Hello, World!")')}>Код Python</button>
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={removeFormatting}>Обычный текст</button>
               <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }} onClick={() => inlineImageInputRef.current?.click()}>+ Изображение в тексте</button>
             </div>
