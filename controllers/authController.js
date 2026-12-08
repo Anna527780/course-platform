@@ -22,11 +22,7 @@ const register = async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-
-    const newUser = await User.create({
-      email,
-      passwordHash,
-    });
+    const newUser = await User.create({ email, passwordHash });
 
     res.status(201).json({
       message: "Пользователь успешно зарегистрирован",
@@ -56,17 +52,7 @@ const login = async (req, res) => {
     }
 
     const user = await User.findOne({ where: { email } });
-
-    if (!user) {
-      return res.status(401).json({
-        error: "Ошибка входа",
-        message: "Неверный email или пароль",
-      });
-    }
-
-    const isValidPassword = await bcrypt.compare(password, user.passwordHash);
-
-    if (!isValidPassword) {
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
       return res.status(401).json({
         error: "Ошибка входа",
         message: "Неверный email или пароль",
@@ -99,16 +85,7 @@ const login = async (req, res) => {
 const getProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      // ВОТ ЗДЕСЬ БЫЛА ОШИБКА - ДОБАВЛЕНЫ ПОЛЯ ПРОФИЛЯ
-      attributes: [
-        "id",
-        "email",
-        "role",
-        "nickname",
-        "bio",
-        "avatar",
-        "createdAt",
-      ],
+      attributes: ["id", "email", "role", "nickname", "bio", "avatar", "createdAt"],
     });
 
     if (!user) {
@@ -118,10 +95,7 @@ const getProfile = async (req, res) => {
       });
     }
 
-    res.json({
-      message: "Данные текущего пользователя",
-      user,
-    });
+    res.json({ message: "Данные текущего пользователя", user });
   } catch (error) {
     res.status(500).json({
       error: "Ошибка при получении профиля",
@@ -135,13 +109,13 @@ const updateProfile = async (req, res) => {
     const { nickname, bio, avatar } = req.body;
     const user = await User.findByPk(req.user.id);
 
-    if (!user)
+    if (!user) {
       return res.status(404).json({ message: "Пользователь не найден" });
+    }
 
     user.nickname = nickname !== undefined ? nickname : user.nickname;
     user.bio = bio !== undefined ? bio : user.bio;
     user.avatar = avatar !== undefined ? avatar : user.avatar;
-
     await user.save();
 
     res.json({
@@ -156,10 +130,49 @@ const updateProfile = async (req, res) => {
       },
     });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: "Ошибка при обновлении", message: error.message });
+    res.status(500).json({
+      error: "Ошибка при обновлении",
+      message: error.message,
+    });
   }
 };
 
-module.exports = { register, login, getProfile, updateProfile };
+const updateUserRole = async (req, res) => {
+  try {
+    const { role } = req.body;
+    const allowedRoles = ["user", "teacher", "admin"];
+
+    if (!allowedRoles.includes(role)) {
+      return res.status(400).json({
+        message: "Роль должна быть user, teacher или admin",
+      });
+    }
+
+    const user = await User.findByPk(req.params.id);
+    if (!user) {
+      return res.status(404).json({ message: "Пользователь не найден" });
+    }
+
+    user.role = role;
+    await user.save();
+
+    res.json({
+      message: "Роль пользователя обновлена",
+      user: { id: user.id, email: user.email, role: user.role },
+      note: "Пользователю необходимо войти заново, чтобы получить JWT с новой ролью",
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: "Ошибка при изменении роли",
+      message: error.message,
+    });
+  }
+};
+
+module.exports = {
+  register,
+  login,
+  getProfile,
+  updateProfile,
+  updateUserRole,
+};
