@@ -520,3 +520,50 @@ h4.lesson-content-heading { font-size: 17px; }
     min-height: 280px;
   }
 }
+
+
+/* Refined file inputs matching the Course Platform purple UI */
+.lesson-editor-form input[type="file"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 10px;
+  border: 1px solid #e4d9f0;
+  border-radius: 10px;
+  background: #fcfaff;
+  color: #776b86;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lesson-editor-form input[type="file"]::file-selector-button {
+  margin-right: 11px;
+  padding: 8px 13px;
+  border: 1px solid #e4d7f2;
+  border-radius: 7px;
+  background: #f2eaff;
+  color: #6739a0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.lesson-editor-form input[type="file"]::file-selector-button:hover {
+  border-color: #c7a9e8;
+  background: #eadcff;
+}
+.lesson-editor-form input[type="file"]:focus-visible {
+  outline: 2px solid #a77be0;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .lesson-editor-form input[type="file"] {
+    font-size: 12px;
+  }
+  .lesson-editor-form input[type="file"]::file-selector-button {
+    margin-right: 8px;
+    padding: 7px 10px;
+  }
+}
