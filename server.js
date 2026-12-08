@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { sequelize } = require("./models"); // Импорт Sequelize из папки models
+const { sequelize } = require("./models");
 require("dotenv").config();
 
 const express = require("express");
@@ -11,7 +11,7 @@ const { Server } = require("socket.io");
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const mongoRoutes = require("./routes/mongoRoutes");
@@ -20,11 +20,17 @@ app.use("/api/mongo/courses", mongoRoutes);
 const courseRoutes = require("./routes/courses");
 app.use("/api/courses", courseRoutes);
 
+const lessonRoutes = require("./routes/lessons");
+app.use("/api/courses/:courseId/lessons", lessonRoutes);
+
 const authRoutes = require("./routes/auth");
 app.use("/api/auth", authRoutes);
 
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error(err.stack || err);
+  if (err.name === "MulterError") {
+    return res.status(400).json({ message: err.message });
+  }
   res.status(500).json({
     error: "Что-то пошло не так!",
     message: err.message,
@@ -36,15 +42,7 @@ mongoose
   .then(() => console.log("✅ Подключение к локальной MongoDB успешно"))
   .catch((err) => console.error("❌ Ошибка MongoDB:", err.message));
 
-// Подключение и синхронизация PostgreSQL (Sequelize)
-sequelize
-  .sync({ alter: true }) // alter: true автоматически обновит таблицы под новые поля
-  .then(() => console.log("✅ База данных PostgreSQL синхронизирована"))
-  .catch((err) =>
-    console.error("❌ Ошибка синхронизации PostgreSQL:", err.message),
-  );
-
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -67,7 +65,7 @@ io.on("connection", (socket) => {
     console.log(`User ${socket.id} joined room: course_${courseId}`);
     io.to(`course_${courseId}`).emit(
       "notification",
-      `Пользователь вошел в чат курса`,
+      "Пользователь вошел в чат курса",
     );
   });
 
@@ -90,7 +88,19 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(` Сервер запущен на порту ${PORT}`);
-  console.log(`http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await sequelize.authenticate();
+    await sequelize.sync({ alter: true });
+    console.log("✅ База данных PostgreSQL синхронизирована");
+    server.listen(PORT, () => {
+      console.log(`Сервер запущен на порту ${PORT}`);
+      console.log(`http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("❌ Не удалось запустить сервер:", error);
+    process.exit(1);
+  }
+};
+
+startServer();
