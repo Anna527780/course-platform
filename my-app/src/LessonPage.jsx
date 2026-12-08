@@ -415,6 +415,14 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
   const [formError, setFormError] = useState("");
   const textAreaRef = useRef(null);
   const inlineImageInputRef = useRef(null);
+
+  useEffect(() => {
+    const textarea = textAreaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, [textContent]);
+
   const previewImages = useMemo(
     () => inlineImages.map((item) => {
       if (item instanceof File) return { url: URL.createObjectURL(item), temporary: true };
