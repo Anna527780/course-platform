@@ -28,7 +28,10 @@ app.use("/api/auth", authRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err.stack || err);
-  if (err.name === "MulterError") {
+  if (
+    err.name === "MulterError" ||
+    err.message?.startsWith("Разрешена загрузка только")
+  ) {
     return res.status(400).json({ message: err.message });
   }
   res.status(500).json({
