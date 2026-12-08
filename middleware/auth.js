@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { Course } = require("../models");
 
 const authenticateToken = (req, res, next) => {
   const authHeader = req.headers["authorization"];
@@ -34,4 +35,52 @@ const isAdmin = (req, res, next) => {
   next();
 };
 
-module.exports = { authenticateToken, isAdmin };
+const isTeacherOrAdmin = (req, res, next) => {
+  if (!["admin", "teacher"].includes(req.user.role)) {
+    return res.status(403).json({
+      error: "Доступ запрещён",
+      message: "Создавать учебные материалы могут только преподаватели и администраторы",
+    });
+  }
+  next();
+};
+
+const canManageCourse = async (req, res, next) => {
+  try {
+    if (req.user.role === "admin") return next();
+
+    if (req.user.role !== "teacher") {
+      return res.status(403).json({
+        error: "Доступ запрещён",
+        message: "Недостаточно прав для управления курсом",
+      });
+    }
+
+    const course = await Course.findByPk(req.params.id);
+    if (!course) {
+      return res.status(404).json({ message: "Курс не найден" });
+    }
+
+    if (course.createdById !== req.user.id) {
+      return res.status(403).json({
+        error: "Доступ запрещён",
+        message: "Преподаватель может управлять только собственными курсами",
+      });
+    }
+
+    req.course = course;
+    next();
+  } catch (error) {
+    res.status(500).json({
+      error: "Ошибка проверки прав доступа",
+      message: error.message,
+    });
+  }
+};
+
+module.exports = {
+  authenticateToken,
+  isAdmin,
+  isTeacherOrAdmin,
+  canManageCourse,
+};
