@@ -134,7 +134,7 @@ const Profile = () => {
           />
           <h3 style={{ margin: 0 }}>{userData.nickname || "Пользователь"}</h3>
           <p style={{ color: "#888", fontSize: "14px", margin: "5px 0" }}>
-            {userData.role === "admin" ? "Администратор" : "Студент"}
+            {userData.role === "admin" ? "Администратор" : userData.role === "teacher" ? "Преподаватель" : "Студент"}
           </p>
         </div>
 
