@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   createLesson,
@@ -314,7 +314,6 @@ export default function LessonPage() {
         <section className="lesson-list">
           {lessons.map((lesson) => {
             const embedUrl = getVideoEmbedUrl(lesson.videoUrl);
-            const isLocalVideo = lesson.videoUrl?.startsWith("/uploads/");
             return (
               <article className="lesson-card" key={lesson.id}>
                 <div className="lesson-card-header">
@@ -369,6 +368,19 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
   const [formError, setFormError] = useState("");
   const textAreaRef = useRef(null);
   const inlineImageInputRef = useRef(null);
+  const previewImages = useMemo(
+    () => inlineImages.map((item) => {
+      if (item instanceof File) return { url: URL.createObjectURL(item), temporary: true };
+      return item;
+    }),
+    [inlineImages],
+  );
+
+  useEffect(() => () => {
+    previewImages.forEach((item) => {
+      if (item.temporary) URL.revokeObjectURL(item.url);
+    });
+  }, [previewImages]);
 
   const insertAtCursor = (before, after = "", placeholder = "Текст") => {
     const textarea = textAreaRef.current;
@@ -484,7 +496,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
             <div className="lesson-editor-preview">
               <div className="lesson-preview-heading">Предварительный просмотр</div>
               {textContent.trim() ? (
-                <LessonContent content={textContent} images={inlineImages.map((item) => item instanceof File ? { url: URL.createObjectURL(item) } : item)} />
+                <LessonContent content={textContent} images={previewImages} />
               ) : <p className="lesson-preview-empty">Здесь появится отформатированный материал</p>}
             </div>
           </div>
