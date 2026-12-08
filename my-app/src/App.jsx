@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./Login";
 import CourseList from "./CourseList";
-import LessonPage from "./LessonPage";
+import LessonPage, { LessonEditorPage } from "./LessonPage";
 import Profile from "./Profile";
 import Header from "./Header";
 
@@ -32,6 +32,8 @@ function App() {
             <Routes>
               <Route path="/" element={<CourseList />} />
               <Route path="/courses/:courseId" element={<LessonPage />} />
+              <Route path="/courses/:courseId/lessons/new" element={<LessonEditorPage />} />
+              <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
