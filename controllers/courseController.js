@@ -27,7 +27,7 @@ const getAllCourses = async (req, res) => {
 
 const getCourseById = async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = Number.parseInt(req.params.id, 10);
     const course = await Course.findByPk(id);
 
     if (!course) {
@@ -57,9 +57,18 @@ const createCourse = async (req, res) => {
       });
     }
 
-    const courseData = { ...req.body };
+    const courseData = {
+      title,
+      description,
+      category: req.body.category,
+      duration: req.body.duration,
+      level: req.body.level,
+      price: req.body.price,
+      lessons: req.body.lessons,
+      isPublished: req.body.isPublished === "true" || req.body.isPublished === true,
+      createdById: req.user.id,
+    };
 
-    // Если файл загружен, сохраняем путь к нему
     if (req.file) {
       courseData.imageUrl = `/uploads/${req.file.filename}`;
     }
@@ -76,8 +85,8 @@ const createCourse = async (req, res) => {
 
 const updateCourse = async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    const course = await Course.findByPk(id);
+    const id = Number.parseInt(req.params.id, 10);
+    const course = req.course || await Course.findByPk(id);
 
     if (!course) {
       return res.status(404).json({
@@ -87,7 +96,6 @@ const updateCourse = async (req, res) => {
     }
 
     const { title, description } = req.body;
-
     if (!title || !description) {
       return res.status(400).json({
         error: "Неверные данные",
@@ -95,16 +103,23 @@ const updateCourse = async (req, res) => {
       });
     }
 
-    const courseData = { ...req.body };
+    const courseData = {
+      title,
+      description,
+      category: req.body.category,
+      duration: req.body.duration,
+      level: req.body.level,
+      price: req.body.price,
+      lessons: req.body.lessons,
+      isPublished: req.body.isPublished === "true" || req.body.isPublished === true,
+    };
 
-    // Если загружен новый файл, обновляем картинку
     if (req.file) {
       courseData.imageUrl = `/uploads/${req.file.filename}`;
     }
 
-    await Course.update(courseData, { where: { id } });
-    const updatedCourse = await Course.findByPk(id);
-    res.json(updatedCourse);
+    await course.update(courseData);
+    res.json(course);
   } catch (error) {
     res.status(500).json({
       error: "Ошибка при обновлении курса",
@@ -115,8 +130,8 @@ const updateCourse = async (req, res) => {
 
 const deleteCourse = async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    const course = await Course.findByPk(id);
+    const id = Number.parseInt(req.params.id, 10);
+    const course = req.course || await Course.findByPk(id);
 
     if (!course) {
       return res.status(404).json({
@@ -125,7 +140,7 @@ const deleteCourse = async (req, res) => {
       });
     }
 
-    await Course.destroy({ where: { id } });
+    await course.destroy();
     res.json({
       message: "Курс успешно удален",
       deletedCourse: course,
@@ -140,7 +155,7 @@ const deleteCourse = async (req, res) => {
 
 const updateProgress = async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = Number.parseInt(req.params.id, 10);
     const course = await Course.findByPk(id);
 
     if (!course) {
@@ -151,15 +166,14 @@ const updateProgress = async (req, res) => {
     }
 
     const { progress } = req.body;
-
-    if (progress === undefined || progress < 0 || progress > 100) {
+    if (progress === undefined || !Number.isFinite(Number(progress)) || progress < 0 || progress > 100) {
       return res.status(400).json({
         error: "Неверные данные",
         message: "Прогресс должен быть числом от 0 до 100",
       });
     }
 
-    course.progress = progress;
+    course.progress = Number(progress);
     await course.save();
     res.json(course);
   } catch (error) {
