@@ -495,3 +495,28 @@ h4.lesson-content-heading { font-size: 17px; }
   .lesson-editor-page-footer { flex-direction: column-reverse; }
   .lesson-editor-page-footer button { width: 100%; }
 }
+
+
+/* The editor grows with its content; the document owns vertical scrolling. */
+.lesson-editor-form textarea#lesson-content {
+  display: block;
+  height: auto;
+  min-height: 360px;
+  max-height: none;
+  overflow: hidden;
+  resize: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lesson-editor-form .lesson-editor-preview {
+  max-height: none;
+  overflow: visible;
+}
+.lesson-editor-form .lesson-editor-preview .lesson-rich-content {
+  overflow: visible;
+}
+@media (max-width: 700px) {
+  .lesson-editor-form textarea#lesson-content {
+    min-height: 280px;
+  }
+}
