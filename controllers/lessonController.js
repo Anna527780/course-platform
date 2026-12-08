@@ -91,7 +91,7 @@ const createLesson = async (req, res) => {
     if (!Number.isInteger(position) || position < 1) {
       return res.status(400).json({ message: "Позиция урока должна быть положительным целым числом" });
     }
-    if (!textContent.trim() && !image && !video && !videoUrl.trim()) {
+    if (!textContent.trim() && !image && !(req.files?.inlineImages || []).length && !video && !videoUrl.trim()) {
       return res.status(400).json({ message: "Добавьте текст, изображение или видео в урок" });
     }
     if (videoUrl && !/^https?:\/\//i.test(videoUrl)) {
@@ -151,7 +151,7 @@ const updateLesson = async (req, res) => {
     const nextInlineImages = [...(lesson.inlineImages || []), ...addedInlineImages];
     const nextStoredVideo = video ? `/uploads/${video.filename}` : (parseBoolean(req.body.removeVideo) ? null : nextVideoUrl);
 
-    if (!nextText && !nextImageUrl && !nextStoredVideo) {
+    if (!nextText && !nextImageUrl && !nextInlineImages.length && !nextStoredVideo) {
       return res.status(400).json({ message: "В уроке должен остаться текст, изображение или видео" });
     }
 
