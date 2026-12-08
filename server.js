@@ -31,7 +31,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Подключение к MongoDB
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => console.log("✅ Подключение к локальной MongoDB успешно"))
@@ -47,7 +46,6 @@ sequelize
 
 const PORT = 3000;
 
-// Создаем HTTP-сервер на основе Express и прикрепляем Socket.IO
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
@@ -92,8 +90,7 @@ io.on("connection", (socket) => {
   });
 });
 
-// Запускаем сервер
 server.listen(PORT, () => {
-  console.log(`🚀 Сервер запущен на порту ${PORT}`);
+  console.log(` Сервер запущен на порту ${PORT}`);
   console.log(`http://localhost:${PORT}`);
 });

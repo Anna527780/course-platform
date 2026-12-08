@@ -20,11 +20,14 @@ const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
 
+
+
     socket.emit("join_course", courseId);
 
     const onMessage = (msg) => {
       setChat((prev) => [...prev, msg]);
     };
+    
     socket.on("chat message", onMessage);
 
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
