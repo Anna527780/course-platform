@@ -6,6 +6,7 @@ import LessonPage, { LessonEditorPage } from "./LessonPage";
 import Profile from "./Profile";
 import Header from "./Header";
 import TeacherDashboard from "./TeacherDashboard";
+import TeacherTestsPage from "./TeacherTestsPage";
 import { fetchProfile } from "./api";
 
 function App() {
@@ -18,7 +19,7 @@ function App() {
       setIsAuthenticated(true);
       fetchProfile().then((response) => setUserRole(response.data.user.role)).catch(() => setUserRole(""));
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -43,6 +44,7 @@ function App() {
               <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/teacher" element={["teacher", "admin"].includes(userRole) ? <TeacherDashboard /> : <Navigate to="/" replace />} />
+              <Route path="/teacher/courses/:courseId/tests" element={["teacher", "admin"].includes(userRole) ? <TeacherTestsPage /> : <Navigate to="/" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
