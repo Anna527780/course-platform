@@ -382,18 +382,61 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     });
   }, [previewImages]);
 
-  const insertAtCursor = (before, after = "", placeholder = "Текст") => {
+  const selectionRef = useRef({ start: 0, end: 0 });
+
+  const rememberSelection = () => {
     const textarea = textAreaRef.current;
-    const start = textarea?.selectionStart ?? textContent.length;
-    const end = textarea?.selectionEnd ?? textContent.length;
-    const selected = textContent.slice(start, end) || placeholder;
-    const next = `${textContent.slice(0, start)}${before}${selected}${after}${textContent.slice(end)}`;
+    if (!textarea) return;
+    selectionRef.current = { start: textarea.selectionStart, end: textarea.selectionEnd };
+  };
+
+  const replaceSelectedText = (transform, placeholder = "Текст") => {
+    const textarea = textAreaRef.current;
+    const start = textarea ? textarea.selectionStart : selectionRef.current.start;
+    const end = textarea ? textarea.selectionEnd : selectionRef.current.end;
+    const selected = textContent.slice(start, end);
+    const replacementText = transform(selected || placeholder, Boolean(selected));
+    const next = textContent.slice(0, start) + replacementText + textContent.slice(end);
     setTextContent(next);
+    const cursor = start + replacementText.length;
+    selectionRef.current = { start: cursor, end: cursor };
     requestAnimationFrame(() => {
       textarea?.focus();
-      const cursor = start + before.length + selected.length + after.length;
       textarea?.setSelectionRange(cursor, cursor);
     });
+  };
+
+  const wrapSelection = (before, after, placeholder) => {
+    replaceSelectedText((selected, hasSelection) =>
+      hasSelection ? `${before}${selected}${after}` : `${before}${placeholder}${after}`,
+      placeholder,
+    );
+  };
+
+  const prefixLines = (prefix, placeholder) => {
+    replaceSelectedText((selected, hasSelection) => {
+      const source = hasSelection ? selected : placeholder;
+      return source.split("\n").map((line) => line.startsWith(prefix) ? line : `${prefix}${line}`).join("\n");
+    }, placeholder);
+  };
+
+  const removeFormatting = () => {
+    replaceSelectedText((selected) =>
+      selected
+        .split("\n")
+        .filter((line) => !/^\s*```[\w+-]*\s*$/.test(line))
+        .map((line) => line
+          .replace(/^\s{0,3}#{1,3}\s+/, "")
+          .replace(/^\s*>\s?/, "")
+          .replace(/^\s*[-*]\s+/, "")
+          .replace(/^\s*\d+[.)]\s+/, "")
+          .replace(/^\s*Определение:\s*/i, "")
+          .replace(/\*\*(.*?)\*\*/g, "$1")
+          .replace(/\*(.*?)\*/g, "$1")
+          .replace(/`([^`]+)`/g, "$1"))
+        .join("\n"),
+      "Обычный текст",
+    );
   };
 
   const addInlineImage = (file) => {
@@ -408,7 +451,18 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     }
     const imageIndex = inlineImages.length;
     setInlineImages((current) => [...current, file]);
-    insertAtCursor(`\n\n{{image:${imageIndex}}}\n\n`, "", "");
+    const textarea = textAreaRef.current;
+    const start = textarea ? textarea.selectionStart : selectionRef.current.start;
+    const end = textarea ? textarea.selectionEnd : selectionRef.current.end;
+    const marker = `\n\n{{image:${imageIndex}}}\n\n`;
+    const next = textContent.slice(0, start) + marker + textContent.slice(end);
+    setTextContent(next);
+    const cursor = start + marker.length;
+    selectionRef.current = { start: cursor, end: cursor };
+    requestAnimationFrame(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(cursor, cursor);
+    });
     setFormError("");
   };
 
@@ -458,21 +512,25 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
 
           <div className="lesson-editor-field">
             <label htmlFor="lesson-content">Содержание урока</label>
-            <div className="lesson-editor-toolbar">
-              <button type="button" onClick={() => insertAtCursor("## ", "", "Заголовок раздела")}>H2 Заголовок</button>
-              <button type="button" onClick={() => insertAtCursor("### ", "", "Подзаголовок")}>H3 Подзаголовок</button>
-              <button type="button" onClick={() => insertAtCursor("**", "**", "важный текст")}>Жирный</button>
-              <button type="button" onClick={() => insertAtCursor("- ", "", "Пункт списка")}>• Список</button>
-              <button type="button" onClick={() => insertAtCursor("1. ", "", "Первый шаг")}>1. Нумерация</button>
-              <button type="button" onClick={() => insertAtCursor("> Определение: ", "", "Объяснение термина")}>Определение</button>
-              <button type="button" onClick={() => insertAtCursor("```python\n", "\n```", "print(\"Hello, World!\")")}>Код Python</button>
-              <button type="button" onClick={() => inlineImageInputRef.current?.click()}>+ Изображение в тексте</button>
+            <div className="lesson-editor-toolbar" aria-label="Форматирование выделенного текста">
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("## ", "Заголовок раздела")}>H2 Заголовок</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("### ", "Подзаголовок")}>H3 Подзаголовок</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("**", "**", "важный текст")}>Жирный</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("- ", "Пункт списка")}>• Список</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("1. ", "Первый шаг")}>1. Нумерация</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("> Определение: ", "Объяснение термина")}>Определение</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("```python\n", "\n```", 'print("Hello, World!")')}>Код Python</button>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={removeFormatting}>Обычный текст</button>
+              <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }} onClick={() => inlineImageInputRef.current?.click()}>+ Изображение в тексте</button>
             </div>
             <textarea
               id="lesson-content"
               ref={textAreaRef}
               value={textContent}
-              onChange={(event) => setTextContent(event.target.value)}
+              onChange={(event) => { setTextContent(event.target.value); rememberSelection(); }}
+              onSelect={rememberSelection}
+              onKeyUp={rememberSelection}
+              onClick={rememberSelection}
               rows={12}
               placeholder={"Напишите материал урока…\n\nИспользуйте панель форматирования или Markdown-разметку."}
             />
