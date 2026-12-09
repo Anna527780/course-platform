@@ -53,7 +53,7 @@ function renderInline(text, keyPrefix = "inline") {
   });
 }
 
-function LessonContent({ content, images = [] }) {
+export function LessonContent({ content, images = [] }) {
   const lines = (content || "").replace(/\r\n/g, "\n").split("\n");
   const blocks = [];
   let index = 0;
