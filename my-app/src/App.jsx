@@ -8,6 +8,7 @@ import Header from "./Header";
 import TeacherDashboard from "./TeacherDashboard";
 import TeacherTestsPage from "./TeacherTestsPage";
 import StudentCoursePage from "./StudentCoursePage";
+import StudentLessonPage from "./StudentLessonPage";
 import CourseOverviewPage from "./CourseOverviewPage";
 import TeacherCourseEditor from "./TeacherCourseEditor";
 import MyCoursesPage from "./MyCoursesPage";
@@ -47,6 +48,7 @@ function App() {
               <Route path="/my-courses" element={!["teacher", "admin"].includes(userRole) ? <MyCoursesPage /> : <Navigate to="/" replace />} />
               <Route path="/courses/:courseId" element={<LessonPage />} />
               <Route path="/learn/:courseId" element={<StudentCoursePage />} />
+              <Route path="/learn/:courseId/lessons/:lessonId" element={<StudentLessonPage />} />
               <Route path="/courses/:courseId/lessons/new" element={<LessonEditorPage />} />
               <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
               <Route path="/profile" element={<Profile />} />
