@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "./api";
 import "./MyCoursesPage.css";
+import Breadcrumbs from "./Breadcrumbs";
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
 const mediaUrl = (value) => value?.startsWith("/uploads/") ? `${API_ORIGIN}${value}` : value;
@@ -45,7 +46,7 @@ export default function MyCoursesPage() {
   return (
     <main className="my-courses-page">
       <div className="my-courses-container">
-        <Link className="my-courses-back" to="/">← Каталог курсов</Link>
+        <Breadcrumbs items={[{ label: "Главная", to: "/" }, { label: "Мои курсы" }]} />
         <div className="my-courses-heading">
           <div><span className="my-courses-eyebrow">ВАШЕ ОБУЧЕНИЕ</span><h1>Мои курсы</h1><p>Курсы, на которые вы записались, и ваш прогресс обучения.</p></div>
           <span className="my-courses-count">{courses.length} {courses.length === 1 ? "курс" : courses.length < 5 ? "курса" : "курсов"}</span>
