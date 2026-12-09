@@ -6,7 +6,7 @@ const {
 } = require("../models");
 
 const getEnrollment = (userId, courseId) =>
-  Enrollment.findOne({ where: { userId, courseId, status: "active" } });
+  Enrollment.findOne({ where: { userId, courseId, status: ["active", "completed"] } });
 
 const getStudentCourse = async (req, res) => {
   try {
@@ -25,7 +25,8 @@ const getStudentCourse = async (req, res) => {
     const lessonProgress = enrollment
       ? await LessonProgress.findAll({ where: { enrollmentId: enrollment.id }, attributes: ["lessonId", "completedAt"] })
       : [];
-    const completedIds = new Set(lessonProgress.map((item) => item.lessonId));
+    const publishedLessonIds = new Set(lessons.map((lesson) => lesson.id));
+    const completedIds = new Set(lessonProgress.map((item) => item.lessonId).filter((id) => publishedLessonIds.has(id)));
 
     const tests = enrollment
       ? await Test.findAll({
