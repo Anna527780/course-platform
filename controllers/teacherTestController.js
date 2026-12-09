@@ -80,13 +80,13 @@ const saveTest = async (req, res) => {
         await transaction.rollback();
         return res.status(404).json({ message: "Тест не найден" });
       }
-      await test.update({ lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: isPublished === true }, { transaction });
+      await test.update({ lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: req.user.role === "admin" && isPublished === true, reviewStatus: req.user.role === "admin" ? "approved" : "pending", moderationComment: null }, { transaction });
       const oldQuestions = await Question.findAll({ where: { testId: test.id }, attributes: ["id"], transaction });
       const ids = oldQuestions.map((item) => item.id);
       if (ids.length) await AnswerOption.destroy({ where: { questionId: ids }, transaction });
       await Question.destroy({ where: { testId: test.id }, transaction });
     } else {
-      test = await Test.create({ courseId: access.course.id, lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: isPublished === true }, { transaction });
+      test = await Test.create({ courseId: access.course.id, lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: req.user.role === "admin" && isPublished === true, reviewStatus: req.user.role === "admin" ? "approved" : "pending", moderationComment: null }, { transaction });
     }
 
     for (const [index, item] of questions.entries()) {
