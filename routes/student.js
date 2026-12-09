@@ -6,6 +6,7 @@ const controller = require("../controllers/studentController");
 
 router.use(authenticateToken);
 router.get("/my-courses", controller.getMyCourses);
+router.get("/purchase-history", controller.getPurchaseHistory);
 router.delete("/courses/:courseId/leave", controller.leaveCourse);
 router.get("/courses/:courseId", controller.getStudentCourse);
 router.post("/courses/:courseId/enroll", controller.enrollInCourse);
