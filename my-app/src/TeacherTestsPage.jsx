@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import api from "./api";
 import "./TeacherDashboard.css";
 import "./TeacherTestsPage.css";
+import Breadcrumbs from "./Breadcrumbs";
 
 const blankQuestion = () => ({ text: "", type: "single", points: 1, options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] });
 const blankForm = () => ({ title: "", description: "", passingScore: 60, maxAttempts: "", isPublished: false, questions: [blankQuestion()] });
@@ -53,7 +54,7 @@ export default function TeacherTestsPage() {
 
   if (loading) return <main className="teacher-page"><div className="teacher-state">Загружаем тесты…</div></main>;
   return <main className="teacher-page"><div className="teacher-container">
-    <div className="teacher-heading"><div><Link className="teacher-back" to="/teacher">← Кабинет преподавателя</Link><span className="teacher-eyebrow">УЧЕБНЫЕ МАТЕРИАЛЫ</span><h1>Тесты курса</h1><p>{course?.title}</p></div><button className="teacher-primary teacher-button" onClick={startCreate}>+ Создать тест</button></div>
+    <div className="teacher-heading"><div><Breadcrumbs items={[{ label: "Кабинет преподавателя", to: "/teacher" }, { label: course?.title || "Курс", to: `/course/${courseId}` }, { label: "Тесты" }]} /><span className="teacher-eyebrow">УЧЕБНЫЕ МАТЕРИАЛЫ</span><h1>Тесты курса</h1><p>{course?.title}</p></div><button className="teacher-primary teacher-button" onClick={startCreate}>+ Создать тест</button></div>
     {error && <div className="teacher-alert">{error}</div>}{notice && <div className="teacher-notice">{notice}</div>}
     {form && <form className="teacher-test-form" onSubmit={save}>
       <div className="teacher-section-heading"><div><h2>{editingId ? "Редактирование теста" : "Новый тест"}</h2><p>Добавьте вопросы и отметьте правильные варианты ответов.</p></div><button type="button" className="teacher-text-button" onClick={() => setForm(null)}>Закрыть</button></div>
