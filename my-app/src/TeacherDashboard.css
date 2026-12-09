@@ -53,3 +53,8 @@
 .teacher-course-actions button{border:0;background:transparent;padding:0;color:#a45c5c;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
 .teacher-course-actions button:hover{color:#b42318;text-decoration:underline}
 .teacher-action-error{margin:12px 0;padding:11px 13px;border-radius:9px;background:#fff0f0;color:#a12b2b;font-size:13px}
+
+.teacher-status.pending{background:#fff4df;color:#94621b}
+.teacher-status.rejected{background:#fff0f0;color:#a33b3b}
+.teacher-moderation-comment{margin:9px 0 0!important;padding:9px 11px;border-left:3px solid #c45b5b;background:#fff6f6;color:#984343!important;font-size:12px!important;line-height:1.5}
+.teacher-moderation-hint{margin:10px 0;padding:11px 13px;border-left:3px solid #9b78c9;background:#f7f2fc;color:#6f5b84;font-size:12px;line-height:1.5}
