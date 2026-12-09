@@ -2,7 +2,7 @@
 
 const {
   Course, Lesson, Test, Question, AnswerOption, Enrollment,
-  LessonProgress, TestAttempt, AttemptAnswer,
+  LessonProgress, TestAttempt, AttemptAnswer, DemoPurchase,
 } = require("../models");
 
 const getEnrollment = (userId, courseId) =>
@@ -86,6 +86,19 @@ const getMyCourses = async (req, res) => {
   }
 };
 
+const getPurchaseHistory = async (req, res) => {
+  try {
+    const purchases = await DemoPurchase.findAll({
+      where: { userId: req.user.id },
+      include: [{ model: Course, as: "course", attributes: ["id", "title", "category", "imageUrl"] }],
+      order: [["paidAt", "DESC"]],
+    });
+    res.json({ purchases });
+  } catch (error) {
+    console.error("Purchase history error:", error);
+    res.status(500).json({ message: "Не удалось загрузить историю покупок", error: error.message });
+  }
+};
 const leaveCourse = async (req, res) => {
   try {
     const enrollment = await Enrollment.findOne({
@@ -190,24 +203,30 @@ const enrollInCourse = async (req, res) => {
     const course = await Course.findByPk(req.params.courseId);
     if (!course) return res.status(404).json({ message: "Курс не найден" });
     const existingEnrollment = await getEnrollment(req.user.id, course.id);
-    if (existingEnrollment) {
-      return res.status(200).json({ message: "Вы уже записаны на курс", enrollment: existingEnrollment });
-    }
-    if (Number(course.price) > 0 && req.body?.demoPaymentConfirmed !== true) {
-      return res.status(402).json({
-        code: "PAYMENT_REQUIRED",
-        message: "Курс платный. Для записи перейдите на страницу демонстрационной оплаты.",
-      });
+    if (existingEnrollment) return res.status(200).json({ message: "Вы уже записаны на курс", enrollment: existingEnrollment });
+    const paidCourse = Number(course.price) > 0;
+    const existingPurchase = paidCourse ? await DemoPurchase.findOne({ where: { userId: req.user.id, courseId: course.id } }) : null;
+    if (paidCourse && !existingPurchase && req.body?.demoPaymentConfirmed !== true) {
+      return res.status(402).json({ code: "PAYMENT_REQUIRED", message: "Курс платный. Для записи перейдите на страницу демонстрационной оплаты." });
     }
     const [enrollment] = await Enrollment.findOrCreate({
       where: { userId: req.user.id, courseId: course.id },
       defaults: { userId: req.user.id, courseId: course.id, status: "active" },
     });
-    if (enrollment.status !== "active") {
-      await enrollment.update({ status: "active", completedAt: null });
+    if (enrollment.status !== "active") await enrollment.update({ status: "active", completedAt: null });
+    if (paidCourse && !existingPurchase) {
+      const methodLabels = { card: "Банковская карта", erip: "ЕРИП", wallet: "Электронный кошелёк" };
+      await DemoPurchase.create({
+        userId: req.user.id, courseId: course.id,
+        orderNumber: "CP-" + Date.now() + "-" + Math.floor(Math.random() * 100000),
+        amount: Number(course.price), currency: "RUB",
+        paymentMethod: methodLabels[req.body?.paymentMethod] || methodLabels.card,
+        status: "paid", paidAt: new Date(),
+      });
     }
     res.status(200).json({ message: "Вы записаны на курс", enrollment });
   } catch (error) {
+    console.error("Enrollment error:", error);
     res.status(500).json({ message: "Не удалось записаться на курс", error: error.message });
   }
 };
@@ -343,4 +362,4 @@ const submitTest = async (req, res) => {
   }
 };
 
-module.exports = { getMyCourses, leaveCourse, getStudentCourse, enrollInCourse, completeLesson, submitTest };
+module.exports = { getMyCourses, getPurchaseHistory, leaveCourse, getStudentCourse, enrollInCourse, completeLesson, submitTest };
