@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "./api";
 import Chat from "./Chat";
 import "./CourseOverviewPage.css";
+import Breadcrumbs from "./Breadcrumbs";
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
 const mediaUrl = (value) => value?.startsWith("/uploads/") ? `${API_ORIGIN}${value}` : value;
@@ -54,7 +55,7 @@ export default function CourseOverviewPage() {
   return (
     <main className="course-overview-page">
       <div className="course-overview-container">
-        <Link className="course-overview-back" to="/">← Все курсы</Link>
+        <Breadcrumbs items={[{ label: "Каталог курсов", to: "/" }, { label: course.title }]} />
         <section className="course-overview-hero">
           {course.imageUrl ? <img src={mediaUrl(course.imageUrl)} alt="" /> : <div className="course-overview-placeholder" />}
           <div className="course-overview-hero-content">
