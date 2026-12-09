@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchCourses, addCourse, deleteCourse, updateCourse } from "./api";
+import { fetchCourses, addCourse, fetchProfile } from "./api";
 import "./CourseList.css";
-import Chat from "./Chat";
 
 const ALL_CATEGORIES = [
   "Все направления",
@@ -29,8 +28,7 @@ export default function CourseList() {
 
   const [notification, setNotification] = useState(null);
 
-  const [activeChat, setActiveChat] = useState(null);
-  const [userEmail, setUserEmail] = useState("");
+  const [canCreate, setCanCreate] = useState(false);
 
   const showNotify = (msg, type = "error") => {
     setNotification({ msg, type });
@@ -53,34 +51,15 @@ export default function CourseList() {
   useEffect(() => {
     loadCourses();
 
-    // ИЗМЕНЕНИЕ: Берем никнейм (userName), иначе email, иначе "Студент"
-    const savedName =
-      localStorage.getItem("userName") ||
-      localStorage.getItem("userEmail") ||
-      "Студент";
-    setUserEmail(savedName);
+    fetchProfile()
+      .then((response) => setCanCreate(["teacher", "admin"].includes(response.data.user.role)))
+      .catch(() => setCanCreate(false));
   }, []);
 
   useEffect(() => {
     document.title = `Курсы (${courses.length}) — Платформа`;
   }, [courses.length]);
 
-  const handleDelete = async (id) => {
-    const deletedCourse = courses.find((c) => c.id === id);
-    if (!deletedCourse) return;
-
-    setCourses((prev) => prev.filter((c) => c.id !== id));
-    try {
-      await deleteCourse(id);
-      showNotify("Курс удалён", "success");
-    } catch (err) {
-      setCourses((prev) => [...prev, deletedCourse]);
-      showNotify(
-        err.response?.data?.message ||
-          "Ошибка при удалении (нужны права админа)",
-      );
-    }
-  };
 
   const handleSave = async (formData) => {
     const isEditing = !!editingCourse;
@@ -144,11 +123,6 @@ export default function CourseList() {
     setIsModalOpen(true);
   };
 
-  const openEditModal = (course) => {
-    setEditingCourse(course);
-    setIsModalOpen(true);
-  };
-
   const filteredCourses = courses.filter((course) => {
     const matchesSearch = course.title
       .toLowerCase()
@@ -200,7 +174,7 @@ export default function CourseList() {
         style={{
           flex: 1,
           transition: "all 0.3s ease",
-          paddingRight: activeChat ? "20px" : "0",
+          paddingRight: "0",
         }}
       >
         {notification && (
@@ -262,9 +236,7 @@ export default function CourseList() {
 
           <div className="list-header">
             <h2 className="list-title">Курсы</h2>
-            <button className="btn-primary" onClick={openAddModal}>
-              + Добавить курс
-            </button>
+            {canCreate && <button className="btn-primary" onClick={openAddModal}>+ Добавить курс</button>}
           </div>
 
           <div className="course-grid">
@@ -274,7 +246,7 @@ export default function CourseList() {
               </div>
             ) : (
               filteredCourses.map((course, index) => (
-                <div key={course.id} className="course-card">
+                <div key={course.id} className="course-card course-card-clickable" role="button" tabIndex={0} onClick={() => navigate(`/course/${course.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/course/${course.id}`); } }}>
                   <div
                     className="card-image"
                     style={{
@@ -320,49 +292,9 @@ export default function CourseList() {
                     </div>
                     <div className="card-footer">
                       <span className="card-price">
-                        {!course.price || course.price === 0
-                          ? "Бесплатно"
-                          : `${course.price} руб.`}
+                        {!course.price || course.price === 0 ? "Бесплатно" : `${course.price} руб.`}
                       </span>
-                      <div className="course-main-actions">
-                        <button
-                          className="course-action course-action-enroll"
-                          onClick={() => navigate(`/learn/${course.id}`)}
-                          title="Начать обучение"
-                        >
-                          Обучаться
-                        </button>
-                        <button
-                          className="course-action course-action-lessons"
-                          onClick={() => navigate(`/courses/${course.id}`)}
-                          title="Открыть программу курса"
-                        >
-                          Уроки
-                        </button>
-                      </div>
-                      <div className="course-manage-actions">
-                        <button
-                          className="course-manage-button"
-                          onClick={() => setActiveChat({ id: course.id, title: course.title })}
-                          title="Открыть чат курса"
-                        >
-                          Чат
-                        </button>
-                        <button
-                          className="course-manage-button"
-                          onClick={() => openEditModal(course)}
-                          title="Редактировать курс"
-                        >
-                          Изменить
-                        </button>
-                        <button
-                          className="course-manage-button course-manage-delete"
-                          onClick={() => handleDelete(course.id)}
-                          title="Удалить курс"
-                        >
-                          Удалить
-                        </button>
-                      </div>
+                      <span className="course-card-open-label">Подробнее о курсе</span>
                     </div>
                   </div>
                 </div>
@@ -380,29 +312,6 @@ export default function CourseList() {
         )}
       </div>
 
-      {activeChat && activeChat.id && (
-        <div
-          style={{
-            width: "350px",
-            flexShrink: 0,
-            backgroundColor: "white",
-            boxShadow: "-4px 0 15px rgba(0,0,0,0.1)",
-            zIndex: 1000,
-            position: "sticky",
-            top: "70px",
-            height: "calc(100vh - 70px)",
-            transition: "all 0.3s ease",
-          }}
-        >
-          <Chat
-            key={activeChat.id}
-            courseId={activeChat.id}
-            courseTitle={activeChat.title}
-            userEmail={userEmail}
-            onClose={() => setActiveChat(null)}
-          />
-        </div>
-      )}
     </div>
   );
 }
