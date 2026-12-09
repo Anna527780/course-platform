@@ -67,8 +67,13 @@ const getMyCourses = async (req, res) => {
     const result = await Promise.all(enrollments.filter((item) => item.course).map(async (enrollment) => {
       const summary = await getProgressSummary(enrollment);
       await syncEnrollmentCompletion(enrollment, summary);
+      const purchase = await DemoPurchase.findOne({
+        where: { userId: req.user.id, courseId: enrollment.courseId },
+        attributes: ["id"],
+      });
       return {
         enrollmentId: enrollment.id,
+        isPurchased: Boolean(purchase),
         status: enrollment.status,
         enrolledAt: enrollment.enrolledAt,
         completedAt: enrollment.completedAt,
