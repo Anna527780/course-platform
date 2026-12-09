@@ -31,7 +31,7 @@ export default function MyCoursesPage() {
   useEffect(() => { loadCourses(); }, [showHidden]);
 
   const handleCourseAction = async (item) => {
-    const paid = Number(item.course.price) > 0;
+    const paid = (item.isPurchased || Number(item.course.price) > 0);
     const courseId = item.course.id;
     const prompt = showHidden
       ? "Вернуть курс «" + item.course.title + "» в список «Мои курсы»?"
@@ -85,7 +85,7 @@ export default function MyCoursesPage() {
                   </div>
                   <div className="my-course-content">
                     <div className="my-course-tags">
-                      {item.course.category && <span>{item.course.category}</span>}{Number(item.course.price) > 0 && <span className="my-course-purchased">Приобретён</span>}
+                      {item.course.category && <span>{item.course.category}</span>}{(item.isPurchased || Number(item.course.price) > 0) && <span className="my-course-purchased">Приобретён</span>}
                       <span className={item.status === "completed" ? "my-course-completed" : ""}>{item.status === "completed" ? "Завершён" : "В процессе"}</span>
                     </div>
                     <h2>{item.course.title}</h2>
@@ -95,7 +95,7 @@ export default function MyCoursesPage() {
                     <div className="my-course-actions">
                       <button onClick={() => navigate(`/learn/${item.course.id}`)}>Продолжить обучение</button>
                       <Link to={`/course/${item.course.id}`}>Страница курса</Link>
-                      <button className={Number(item.course.price) > 0 ? "my-course-hide" : "my-course-leave"} disabled={actionId === item.course.id} onClick={() => handleCourseAction(item)}>{actionId === item.course.id ? "Сохраняем…" : showHidden ? "Вернуть в мои курсы" : Number(item.course.price) > 0 ? "Скрыть из списка" : "Покинуть курс"}</button>
+                      <button className={(item.isPurchased || Number(item.course.price) > 0) ? "my-course-hide" : "my-course-leave"} disabled={actionId === item.course.id} onClick={() => handleCourseAction(item)}>{actionId === item.course.id ? "Сохраняем…" : showHidden ? "Вернуть в мои курсы" : (item.isPurchased || Number(item.course.price) > 0) ? "Скрыть из списка" : "Покинуть курс"}</button>
                     </div>
                   </div>
                 </article>
