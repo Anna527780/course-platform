@@ -567,3 +567,6 @@ h4.lesson-content-heading { font-size: 17px; }
     padding: 7px 10px;
   }
 }
+
+.lesson-moderation-comment{margin:12px 0;padding:10px 13px;border-left:3px solid #c45b5b;background:#fff6f6;color:#984343;font-size:13px;line-height:1.5}
+.lesson-moderation-hint{margin:8px 0 0;padding:11px 13px;border-left:3px solid #9b78c9;background:#f7f2fc;color:#6f5b84;font-size:13px;line-height:1.5}
