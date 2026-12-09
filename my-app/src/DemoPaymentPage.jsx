@@ -47,7 +47,7 @@ export default function DemoPaymentPage() {
     setProcessing(true);
     setError("");
     try {
-      await api.post("/student/courses/" + courseId + "/enroll", { demoPaymentConfirmed: true });
+      await api.post("/student/courses/" + courseId + "/enroll", { demoPaymentConfirmed: true, paymentMethod: method });
       navigate("/learn/" + courseId, { replace: true, state: { demoPayment: true } });
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось подтвердить демонстрационную оплату");
