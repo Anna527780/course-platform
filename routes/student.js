@@ -1,0 +1,13 @@
+"use strict";
+const express = require("express");
+const router = express.Router();
+const { authenticateToken } = require("../middleware/auth");
+const controller = require("../controllers/studentController");
+
+router.use(authenticateToken);
+router.get("/courses/:courseId", controller.getStudentCourse);
+router.post("/courses/:courseId/enroll", controller.enrollInCourse);
+router.post("/courses/:courseId/lessons/:lessonId/complete", controller.completeLesson);
+router.post("/tests/:testId/submit", controller.submitTest);
+
+module.exports = router;
