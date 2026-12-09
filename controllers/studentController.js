@@ -283,6 +283,8 @@ const completeLesson = async (req, res) => {
   try {
     const enrollment = await getEnrollment(req.user.id, Number(req.params.courseId));
     if (!enrollment) return res.status(403).json({ message: "Сначала запишитесь на курс" });
+    const course = await Course.findByPk(req.params.courseId, { attributes: ["isPublished"] });
+    if (!course?.isPublished) return res.status(404).json({ message: "Курс ещё не опубликован" });
     const lesson = await Lesson.findOne({
       where: { id: req.params.lessonId, courseId: req.params.courseId, isPublished: true },
     });
@@ -322,6 +324,12 @@ const submitTest = async (req, res) => {
     if (!test) {
       await transaction.rollback();
       return res.status(404).json({ message: "Опубликованный тест не найден" });
+    }
+
+    const course = await Course.findByPk(test.courseId, { attributes: ["isPublished"] });
+    if (!course?.isPublished) {
+      await transaction.rollback();
+      return res.status(404).json({ message: "Курс ещё не опубликован" });
     }
 
     const enrollment = await getEnrollment(req.user.id, test.courseId);
