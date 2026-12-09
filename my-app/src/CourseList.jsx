@@ -333,6 +333,21 @@ export default function CourseList() {
                         }}
                       >
                         <button
+                          onClick={() => navigate(`/learn/${course.id}`)}
+                          title="Начать обучение"
+                          style={{
+                            border: "none",
+                            borderRadius: "8px",
+                            padding: "8px 12px",
+                            background: "#eaf7ef",
+                            color: "#27834c",
+                            cursor: "pointer",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Обучаться →
+                        </button>
+                        <button
                           onClick={() => navigate(`/courses/${course.id}`)}
                           title="Открыть программу курса"
                           style={{
