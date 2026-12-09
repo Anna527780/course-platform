@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, User } = require("../models");
+const { Course, Lesson, Test, User, Question, AnswerOption } = require("../models");
 
 const pendingContent = async (_req, res) => {
   try {
@@ -20,12 +20,15 @@ const pendingContent = async (_req, res) => {
       }),
       Test.findAll({
         where: { reviewStatus: "pending" },
-        include: [{
-          model: Course,
-          as: "course",
-          attributes: ["id", "title", "createdById"],
-          include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
-        }],
+        include: [
+          {
+            model: Course,
+            as: "course",
+            attributes: ["id", "title", "createdById"],
+            include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
+          },
+          { model: Question, as: "questions", include: [{ model: AnswerOption, as: "options" }] },
+        ],
         order: [["updatedAt", "DESC"]],
       }),
     ]);
