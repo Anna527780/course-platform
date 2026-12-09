@@ -189,6 +189,16 @@ const enrollInCourse = async (req, res) => {
   try {
     const course = await Course.findByPk(req.params.courseId);
     if (!course) return res.status(404).json({ message: "Курс не найден" });
+    const existingEnrollment = await getEnrollment(req.user.id, course.id);
+    if (existingEnrollment) {
+      return res.status(200).json({ message: "Вы уже записаны на курс", enrollment: existingEnrollment });
+    }
+    if (Number(course.price) > 0 && req.body?.demoPaymentConfirmed !== true) {
+      return res.status(402).json({
+        code: "PAYMENT_REQUIRED",
+        message: "Курс платный. Для записи перейдите на страницу демонстрационной оплаты.",
+      });
+    }
     const [enrollment] = await Enrollment.findOrCreate({
       where: { userId: req.user.id, courseId: course.id },
       defaults: { userId: req.user.id, courseId: course.id, status: "active" },
