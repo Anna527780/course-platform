@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
 import Breadcrumbs from "./Breadcrumbs";
+import { LessonContent } from "./LessonPage";
+import "./LessonPage.css";
 import "./StudentCoursePage.css";
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
@@ -68,8 +70,7 @@ export default function StudentLessonPage() {
       <div className="student-section-title"><div><span className="student-eyebrow">УРОК</span><h1>{lesson.title}</h1><p>{fullyCompleted ? "Урок полностью пройден" : lesson.materialCompleted ? "Материал изучен — осталось пройти тест" : "Изучите материал и выполните проверку знаний."}</p></div></div>
       {error && <div className="student-alert">{error}</div>}
       {lesson.imageUrl && <img className="student-lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
-      <div className="student-lesson-content">{lesson.textContent}</div>
-      {(lesson.inlineImages || []).map((image, index) => <img className="student-lesson-inline-image" src={mediaUrl(image)} alt={"Иллюстрация " + (index + 1)} key={index} />)}
+      <LessonContent content={lesson.textContent || ""} images={lesson.inlineImages || []} />
       {lesson.videoUrl && <div className="student-video">{lesson.videoUrl.startsWith("/uploads/") ? <video controls src={mediaUrl(lesson.videoUrl)} /> : <a href={lesson.videoUrl} target="_blank" rel="noreferrer">Открыть видеоурок</a>}</div>}
       <div className="student-lesson-completion">{lesson.materialCompleted ? <span className="student-completed-label">Материал отмечен как изученный</span> : <button className="student-primary" disabled={busy} onClick={completeMaterial}>{busy ? "Сохраняем…" : "Отметить материал изученным"}</button>}</div>
     </section>
