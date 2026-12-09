@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "./api";
+import api, { deleteCourse } from "./api";
 import "./TeacherDashboard.css";
 
 const Stat = ({ label, value, hint }) => (
@@ -15,6 +15,7 @@ export default function TeacherDashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -30,6 +31,13 @@ export default function TeacherDashboard() {
   };
 
   useEffect(() => { loadDashboard(); }, []);
+
+  const handleDeleteCourse = async (course) => {
+    if (!window.confirm(`Удалить курс «${course.title}»? Это действие также удалит связанные учебные материалы.`)) return;
+    setActionError("");
+    try { await deleteCourse(course.id); await loadDashboard(); }
+    catch (err) { setActionError(err.response?.data?.message || "Не удалось удалить курс"); }
+  };
 
   if (loading) return <main className="teacher-page"><div className="teacher-state">Загружаем кабинет преподавателя…</div></main>;
   if (error) return <main className="teacher-page"><div className="teacher-state teacher-error"><h2>Не удалось открыть кабинет</h2><p>{error}</p><button onClick={loadDashboard}>Повторить</button></div></main>;
@@ -59,7 +67,12 @@ export default function TeacherDashboard() {
                 <div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.isPublished ? "published" : ""}`}>{course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>
                   <div className="teacher-course-metrics"><span>{course.lessonsCount} уроков</span><span>{course.testsCount} тестов</span><span>{course.studentsCount} студентов</span><span>{course.completedStudentsCount} завершили</span></div>
                 </div>
-                <div className="teacher-course-actions"><Link to={`/courses/${course.id}`}>Управлять уроками</Link><Link to={`/teacher/courses/${course.id}/tests`}>Тесты</Link></div>
+                <div className="teacher-course-actions">
+                  <Link to={`/courses/${course.id}`}>Уроки</Link>
+                  <Link to={`/teacher/courses/${course.id}/tests`}>Тесты</Link>
+                  <Link to={`/teacher/courses/${course.id}/edit`}>Изменить курс</Link>
+                  <button type="button" onClick={() => handleDeleteCourse(course)}>Удалить курс</button>
+                </div>
                 {course.students.length > 0 && <div className="teacher-progress-list"><h4>Прогресс студентов</h4>{course.students.slice(0, 5).map(student => <div className="teacher-progress-row" key={student.enrollmentId}><div className="teacher-student"><strong>{student.name}</strong><small>{student.email}</small></div><div className="teacher-progress-track"><span style={{ width: `${student.progress}%` }} /></div><b>{student.progress}%</b><small>{student.averageScore === null ? "Нет попыток" : `Тесты: ${student.averageScore}%`}</small></div>)}</div>}
               </article>
             ))}</div>
