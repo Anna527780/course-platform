@@ -6,12 +6,13 @@ import "./TeacherTestsPage.css";
 import Breadcrumbs from "./Breadcrumbs";
 
 const blankQuestion = () => ({ text: "", type: "single", points: 1, options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] });
-const blankForm = () => ({ title: "", description: "", passingScore: 60, maxAttempts: "", isPublished: false, questions: [blankQuestion()] });
+const blankForm = () => ({ title: "", description: "", lessonId: "", passingScore: 60, maxAttempts: "", isPublished: false, questions: [blankQuestion()] });
 
 export default function TeacherTestsPage() {
   const { courseId } = useParams();
   const [course, setCourse] = useState(null);
   const [tests, setTests] = useState([]);
+  const [lessons, setLessons] = useState([]);
   const [form, setForm] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +22,7 @@ export default function TeacherTestsPage() {
 
   const load = async () => {
     setLoading(true); setError("");
-    try { const response = await api.get(`/teacher/courses/${courseId}/tests`); setCourse(response.data.course); setTests(response.data.tests); }
+    try { const [response, lessonResponse] = await Promise.all([api.get(`/teacher/courses/${courseId}/tests`), api.get(`/courses/${courseId}/lessons`)]); setCourse(response.data.course); setTests(response.data.tests); setLessons(lessonResponse.data.lessons || []); }
     catch (err) { setError(err.response?.data?.message || "Не удалось загрузить тесты"); }
     finally { setLoading(false); }
   };
@@ -35,11 +36,11 @@ export default function TeacherTestsPage() {
     return { ...q, options: q.options.map((o, j) => ({ ...o, isCorrect: q.type === "single" ? j === oi && checked : j === oi ? checked : o.isCorrect })) };
   }) }));
   const startCreate = () => { setEditingId(null); setForm(blankForm()); setNotice(""); };
-  const startEdit = test => { setEditingId(test.id); setForm({ title: test.title, description: test.description || "", passingScore: test.passingScore, maxAttempts: test.maxAttempts || "", isPublished: test.isPublished, questions: test.questions.map(q => ({ text: q.text, type: q.type, points: q.points, options: q.options.map(o => ({ text: o.text, isCorrect: o.isCorrect })) })) }); setNotice(""); };
+  const startEdit = test => { setEditingId(test.id); setForm({ title: test.title, description: test.description || "", lessonId: test.lessonId ? String(test.lessonId) : "", passingScore: test.passingScore, maxAttempts: test.maxAttempts || "", isPublished: test.isPublished, questions: test.questions.map(q => ({ text: q.text, type: q.type, points: q.points, options: q.options.map(o => ({ text: o.text, isCorrect: o.isCorrect })) })) }); setNotice(""); };
   const save = async e => {
     e.preventDefault(); setSaving(true); setError(""); setNotice("");
     try {
-      const payload = { ...form, passingScore: Number(form.passingScore), maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : null };
+      const payload = { ...form, lessonId: form.lessonId ? Number(form.lessonId) : null, passingScore: Number(form.passingScore), maxAttempts: form.maxAttempts ? Number(form.maxAttempts) : null };
       if (editingId) await api.put(`/teacher/courses/${courseId}/tests/${editingId}`, payload);
       else await api.post(`/teacher/courses/${courseId}/tests`, payload);
       setForm(null); setNotice(editingId ? "Тест обновлён" : "Тест создан"); await load();
@@ -60,6 +61,7 @@ export default function TeacherTestsPage() {
       <div className="teacher-section-heading"><div><h2>{editingId ? "Редактирование теста" : "Новый тест"}</h2><p>Добавьте вопросы и отметьте правильные варианты ответов.</p></div><button type="button" className="teacher-text-button" onClick={() => setForm(null)}>Закрыть</button></div>
       <label>Название теста<input required value={form.title} onChange={e => patchForm("title", e.target.value)} placeholder="Например: Проверка знаний по Python" /></label>
       <label>Описание<textarea value={form.description} onChange={e => patchForm("description", e.target.value)} rows="2" placeholder="Краткая инструкция для студентов" /></label>
+      <label>Привязка теста<select value={form.lessonId} onChange={e => patchForm("lessonId", e.target.value)}><option value="">Итоговый тест курса</option>{lessons.map(lesson => <option key={lesson.id} value={lesson.id}>Тест к уроку: {lesson.title}</option>)}</select><small>Итоговый тест учитывается отдельно и не привязывается к конкретному уроку.</small></label>
       <div className="teacher-test-settings"><label>Порог прохождения, %<input type="number" min="0" max="100" value={form.passingScore} onChange={e => patchForm("passingScore", e.target.value)} /></label><label>Максимум попыток<input type="number" min="1" value={form.maxAttempts} onChange={e => patchForm("maxAttempts", e.target.value)} placeholder="Без ограничений" /></label></div>
       {form.questions.map((question, qi) => <section className="teacher-question-editor" key={qi}><div className="teacher-question-heading"><h3>Вопрос {qi + 1}</h3>{form.questions.length > 1 && <button type="button" className="teacher-remove" onClick={() => patchForm("questions", form.questions.filter((_, i) => i !== qi))}>Удалить вопрос</button>}</div>
         <label>Текст вопроса<textarea required rows="2" value={question.text} onChange={e => patchQuestion(qi, "text", e.target.value)} placeholder="Введите вопрос" /></label>
@@ -71,6 +73,6 @@ export default function TeacherTestsPage() {
       <div className="teacher-form-footer"><button type="button" className="teacher-secondary teacher-button" onClick={() => setForm(null)}>Отмена</button><button className="teacher-primary teacher-button" disabled={saving}>{saving ? "Сохранение…" : "Сохранить тест"}</button></div>
     </form>}
     {!form && (tests.length === 0 ? <div className="teacher-empty"><h3>В этом курсе пока нет тестов</h3><p>Создайте первый тест, добавьте вопросы и варианты ответов.</p><button className="teacher-primary teacher-button" onClick={startCreate}>Создать первый тест</button></div> :
-      <div className="teacher-course-list">{tests.map(test => <article className="teacher-course-card" key={test.id}><div className="teacher-course-title-row"><h3>{test.title}</h3><span className={`teacher-status ${test.isPublished ? "published" : ""}`}>{test.isPublished ? "Опубликован" : "Черновик"}</span></div><p className="teacher-test-description">{test.description || "Без описания"}</p><div className="teacher-course-metrics"><span>{test.questions.length} вопросов</span><span>Порог: {test.passingScore}%</span><span>{test.maxAttempts ? `Попыток: ${test.maxAttempts}` : "Без лимита попыток"}</span></div><div className="teacher-course-actions"><button type="button" className="teacher-secondary teacher-button teacher-edit-test-button" onClick={() => startEdit(test)}>Редактировать</button><button className="teacher-remove" onClick={() => remove(test.id)}>Удалить</button></div></article>)}</div>)}
+      <div className="teacher-course-list">{tests.map(test => <article className="teacher-course-card" key={test.id}><div className="teacher-course-title-row"><h3>{test.title}</h3><span className={`teacher-status ${test.isPublished ? "published" : ""}`}>{test.isPublished ? "Опубликован" : "Черновик"}</span></div><p className="teacher-test-description">{test.lessonId ? `Тест к уроку: ${lessons.find(lesson => lesson.id === test.lessonId)?.title || "урок"}` : "Итоговый тест курса"}</p><p className="teacher-test-description">{test.description || "Без описания"}</p><div className="teacher-course-metrics"><span>{test.questions.length} вопросов</span><span>Порог: {test.passingScore}%</span><span>{test.maxAttempts ? `Попыток: ${test.maxAttempts}` : "Без лимита попыток"}</span></div><div className="teacher-course-actions"><button type="button" className="teacher-secondary teacher-button teacher-edit-test-button" onClick={() => startEdit(test)}>Редактировать</button><button className="teacher-remove" onClick={() => remove(test.id)}>Удалить</button></div></article>)}</div>)}
   </div></main>;
 }
