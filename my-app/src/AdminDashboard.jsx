@@ -137,6 +137,15 @@ export default function AdminDashboard() {
                       <span>Автор: <strong>{getAuthor(item, activeTab)}</strong></span>
                       <span>Отправлено: {new Date(item.updatedAt || item.createdAt).toLocaleDateString("ru-RU")}</span>
                     </div>
+                    {activeTab === "courses" && item.imageUrl && (
+                      <div className="admin-material-details"><a href={"http://localhost:3000" + item.imageUrl} target="_blank" rel="noreferrer">Посмотреть обложку курса</a></div>
+                    )}
+                    {activeTab === "lessons" && (
+                      <details className="admin-content-preview">
+                        <summary>Просмотреть содержание урока</summary>
+                        <div>{item.textContent || "Текст не добавлен"}</div>
+                      </details>
+                    )}
                     {activeTab === "lessons" && (
                       <div className="admin-material-details">
                         {item.imageUrl && <a href={item.imageUrl} target="_blank" rel="noreferrer">Главное изображение</a>}
@@ -144,7 +153,18 @@ export default function AdminDashboard() {
                         {(item.inlineImages || []).length > 0 && <span>Изображений в тексте: {item.inlineImages.length}</span>}
                       </div>
                     )}
-                    {activeTab === "tests" && <div className="admin-material-details"><span>{item.passingScore}% для прохождения</span><span>{item.lessonId ? "Тест к уроку" : "Итоговый тест"}</span></div>}
+                    {activeTab === "tests" && <div className="admin-material-details"><span>{item.passingScore}% для прохождения</span><span>{item.lessonId ? "Тест к уроку" : "Итоговый тест"}</span><span>{item.questions?.length || 0} вопросов</span></div>}
+                    {activeTab === "tests" && (item.questions || []).length > 0 && (
+                      <details className="admin-content-preview">
+                        <summary>Проверить вопросы и правильные ответы</summary>
+                        <ol>{item.questions.map((question, index) => (
+                          <li key={question.id}>
+                            <strong>{question.text}</strong>
+                            <ul>{(question.options || []).map(option => <li key={option.id} className={option.isCorrect ? "correct" : ""}>{option.text}{option.isCorrect ? " — правильный ответ" : ""}</li>)}</ul>
+                          </li>
+                        ))}</ol>
+                      </details>
+                    )}
                     <div className="admin-review-actions">
                       <button type="button" className="admin-approve" disabled={busyKey === key} onClick={() => review(activeTab, item, "approve")}>Одобрить и опубликовать</button>
                       <button type="button" className="admin-reject" disabled={busyKey === key} onClick={() => review(activeTab, item, "reject")}>Отклонить</button>
