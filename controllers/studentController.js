@@ -55,7 +55,7 @@ const syncEnrollmentCompletion = async (enrollment, summary) => {
 const getMyCourses = async (req, res) => {
   try {
     const enrollments = await Enrollment.findAll({
-      where: { userId: req.user.id, status: ["active", "completed"] },
+      where: { userId: req.user.id, status: ["active", "completed"], isHidden: req.query.includeHidden === "true" },
       include: [{
         model: Course,
         as: "course",
@@ -112,11 +112,50 @@ const leaveCourse = async (req, res) => {
       return res.status(404).json({ message: "Вы не записаны на этот курс" });
     }
 
-    await enrollment.update({ status: "cancelled", completedAt: null });
+    const purchase = await DemoPurchase.findOne({ where: { userId: req.user.id, courseId: enrollment.courseId } });
+    const course = await Course.findByPk(enrollment.courseId, { attributes: ["price"] });
+    if (purchase || Number(course?.price || 0) > 0) {
+      return res.status(403).json({ code: "PAID_COURSE_CANNOT_BE_LEFT", message: "Приобретённый курс нельзя покинуть. Вы можете скрыть его из списка, сохранив доступ и прогресс." });
+    }
+
+    await enrollment.update({ status: "cancelled", completedAt: null, isHidden: false });
     res.json({ message: "Вы покинули курс" });
   } catch (error) {
     console.error("Leave course error:", error);
     res.status(500).json({ message: "Не удалось покинуть курс", error: error.message });
+  }
+};
+
+const hidePaidCourse = async (req, res) => {
+  try {
+    const enrollment = await Enrollment.findOne({
+      where: { userId: req.user.id, courseId: req.params.courseId, status: ["active", "completed"] },
+    });
+    if (!enrollment) return res.status(404).json({ message: "Запись на курс не найдена" });
+    const purchase = await DemoPurchase.findOne({ where: { userId: req.user.id, courseId: enrollment.courseId } });
+    const course = await Course.findByPk(enrollment.courseId, { attributes: ["price"] });
+    if (!purchase && Number(course?.price || 0) <= 0) {
+      return res.status(400).json({ message: "Скрывать можно только приобретённые платные курсы." });
+    }
+    await enrollment.update({ isHidden: true });
+    res.json({ message: "Курс скрыт. Доступ и прогресс сохранены." });
+  } catch (error) {
+    console.error("Hide course error:", error);
+    res.status(500).json({ message: "Не удалось скрыть курс", error: error.message });
+  }
+};
+
+const unhidePaidCourse = async (req, res) => {
+  try {
+    const enrollment = await Enrollment.findOne({
+      where: { userId: req.user.id, courseId: req.params.courseId, status: ["active", "completed"] },
+    });
+    if (!enrollment) return res.status(404).json({ message: "Запись на курс не найдена" });
+    await enrollment.update({ isHidden: false });
+    res.json({ message: "Курс возвращён в список" });
+  } catch (error) {
+    console.error("Unhide course error:", error);
+    res.status(500).json({ message: "Не удалось вернуть курс", error: error.message });
   }
 };
 
@@ -362,4 +401,4 @@ const submitTest = async (req, res) => {
   }
 };
 
-module.exports = { getMyCourses, getPurchaseHistory, leaveCourse, getStudentCourse, enrollInCourse, completeLesson, submitTest };
+module.exports = { getMyCourses, getPurchaseHistory, leaveCourse, hidePaidCourse, unhidePaidCourse, getStudentCourse, enrollInCourse, completeLesson, submitTest };
