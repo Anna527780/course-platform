@@ -324,82 +324,43 @@ export default function CourseList() {
                           ? "Бесплатно"
                           : `${course.price} руб.`}
                       </span>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "10px",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                        }}
-                      >
+                      <div className="course-main-actions">
                         <button
+                          className="course-action course-action-enroll"
                           onClick={() => navigate(`/learn/${course.id}`)}
                           title="Начать обучение"
-                          style={{
-                            border: "none",
-                            borderRadius: "8px",
-                            padding: "8px 12px",
-                            background: "#eaf7ef",
-                            color: "#27834c",
-                            cursor: "pointer",
-                            fontWeight: 600,
-                          }}
                         >
-                          Обучаться →
+                          Обучаться
                         </button>
                         <button
+                          className="course-action course-action-lessons"
                           onClick={() => navigate(`/courses/${course.id}`)}
                           title="Открыть программу курса"
-                          style={{
-                            border: "none",
-                            borderRadius: "8px",
-                            padding: "8px 12px",
-                            background: "#f1eafe",
-                            color: "#6a1b9a",
-                            cursor: "pointer",
-                            fontWeight: 600,
-                          }}
                         >
-                          Уроки →
+                          Уроки
                         </button>
+                      </div>
+                      <div className="course-manage-actions">
                         <button
-                          onClick={() =>
-                            setActiveChat({
-                              id: course.id,
-                              title: course.title,
-                            })
-                          }
+                          className="course-manage-button"
+                          onClick={() => setActiveChat({ id: course.id, title: course.title })}
                           title="Открыть чат курса"
-                          style={{
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            fontSize: "16px",
-                            color: "#1a73e8",
-                          }}
                         >
-                          💬
+                          Чат
                         </button>
-
                         <button
+                          className="course-manage-button"
                           onClick={() => openEditModal(course)}
-                          title="Редактировать"
-                          style={{
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            fontSize: "16px",
-                            color: "#1a73e8",
-                          }}
+                          title="Редактировать курс"
                         >
-                          ✎
+                          Изменить
                         </button>
                         <button
-                          className="btn-delete-icon"
+                          className="course-manage-button course-manage-delete"
                           onClick={() => handleDelete(course.id)}
-                          title="Удалить"
+                          title="Удалить курс"
                         >
-                          ✕
+                          Удалить
                         </button>
                       </div>
                     </div>
