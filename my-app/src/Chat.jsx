@@ -44,6 +44,7 @@ const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
       socket.off("connect_error", onConnectError);
       socket.off("chat message", onMessage);
       setHasAccess(false);
+      socket.disconnect();
     };
   }, [courseId]);
 
