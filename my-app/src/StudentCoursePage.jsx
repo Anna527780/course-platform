@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import api from "./api";
+import "./StudentCoursePage.css";
+
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
+const mediaUrl = (value) => value?.startsWith("/uploads/") ? `${API_ORIGIN}${value}` : value;
+
+export default function StudentCoursePage() {
+  const { courseId } = useParams();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [activeTest, setActiveTest] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [result, setResult] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const response = await api.get(`/student/courses/${courseId}`);
+      setData(response.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось загрузить курс");
+    } finally { setLoading(false); }
+  }, [courseId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const enroll = async () => {
+    setBusy(true); setError("");
+    try { await api.post(`/student/courses/${courseId}/enroll`); await load(); }
+    catch (err) { setError(err.response?.data?.message || "Не удалось записаться на курс"); }
+    finally { setBusy(false); }
+  };
+
+  const completeLesson = async (lessonId) => {
+    setBusy(true); setError("");
+    try {
+      await api.post(`/student/courses/${courseId}/lessons/${lessonId}/complete`);
+      await load();
+    } catch (err) { setError(err.response?.data?.message || "Не удалось сохранить прогресс"); }
+    finally { setBusy(false); }
+  };
+
+  const openTest = (test) => { setActiveTest(test); setAnswers({}); setResult(null); };
+  const toggleAnswer = (question, optionId, checked) => {
+    setAnswers(current => {
+      const selected = new Set(current[question.id] || []);
+      if (question.type === "single") return { ...current, [question.id]: checked ? [optionId] : [] };
+      if (checked) selected.add(optionId); else selected.delete(optionId);
+      return { ...current, [question.id]: [...selected] };
+    });
+  };
+
+  const submitTest = async (event) => {
+    event.preventDefault();
+    setBusy(true); setError("");
+    try {
+      const payload = {
+        answers: activeTest.questions.map(question => ({
+          questionId: question.id,
+          selectedOptionIds: answers[question.id] || [],
+        })),
+      };
+      const response = await api.post(`/student/tests/${activeTest.id}/submit`, payload);
+      setResult(response.data.result);
+      await load();
+    } catch (err) { setError(err.response?.data?.message || "Не удалось отправить ответы"); }
+    finally { setBusy(false); }
+  };
+
+  if (loading) return <main className="student-course-page"><div className="student-state">Загружаем курс…</div></main>;
+  if (error && !data) return <main className="student-course-page"><div className="student-state student-error"><h2>Не удалось открыть курс</h2><p>{error}</p><button onClick={load}>Повторить</button><Link to="/">К списку курсов</Link></div></main>;
+  if (!data) return null;
+
+  const { course, enrollment, lessons, tests, attempts, progress } = data;
+  const attemptsFor = (testId) => attempts.filter(attempt => attempt.testId === testId);
+  const completedCount = lessons.filter(lesson => lesson.completed).length;
+
+  return <main className="student-course-page"><div className="student-course-container">
+    <Link className="student-back" to="/">← Все курсы</Link>
+    <section className="student-course-hero">
+      <div><span className="student-eyebrow">ОБУЧЕНИЕ</span><h1>{course.title}</h1><p>{course.description}</p></div>
+      {enrollment && <div className="student-progress-summary"><strong>{progress}%</strong><span>пройдено</span><div className="student-progress-bar"><i style={{ width: `${progress}%` }} /></div><small>{completedCount} из {lessons.length} уроков</small></div>}
+    </section>
+
+    {error && <div className="student-alert">{error}</div>}
+
+    {!enrollment ? <section className="student-enroll-card"><div className="student-enroll-icon">✦</div><h2>Начните обучение</h2><p>Запишитесь на курс, чтобы открыть уроки, проходить тесты и отслеживать личный прогресс.</p><button className="student-primary" onClick={enroll} disabled={busy}>{busy ? "Записываем…" : "Записаться на курс"}</button></section> :
+      <>
+        <section className="student-section"><div className="student-section-title"><div><h2>Программа курса</h2><p>Изучайте материалы последовательно и отмечайте завершённые уроки.</p></div><span className="student-count">{lessons.length} уроков</span></div>
+          {lessons.length === 0 ? <div className="student-empty">Преподаватель ещё не опубликовал уроки.</div> :
+            <div className="student-lesson-list">{lessons.map((lesson, index) => <article className="student-lesson-card" key={lesson.id}>
+              <div className={`student-lesson-number ${lesson.completed ? "done" : ""}`}>{lesson.completed ? "✓" : String(index + 1).padStart(2, "0")}</div>
+              <div className="student-lesson-body"><h3>{lesson.title}</h3>
+                {lesson.textContent && <p className="student-lesson-text">{lesson.textContent}</p>}
+                {lesson.imageUrl && <img className="student-lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
+                {(lesson.inlineImages || []).map((image, imageIndex) => <img className="student-lesson-inline-image" src={mediaUrl(image)} alt={`Иллюстрация ${imageIndex + 1}`} key={imageIndex} />)}
+                {lesson.videoUrl && <div className="student-video">{lesson.videoUrl.startsWith("/uploads/") ? <video controls src={mediaUrl(lesson.videoUrl)} /> : <a href={lesson.videoUrl} target="_blank" rel="noreferrer">Открыть видеоурок ↗</a>}</div>}
+                {lesson.completed ? <span className="student-completed-label">Урок завершён</span> : <button className="student-secondary" disabled={busy} onClick={() => completeLesson(lesson.id)}>Отметить как изученный</button>}
+              </div>
+            </article>)}</div>}
+        </section>
+
+        <section className="student-section"><div className="student-section-title"><div><h2>Проверка знаний</h2><p>Пройдите тесты, подготовленные преподавателем.</p></div><span className="student-count">{tests.length} тестов</span></div>
+          {tests.length === 0 ? <div className="student-empty">Опубликованных тестов пока нет.</div> :
+            <div className="student-test-list">{tests.map(test => {
+              const testAttempts = attemptsFor(test.id);
+              const latest = testAttempts[0];
+              const exhausted = test.maxAttempts && testAttempts.length >= test.maxAttempts;
+              return <article className="student-test-card" key={test.id}><div><h3>{test.title}</h3><p>{test.description || "Проверьте свои знания по материалам курса."}</p><div className="student-test-meta"><span>{test.questions.length} вопросов</span><span>Для прохождения: {test.passingScore}%</span><span>{test.maxAttempts ? `Попыток: ${testAttempts.length}/${test.maxAttempts}` : `${testAttempts.length} попыток`}</span></div>{latest && <div className={`student-last-result ${latest.passed ? "passed" : "failed"}`}>Последний результат: {latest.percentage}% — {latest.passed ? "пройден" : "не пройден"}</div>}</div><button className="student-primary" disabled={!!exhausted} onClick={() => openTest(test)}>{exhausted ? "Попытки закончились" : testAttempts.length ? "Пройти ещё раз" : "Начать тест"}</button></article>;
+            })}</div>}
+        </section>
+      </>}
+
+    {activeTest && <div className="student-modal-backdrop"><section className="student-test-modal" role="dialog" aria-modal="true" aria-label={activeTest.title}>
+      <div className="student-modal-heading"><div><span className="student-eyebrow">ТЕСТИРОВАНИЕ</span><h2>{activeTest.title}</h2><p>{activeTest.description}</p></div><button className="student-modal-close" onClick={() => setActiveTest(null)} aria-label="Закрыть">×</button></div>
+      {result ? <div className="student-result-panel"><div className={`student-result-icon ${result.passed ? "passed" : "failed"}`}>{result.passed ? "✓" : "!"}</div><h3>{result.passed ? "Тест успешно пройден!" : "Пока не получилось"}</h3><strong>{result.percentage}%</strong><p>Правильных баллов: {result.score} из {result.maxScore}. Проходной балл: {result.passingScore}%.</p><div className="student-answer-review">{result.answers.map(answer => <span className={answer.isCorrect ? "correct" : "incorrect"} key={answer.questionId}>{answer.isCorrect ? "✓" : "✕"} Вопрос {activeTest.questions.findIndex(q => q.id === answer.questionId) + 1}</span>)}</div><button className="student-primary" onClick={() => setActiveTest(null)}>Вернуться к курсу</button></div> :
+        <form onSubmit={submitTest}><div className="student-test-instructions">Вопросов: {activeTest.questions.length} · Проходной балл: {activeTest.passingScore}%</div>
+          {activeTest.questions.map((question, index) => <fieldset className="student-question" key={question.id}><legend>{index + 1}. {question.text}</legend><small>{question.type === "single" ? "Выберите один ответ" : "Выберите все подходящие ответы"} · {question.points} балл(ов)</small>
+            {question.options.map(option => <label className="student-answer-option" key={option.id}><input type={question.type === "single" ? "radio" : "checkbox"} name={`question-${question.id}`} checked={(answers[question.id] || []).includes(option.id)} onChange={e => toggleAnswer(question, option.id, e.target.checked)} /><span>{option.text}</span></label>)}
+          </fieldset>)}
+          <div className="student-modal-footer"><button type="button" className="student-secondary" onClick={() => setActiveTest(null)}>Отмена</button><button className="student-primary" disabled={busy}>{busy ? "Проверяем…" : "Отправить ответы"}</button></div>
+        </form>}
+    </section></div>}
+  </div></main>;
+}
