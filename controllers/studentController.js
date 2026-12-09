@@ -8,6 +8,50 @@ const {
 const getEnrollment = (userId, courseId) =>
   Enrollment.findOne({ where: { userId, courseId, status: ["active", "completed"] } });
 
+const getProgressSummary = async (enrollment) => {
+  const [lessons, materialRecords, tests, passedAttempts] = await Promise.all([
+    Lesson.findAll({ where: { courseId: enrollment.courseId, isPublished: true }, attributes: ["id"] }),
+    LessonProgress.findAll({ where: { enrollmentId: enrollment.id }, attributes: ["lessonId"] }),
+    Test.findAll({ where: { courseId: enrollment.courseId, isPublished: true }, attributes: ["id", "lessonId"] }),
+    TestAttempt.findAll({ where: { enrollmentId: enrollment.id, passed: true }, attributes: ["testId"] }),
+  ]);
+  const materialIds = new Set(materialRecords.map((item) => item.lessonId));
+  const passedTestIds = new Set(passedAttempts.map((item) => item.testId));
+  const lessonTests = new Map();
+  for (const test of tests) {
+    if (test.lessonId) {
+      if (!lessonTests.has(test.lessonId)) lessonTests.set(test.lessonId, []);
+      lessonTests.get(test.lessonId).push(test.id);
+    }
+  }
+  const completedLessonIds = new Set(lessons
+    .filter((lesson) => materialIds.has(lesson.id) &&
+      (lessonTests.get(lesson.id) || []).every((testId) => passedTestIds.has(testId)))
+    .map((lesson) => lesson.id));
+  const finalTests = tests.filter((test) => !test.lessonId);
+  const completedFinalTests = finalTests.filter((test) => passedTestIds.has(test.id)).length;
+  const totalUnits = lessons.length + finalTests.length;
+  const completedUnits = completedLessonIds.size + completedFinalTests;
+  return {
+    progress: totalUnits ? Math.round((completedUnits / totalUnits) * 100) : 0,
+    completedLessons: completedLessonIds,
+    materialCompletedLessons: materialIds,
+    passedTestIds,
+    completedFinalTests,
+    totalLessons: lessons.length,
+    totalFinalTests: finalTests.length,
+    isCourseCompleted: totalUnits > 0 && completedUnits === totalUnits,
+  };
+};
+
+const syncEnrollmentCompletion = async (enrollment, summary) => {
+  if (summary.isCourseCompleted && enrollment.status !== "completed") {
+    await enrollment.update({ status: "completed", completedAt: new Date() });
+  } else if (!summary.isCourseCompleted && enrollment.status === "completed") {
+    await enrollment.update({ status: "active", completedAt: null });
+  }
+};
+
 const getMyCourses = async (req, res) => {
   try {
     const enrollments = await Enrollment.findAll({
@@ -21,18 +65,16 @@ const getMyCourses = async (req, res) => {
     });
 
     const result = await Promise.all(enrollments.filter((item) => item.course).map(async (enrollment) => {
-      const totalLessons = await Lesson.count({
-        where: { courseId: enrollment.courseId, isPublished: true },
-      });
-      const completedLessons = await LessonProgress.count({
-        where: { enrollmentId: enrollment.id },
-      });
+      const summary = await getProgressSummary(enrollment);
+      await syncEnrollmentCompletion(enrollment, summary);
       return {
         enrollmentId: enrollment.id,
         status: enrollment.status,
         enrolledAt: enrollment.enrolledAt,
         completedAt: enrollment.completedAt,
-        progress: totalLessons ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0,
+        progress: summary.progress,
+        completedLessons: summary.completedLessons.size,
+        totalLessons: summary.totalLessons,
         course: enrollment.course,
       };
     }));
@@ -77,8 +119,7 @@ const getStudentCourse = async (req, res) => {
     const canAccessMaterials = Boolean(enrollment || isInstructor);
     const lessons = await Lesson.findAll({
       where: { courseId: course.id, isPublished: true },
-      attributes: canAccessMaterials
-        ? ["id", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position"]
+      attributes: ["id", "title", "position"]
         : ["id", "title", "position"],
       order: [["position", "ASC"], ["id", "ASC"]],
     });
@@ -86,13 +127,14 @@ const getStudentCourse = async (req, res) => {
     const lessonProgress = enrollment
       ? await LessonProgress.findAll({ where: { enrollmentId: enrollment.id }, attributes: ["lessonId", "completedAt"] })
       : [];
-    const publishedLessonIds = new Set(lessons.map((lesson) => lesson.id));
-    const completedIds = new Set(lessonProgress.map((item) => item.lessonId).filter((id) => publishedLessonIds.has(id)));
+    const summary = enrollment ? await getProgressSummary(enrollment) : null;
+    if (enrollment) await syncEnrollmentCompletion(enrollment, summary);
+    const materialIds = new Set(lessonProgress.map((item) => item.lessonId));
 
     const tests = enrollment
       ? await Test.findAll({
           where: { courseId: course.id, isPublished: true },
-          attributes: ["id", "title", "description", "passingScore", "maxAttempts"],
+          attributes: ["id", "lessonId", "title", "description", "passingScore", "maxAttempts"],
           include: [{
             model: Question, as: "questions",
             attributes: ["id", "text", "type", "points", "position"],
@@ -117,7 +159,13 @@ const getStudentCourse = async (req, res) => {
       canAccessMaterials,
       lessons: lessons.map((lesson) => ({
         ...lesson.toJSON(),
-        completed: completedIds.has(lesson.id),
+        materialCompleted: materialIds.has(lesson.id),
+        completed: summary ? summary.completedLessons.has(lesson.id) : false,
+        requiredTests: tests.filter((test) => test.lessonId === lesson.id).map((test) => ({
+          id: test.id,
+          title: test.title,
+          passed: summary?.passedTestIds.has(test.id) || false,
+        })),
         completedAt: lessonProgress.find((item) => item.lessonId === lesson.id)?.completedAt || null,
       })),
       tests: tests.map((test) => ({
@@ -128,7 +176,7 @@ const getStudentCourse = async (req, res) => {
         })),
       })),
       attempts,
-      progress: lessons.length ? Math.round((completedIds.size / lessons.length) * 100) : 0,
+      progress: summary?.progress || 0,
     });
   } catch (error) {
     console.error("Student course error:", error);
@@ -167,18 +215,15 @@ const completeLesson = async (req, res) => {
       defaults: { enrollmentId: enrollment.id, lessonId: lesson.id },
     });
 
-    const totalLessons = await Lesson.count({ where: { courseId: enrollment.courseId, isPublished: true } });
-    const completedLessons = await LessonProgress.count({ where: { enrollmentId: enrollment.id } });
-    const isCourseCompleted = totalLessons > 0 && completedLessons >= totalLessons;
-    if (isCourseCompleted && enrollment.status !== "completed") {
-      await enrollment.update({ status: "completed", completedAt: new Date() });
-    }
+    const summary = await getProgressSummary(enrollment);
+    await syncEnrollmentCompletion(enrollment, summary);
 
     res.json({
-      message: created ? "Урок отмечен как завершённый" : "Урок уже был завершён",
-      completed: true,
+      message: created ? "Материал урока отмечен как изученный" : "Материал урока уже был отмечен как изученный",
+      materialCompleted: true,
+      completed: summary.completedLessons.has(lesson.id),
       completedAt: record.completedAt,
-      progress: totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0,
+      progress: summary.progress,
     });
   } catch (error) {
     res.status(500).json({ message: "Не удалось сохранить прогресс урока", error: error.message });
@@ -262,6 +307,9 @@ const submitTest = async (req, res) => {
     await AttemptAnswer.bulkCreate(gradedAnswers.map((answer) => ({ ...answer, attemptId: attempt.id })), { transaction });
     await transaction.commit();
 
+    const summary = await getProgressSummary(enrollment);
+    await syncEnrollmentCompletion(enrollment, summary);
+
     res.status(201).json({
       message: passed ? "Поздравляем! Тест пройден." : "Тест не пройден. Можно попробовать ещё раз, если остались попытки.",
       result: {
@@ -273,6 +321,7 @@ const submitTest = async (req, res) => {
         passingScore: Number(test.passingScore),
         attemptsUsed: previousAttempts + 1,
         attemptsRemaining: test.maxAttempts ? Math.max(0, test.maxAttempts - previousAttempts - 1) : null,
+        courseProgress: summary.progress,
         answers: gradedAnswers.map(({ questionId, isCorrect, awardedPoints }) => ({ questionId, isCorrect, awardedPoints })),
       },
     });
