@@ -24,7 +24,6 @@ export default function CourseList() {
   const [activeCategory, setActiveCategory] = useState("Все направления");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingCourse, setEditingCourse] = useState(null);
 
   const [notification, setNotification] = useState(null);
 
@@ -62,66 +61,29 @@ export default function CourseList() {
 
 
   const handleSave = async (formData) => {
-    const isEditing = !!editingCourse;
-
-    const optimisticData = {
+    const optimisticCourse = {
+      id: Date.now(),
       title: formData.get("title"),
       category: formData.get("category"),
       level: formData.get("level"),
-      price: Number(formData.get("price")),
+      price: Number(formData.get("price")) || 0,
       description: formData.get("description"),
       duration: formData.get("duration"),
-      imageUrl: formData.get("image")
-        ? URL.createObjectURL(formData.get("image"))
-        : isEditing
-          ? editingCourse.imageUrl
-          : null,
+      imageUrl: formData.get("image") ? URL.createObjectURL(formData.get("image")) : null,
     };
-
-    if (isEditing) {
-      const oldCourse = editingCourse;
-      setCourses((prev) =>
-        prev.map((c) =>
-          c.id === oldCourse.id ? { ...c, ...optimisticData } : c,
-        ),
-      );
-      setIsModalOpen(false);
-
-      try {
-        const response = await updateCourse(oldCourse.id, formData);
-        setCourses((prev) =>
-          prev.map((c) => (c.id === oldCourse.id ? response.data : c)),
-        );
-        showNotify("Курс обновлён!", "success");
-      } catch (err) {
-        setCourses((prev) =>
-          prev.map((c) => (c.id === oldCourse.id ? oldCourse : c)),
-        );
-        showNotify(err.response?.data?.message || "Ошибка при обновлении");
-      }
-    } else {
-      const tempId = Date.now();
-      const optimisticCourse = { ...optimisticData, id: tempId };
-      setCourses((prev) => [...prev, optimisticCourse]);
-      setIsModalOpen(false);
-
-      try {
-        const response = await addCourse(formData);
-        setCourses((prev) =>
-          prev.map((c) => (c.id === tempId ? response.data : c)),
-        );
-        showNotify("Курс добавлен!", "success");
-      } catch (err) {
-        setCourses((prev) => prev.filter((c) => c.id !== tempId));
-        showNotify(err.response?.data?.message || "Ошибка при добавлении");
-      }
+    setCourses((previous) => [...previous, optimisticCourse]);
+    setIsModalOpen(false);
+    try {
+      const response = await addCourse(formData);
+      setCourses((previous) => previous.map((course) => course.id === optimisticCourse.id ? response.data : course));
+      showNotify("Курс добавлен!", "success");
+    } catch (err) {
+      setCourses((previous) => previous.filter((course) => course.id !== optimisticCourse.id));
+      showNotify(err.response?.data?.message || "Ошибка при добавлении курса");
     }
   };
 
-  const openAddModal = () => {
-    setEditingCourse(null);
-    setIsModalOpen(true);
-  };
+  const openAddModal = () => setIsModalOpen(true);
 
   const filteredCourses = courses.filter((course) => {
     const matchesSearch = course.title
@@ -305,7 +267,7 @@ export default function CourseList() {
 
         {isModalOpen && (
           <CourseModal
-            initialData={editingCourse}
+            initialData={null}
             onClose={() => setIsModalOpen(false)}
             onSave={handleSave}
           />
