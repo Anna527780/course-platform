@@ -1,42 +1,49 @@
 import React, { useState, useEffect, useRef } from "react";
 import io from "socket.io-client";
 
-const socket = io("http://localhost:3000");
+const socket = io("http://localhost:3000", { autoConnect: false });
 
 const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
   const [message, setMessage] = useState("");
   const [chat, setChat] = useState([]);
   const [isConnected, setIsConnected] = useState(socket.connected);
+  const [hasAccess, setHasAccess] = useState(false);
+  const [accessError, setAccessError] = useState("");
   const chatEndRef = useRef(null);
 
   useEffect(() => {
-    if (socket.connected) {
+    const onConnect = () => {
       setIsConnected(true);
-    }
+      socket.emit("join_course", courseId, (response) => {
+        setHasAccess(Boolean(response?.ok));
+        setAccessError(response?.ok ? "" : (response?.message || "Нет доступа к чату"));
+      });
+    };
+    const onDisconnect = () => {
+      setIsConnected(false);
+      setHasAccess(false);
+    };
+    const onConnectError = (error) => {
+      setAccessError(error.message || "Не удалось подключиться к чату");
+      setHasAccess(false);
+    };
+    const onMessage = (msg) => setChat((prev) => [...prev, msg]);
 
-    const onConnect = () => setIsConnected(true);
-    const onDisconnect = () => setIsConnected(false);
-
+    socket.auth = { token: localStorage.getItem("token") };
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
-
-
-
-    socket.emit("join_course", courseId);
-
-    const onMessage = (msg) => {
-      setChat((prev) => [...prev, msg]);
-    };
-    
+    socket.on("connect_error", onConnectError);
     socket.on("chat message", onMessage);
-
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!socket.connected) socket.connect();
+    else onConnect();
 
     return () => {
-      socket.emit("leave_course", courseId);
+      if (socket.connected) socket.emit("leave_course", courseId);
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
+      socket.off("connect_error", onConnectError);
       socket.off("chat message", onMessage);
+      setHasAccess(false);
     };
   }, [courseId]);
 
@@ -46,12 +53,8 @@ const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
 
   const sendMessage = (e) => {
     e.preventDefault();
-    if (message.trim()) {
-      socket.emit("chat message", {
-        courseId: courseId,
-        text: message,
-        user: userEmail,
-      });
+    if (message.trim() && hasAccess) {
+      socket.emit("chat message", { courseId, text: message });
       setMessage("");
     }
   };
@@ -86,6 +89,7 @@ const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
         </button>
       </div>
 
+      {accessError && <div style={{ padding: "10px 15px", color: "#a12b2b", fontSize: "12px" }}>{accessError}</div>}
       <div style={styles.chatArea}>
         {chat.map((msg, index) => (
           <div key={index} style={styles.messageBlock}>
@@ -102,10 +106,11 @@ const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
           type="text"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Написать сообщение..."
+          placeholder={hasAccess ? "Написать сообщение..." : "Проверяем доступ к чату..."}
+          disabled={!hasAccess}
           style={styles.input}
         />
-        <button type="submit" style={styles.sendBtn}>
+        <button type="submit" style={{ ...styles.sendBtn, opacity: hasAccess ? 1 : 0.5 }} disabled={!hasAccess}>
           Отправить
         </button>
       </form>
