@@ -115,7 +115,9 @@ const createLesson = async (req, res) => {
       inlineImages: (req.files?.inlineImages || []).map((file) => `/uploads/${file.filename}`),
       videoUrl: video ? `/uploads/${video.filename}` : (videoUrl.trim() || null),
       position,
-      isPublished: parseBoolean(req.body.isPublished),
+      isPublished: req.user.role === "admin" && parseBoolean(req.body.isPublished),
+      reviewStatus: req.user.role === "admin" ? "approved" : "pending",
+      moderationComment: null,
     });
 
     res.status(201).json({ message: "Урок создан", lesson });
@@ -176,7 +178,9 @@ const updateLesson = async (req, res) => {
       inlineImages: nextInlineImages,
       videoUrl: nextStoredVideo,
       position,
-      isPublished: parseBoolean(req.body.isPublished, lesson.isPublished),
+      isPublished: req.user.role === "admin" && parseBoolean(req.body.isPublished, lesson.isPublished),
+      reviewStatus: req.user.role === "admin" ? "approved" : "pending",
+      moderationComment: null,
     });
 
     res.json({ message: "Урок обновлён", lesson });
