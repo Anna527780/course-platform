@@ -11,14 +11,18 @@ const getEnrollment = (userId, courseId) =>
 const getStudentCourse = async (req, res) => {
   try {
     const course = await Course.findByPk(req.params.courseId, {
-      attributes: ["id", "title", "description", "category", "imageUrl", "createdById"],
+      attributes: ["id", "title", "description", "category", "level", "price", "duration", "imageUrl", "createdById"],
     });
     if (!course) return res.status(404).json({ message: "Курс не найден" });
 
     const enrollment = await getEnrollment(req.user.id, course.id);
+    const isInstructor = course.createdById === req.user.id || req.user.role === "admin";
+    const canAccessMaterials = Boolean(enrollment || isInstructor);
     const lessons = await Lesson.findAll({
       where: { courseId: course.id, isPublished: true },
-      attributes: ["id", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position"],
+      attributes: canAccessMaterials
+        ? ["id", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position"]
+        : ["id", "title", "position"],
       order: [["position", "ASC"], ["id", "ASC"]],
     });
 
@@ -52,6 +56,8 @@ const getStudentCourse = async (req, res) => {
     res.json({
       course,
       enrollment,
+      isInstructor,
+      canAccessMaterials,
       lessons: lessons.map((lesson) => ({
         ...lesson.toJSON(),
         completed: completedIds.has(lesson.id),
