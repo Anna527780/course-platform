@@ -8,6 +8,7 @@ import {
   updateLesson,
 } from "./api";
 import "./LessonPage.css";
+import Breadcrumbs from "./Breadcrumbs";
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api")
   .replace(/\/api\/?$/, "");
@@ -266,7 +267,7 @@ export default function LessonPage() {
   return (
     <main className="lesson-page">
       <div className="lesson-topline">
-        <Link className="lesson-back" to="/">← Все курсы</Link>
+        <Breadcrumbs items={[{ label: "Кабинет преподавателя", to: "/teacher" }, { label: course?.title || "Курс", to: `/course/${courseId}` }, { label: "Учебные материалы" }]} />
         {canManage && <button className="lesson-button primary" onClick={openCreate}>+ Добавить урок</button>}
       </div>
 
