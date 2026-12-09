@@ -119,7 +119,8 @@ const getStudentCourse = async (req, res) => {
     const canAccessMaterials = Boolean(enrollment || isInstructor);
     const lessons = await Lesson.findAll({
       where: { courseId: course.id, isPublished: true },
-      attributes: ["id", "title", "position"]
+      attributes: canAccessMaterials
+        ? ["id", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position"]
         : ["id", "title", "position"],
       order: [["position", "ASC"], ["id", "ASC"]],
     });
