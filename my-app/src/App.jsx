@@ -8,6 +8,8 @@ import Header from "./Header";
 import TeacherDashboard from "./TeacherDashboard";
 import TeacherTestsPage from "./TeacherTestsPage";
 import StudentCoursePage from "./StudentCoursePage";
+import CourseOverviewPage from "./CourseOverviewPage";
+import TeacherCourseEditor from "./TeacherCourseEditor";
 import { fetchProfile } from "./api";
 
 function App() {
@@ -40,6 +42,7 @@ function App() {
           ) : (
             <Routes>
               <Route path="/" element={<CourseList />} />
+              <Route path="/course/:courseId" element={<CourseOverviewPage />} />
               <Route path="/courses/:courseId" element={<LessonPage />} />
               <Route path="/learn/:courseId" element={<StudentCoursePage />} />
               <Route path="/courses/:courseId/lessons/new" element={<LessonEditorPage />} />
@@ -47,6 +50,7 @@ function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/teacher" element={["teacher", "admin"].includes(userRole) ? <TeacherDashboard /> : <Navigate to="/" replace />} />
               <Route path="/teacher/courses/:courseId/tests" element={["teacher", "admin"].includes(userRole) ? <TeacherTestsPage /> : <Navigate to="/" replace />} />
+              <Route path="/teacher/courses/:courseId/edit" element={["teacher", "admin"].includes(userRole) ? <TeacherCourseEditor /> : <Navigate to="/" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
