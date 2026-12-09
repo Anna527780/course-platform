@@ -17,7 +17,7 @@ export default function StudentCoursePage() {
   const [activeTest, setActiveTest] = useState(null);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -96,21 +96,18 @@ export default function StudentCoursePage() {
       <>
         <section className="student-section"><div className="student-section-title"><div><h2>Программа курса</h2><p>Изучайте материалы последовательно и отмечайте завершённые уроки.</p></div><span className="student-count">{lessons.length} уроков</span></div>
           {lessons.length === 0 ? <div className="student-empty">Преподаватель ещё не опубликовал уроки.</div> :
-            <div className="student-lesson-list">{lessons.map((lesson, index) => <article className="student-lesson-card" key={lesson.id}>
+            <div className="student-lesson-list">{lessons.map((lesson, index) => <Link className="student-lesson-card student-lesson-card-link" key={lesson.id} to={`/learn/${courseId}/lessons/${lesson.id}`}>
               <div className={`student-lesson-number ${lesson.completed ? "done" : ""}`}>{lesson.completed ? "✓" : String(index + 1).padStart(2, "0")}</div>
               <div className="student-lesson-body"><h3>{lesson.title}</h3>
-                {lesson.textContent && <p className="student-lesson-text">{lesson.textContent}</p>}
-                {lesson.imageUrl && <img className="student-lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
-                {(lesson.inlineImages || []).map((image, imageIndex) => <img className="student-lesson-inline-image" src={mediaUrl(image)} alt={`Иллюстрация ${imageIndex + 1}`} key={imageIndex} />)}
-                {lesson.videoUrl && <div className="student-video">{lesson.videoUrl.startsWith("/uploads/") ? <video controls src={mediaUrl(lesson.videoUrl)} /> : <a href={lesson.videoUrl} target="_blank" rel="noreferrer">Открыть видеоурок ↗</a>}</div>}
-                {lesson.completed ? <span className="student-completed-label">Урок завершён</span> : <button className="student-secondary" disabled={busy} onClick={() => completeLesson(lesson.id)}>Отметить как изученный</button>}
-              </div>
-            </article>)}</div>}
+                <p className="student-lesson-text">{lesson.completed ? "Урок полностью пройден" : lesson.materialCompleted ? "Материал изучен — осталось пройти тест" : "Откройте урок, чтобы изучить материал"}</p>
+                {lesson.requiredTests?.length > 0 && <div className="student-test-meta">{lesson.requiredTests.map(test => <span key={test.id}>{test.title}: {test.passed ? "пройден" : "не пройден"}</span>)}</div>}
+              </div><span className="student-lesson-open">Открыть урок</span>
+            </Link>)}</div>}
         </section>
 
-        <section className="student-section"><div className="student-section-title"><div><h2>Проверка знаний</h2><p>Пройдите тесты, подготовленные преподавателем.</p></div><span className="student-count">{tests.length} тестов</span></div>
-          {tests.length === 0 ? <div className="student-empty">Опубликованных тестов пока нет.</div> :
-            <div className="student-test-list">{tests.map(test => {
+        <section className="student-section"><div className="student-section-title"><div><h2>Итоговое тестирование</h2><p>Проверьте знания по всему курсу.</p></div><span className="student-count">{tests.filter(test => !test.lessonId).length} тестов</span></div>
+          {tests.filter(test => !test.lessonId).length === 0 ? <div className="student-empty">Итоговый тест пока не опубликован.</div> :
+            <div className="student-test-list">{tests.filter(test => !test.lessonId).map(test => {
               const testAttempts = attemptsFor(test.id);
               const latest = testAttempts[0];
               const exhausted = test.maxAttempts && testAttempts.length >= test.maxAttempts;
