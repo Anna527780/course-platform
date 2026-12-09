@@ -61,24 +61,12 @@ export default function CourseList() {
 
 
   const handleSave = async (formData) => {
-    const optimisticCourse = {
-      id: Date.now(),
-      title: formData.get("title"),
-      category: formData.get("category"),
-      level: formData.get("level"),
-      price: Number(formData.get("price")) || 0,
-      description: formData.get("description"),
-      duration: formData.get("duration"),
-      imageUrl: formData.get("image") ? URL.createObjectURL(formData.get("image")) : null,
-    };
-    setCourses((previous) => [...previous, optimisticCourse]);
-    setIsModalOpen(false);
     try {
-      const response = await addCourse(formData);
-      setCourses((previous) => previous.map((course) => course.id === optimisticCourse.id ? response.data : course));
-      showNotify("Курс добавлен!", "success");
+      await addCourse(formData);
+      setIsModalOpen(false);
+      showNotify("Курс отправлен на модерацию. После проверки он появится в каталоге.", "success");
+      await loadCourses();
     } catch (err) {
-      setCourses((previous) => previous.filter((course) => course.id !== optimisticCourse.id));
       showNotify(err.response?.data?.message || "Ошибка при добавлении курса");
     }
   };
