@@ -45,12 +45,9 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
         >
           Главная
         </Link>
-        <a
-          href="/add"
-          style={{ color: "white", textDecoration: "none", fontWeight: "500" }}
-        >
-          Добавить курс
-        </a>
+        {isAuthenticated && !["teacher", "admin"].includes(userRole) && (
+          <Link to="/my-courses" style={{ color: "white", textDecoration: "none", fontWeight: "600" }}>Мои курсы</Link>
+        )}
         {["teacher", "admin"].includes(userRole) && (
           <Link to="/teacher" style={{ color: "white", textDecoration: "none", fontWeight: "600" }}>Кабинет преподавателя</Link>
         )}
