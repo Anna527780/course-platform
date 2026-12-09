@@ -69,7 +69,7 @@ const getDashboard = async (req, res) => {
         isPublished: data.isPublished,
         reviewStatus: data.reviewStatus,
         moderationComment: data.moderationComment,
-        lessonsCount: lessons.length,
+        lessonsCount: (data.courseLessons || []).length,
         publishedLessonsCount: lessons.filter((lesson) => lesson.isPublished).length,
         testsCount: tests.length,
         publishedTestsCount: tests.filter((test) => test.isPublished).length,
