@@ -70,7 +70,7 @@ export default function MyCoursesPage() {
                   </div>
                   <div className="my-course-content">
                     <div className="my-course-tags">
-                      {item.course.category && <span>{item.course.category}</span>}
+                      {item.course.category && <span>{item.course.category}</span>}{Number(item.course.price) > 0 && <span className="my-course-purchased">Приобретён</span>}
                       <span className={item.status === "completed" ? "my-course-completed" : ""}>{item.status === "completed" ? "Завершён" : "В процессе"}</span>
                     </div>
                     <h2>{item.course.title}</h2>
