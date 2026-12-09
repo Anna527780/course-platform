@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import api from "./api";
 import Chat from "./Chat";
 import "./StudentCoursePage.css";
+import Breadcrumbs from "./Breadcrumbs";
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
 const mediaUrl = (value) => value?.startsWith("/uploads/") ? `${API_ORIGIN}${value}` : value;
@@ -82,7 +83,7 @@ export default function StudentCoursePage() {
   const completedCount = lessons.filter(lesson => lesson.completed).length;
 
   return <main className="student-course-page"><div className="student-course-container">
-    <Link className="student-back" to="/">← Все курсы</Link>
+    <Breadcrumbs items={enrollment ? [{ label: "Мои курсы", to: "/my-courses" }, { label: course.title }] : [{ label: "Каталог курсов", to: "/" }, { label: course.title }]} />
     <section className="student-course-hero">
       <div><span className="student-eyebrow">ОБУЧЕНИЕ</span><h1>{course.title}</h1><p>{course.description}</p></div>
       {enrollment && <div className="student-progress-summary"><strong>{progress}%</strong><span>пройдено</span><div className="student-progress-bar"><i style={{ width: `${progress}%` }} /></div><small>{completedCount} из {lessons.length} уроков</small></div>}
