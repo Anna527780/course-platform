@@ -64,7 +64,7 @@ export default function TeacherDashboard() {
           {data.courses.length === 0 ? <div className="teacher-empty"><h3>Пока нет созданных курсов</h3><p>Создайте курс в каталоге, чтобы начать добавлять уроки и тесты.</p><Link to="/">Перейти к курсам</Link></div> :
             <div className="teacher-course-list">{data.courses.map(course => (
               <article className="teacher-course-card" key={course.id}>
-                <div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.isPublished ? "published" : ""}`}>{course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>
+                <div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.reviewStatus === "approved" ? "published" : course.reviewStatus === "pending" ? "pending" : course.reviewStatus === "rejected" ? "rejected" : ""}`}>{course.reviewStatus === "pending" ? "На модерации" : course.reviewStatus === "rejected" ? "Отклонён" : course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>{course.moderationComment && <p className="teacher-moderation-comment">Комментарий модератора: {course.moderationComment}</p>}
                   <div className="teacher-course-metrics"><span>{course.lessonsCount} уроков</span><span>{course.testsCount} тестов</span><span>{course.studentsCount} студентов</span><span>{course.completedStudentsCount} завершили</span></div>
                 </div>
                 <div className="teacher-course-actions">
