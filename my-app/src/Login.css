@@ -112,7 +112,30 @@
 }
 
 .login-role-select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 34px 10px 13px;
+  border: 1px solid #ded3eb;
+  border-radius: 7px;
+  background-color: #fff;
+  color: #333;
+  font: inherit;
+  font-size: 14px;
   cursor: pointer;
+  outline: none;
+  box-shadow: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.login-role-select:hover {
+  border-color: #bca9d4;
+}
+
+.login-role-select:focus {
+  border-color: #8b5cf6;
+  background-color: #fff;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.10);
 }
 
 /* Кнопка — оставлена без изменений */
