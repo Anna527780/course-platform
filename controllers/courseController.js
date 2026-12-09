@@ -1,4 +1,4 @@
-const { Course, Sequelize } = require("../models");
+const { Course } = require("../models");
 const multer = require("multer");
 const path = require("path");
 
@@ -15,11 +15,7 @@ const upload = multer({ storage: storage });
 
 const getAllCourses = async (req, res) => {
   try {
-    const where = req.user.role === "admin"
-      ? {}
-      : req.user.role === "teacher"
-        ? { [Sequelize.Op.or]: [{ isPublished: true }, { createdById: req.user.id }] }
-        : { isPublished: true };
+    const where = req.user.role === "admin" ? {} : { isPublished: true };
     const courses = await Course.findAll({ where, order: [["createdAt", "DESC"]] });
     res.json(courses);
   } catch (error) {
