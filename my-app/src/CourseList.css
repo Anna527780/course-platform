@@ -423,3 +423,9 @@ body {
   .course-main-actions { gap: 7px; }
   .course-action { font-size: 13px; padding-inline: 7px; }
 }
+
+
+.course-card-clickable { cursor: pointer; }
+.course-card-clickable:focus-visible { outline: 3px solid #b99be0; outline-offset: 3px; }
+.course-card-open-label { display:block; margin-top:10px; color:#7652a0; font-size:12px; font-weight:650; }
+.course-card-clickable:hover .course-card-open-label { color:#542b87; }
