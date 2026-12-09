@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
-const { Course, Lesson } = require("../models");
+const { Course, Lesson, Enrollment } = require("../models");
 
 const uploadsDirectory = path.resolve(__dirname, "../uploads");
 fs.mkdirSync(uploadsDirectory, { recursive: true });
@@ -57,6 +57,15 @@ const getLessons = async (req, res) => {
     if (!course) return res.status(404).json({ message: "Курс не найден" });
 
     const canEdit = canManage(course, req.user);
+    if (!canEdit) {
+      const enrollment = await Enrollment.findOne({
+        where: { userId: req.user.id, courseId: course.id, status: ["active", "completed"] },
+      });
+      if (!enrollment) {
+        return res.status(403).json({ message: "Запишитесь на курс, чтобы открыть учебные материалы." });
+      }
+    }
+
     const lessons = await Lesson.findAll({
       where: {
         courseId: course.id,
