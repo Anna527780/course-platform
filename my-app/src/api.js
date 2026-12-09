@@ -13,8 +13,8 @@ api.interceptors.request.use((config) => {
 export const login = (email, password) =>
   api.post("/auth/login", { email, password });
 
-export const registerUser = (email, password) =>
-  api.post("/auth/register", { email, password });
+export const registerUser = (email, password, role) =>
+  api.post("/auth/register", { email, password, role });
 
 export const fetchProfile = () => api.get("/auth/profile");
 
