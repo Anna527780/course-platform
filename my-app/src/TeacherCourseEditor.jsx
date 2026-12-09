@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { updateCourse } from "./api";
 import "./TeacherCourseEditor.css";
+import Breadcrumbs from "./Breadcrumbs";
 
 const categories = ["Программирование", "Аналитика", "Дизайн", "Игры", "Маркетинг", "Управление", "Детям"];
 
@@ -51,7 +52,7 @@ export default function TeacherCourseEditor() {
 
   return <main className="teacher-course-editor">
     <div className="teacher-course-editor-container">
-      <Link className="teacher-course-editor-back" to="/teacher">← Кабинет преподавателя</Link>
+      <Breadcrumbs items={[{ label: "Кабинет преподавателя", to: "/teacher" }, { label: course.title, to: `/course/${courseId}` }, { label: "Редактирование курса" }]} />
       <section className="teacher-course-editor-card">
         <span className="teacher-course-editor-eyebrow">УПРАВЛЕНИЕ КУРСОМ</span>
         <h1>Редактирование курса</h1>
