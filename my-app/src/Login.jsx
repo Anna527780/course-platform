@@ -9,6 +9,7 @@ function Login({ onLoginSuccess }) {
  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [selectedRole, setSelectedRole] = useState("student");
 
 
   const [error, setError] = useState("");
@@ -28,7 +29,7 @@ function Login({ onLoginSuccess }) {
         onLoginSuccess();
       } else {
       
-        await registerUser(email, password);
+        await registerUser(email, password, selectedRole);
         setSuccess("Регистрация успешна! Теперь войдите.");
         setMode("login"); 
         setPassword(""); 
@@ -86,6 +87,17 @@ function Login({ onLoginSuccess }) {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
+
+            {mode === "register" && (
+              <div className="login-role-field">
+                <label htmlFor="register-role">Тип аккаунта</label>
+                <select id="register-role" className="login-input login-role-select" value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)}>
+                  <option value="student">Студент — хочу проходить курсы</option>
+                  <option value="teacher">Преподаватель — хочу создавать курсы</option>
+                </select>
+                <small>Роль администратора назначается отдельно.</small>
+              </div>
+            )}
 
             <input
               type="password"
