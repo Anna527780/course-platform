@@ -63,3 +63,5 @@
 .student-answer-review .correct { background:#e8f7ed; color:#27834c; }.student-answer-review .incorrect { background:#fff0f0; color:#b54747; }
 .student-error a { display:block; margin-top:12px; color:#7145a6; }
 @media(max-width:650px) { .student-course-page { padding:24px 13px 50px; }.student-course-hero { align-items:flex-start; flex-direction:column; padding:20px; }.student-progress-summary { width:100%; }.student-test-card { align-items:flex-start; flex-direction:column; }.student-lesson-card { padding:14px; gap:11px; }.student-test-modal { padding:17px; }.student-modal-footer { flex-direction:column-reverse; }.student-modal-footer button { width:100%; } }
+
+.student-chat-toggle{display:flex;justify-content:flex-end;margin:12px 0 0}
