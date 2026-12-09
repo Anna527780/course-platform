@@ -14,6 +14,7 @@ import DemoPaymentPage from "./DemoPaymentPage";
 import TeacherCourseEditor from "./TeacherCourseEditor";
 import MyCoursesPage from "./MyCoursesPage";
 import PurchaseHistoryPage from "./PurchaseHistoryPage";
+import AdminDashboard from "./AdminDashboard";
 import { fetchProfile } from "./api";
 
 function App() {
@@ -56,6 +57,7 @@ function App() {
               <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/purchase-history" element={!["teacher", "admin"].includes(userRole) ? <PurchaseHistoryPage /> : <Navigate to="/" replace />} />
+              <Route path="/admin" element={userRole === "admin" ? <AdminDashboard /> : <Navigate to="/" replace />} />
               <Route path="/teacher" element={["teacher", "admin"].includes(userRole) ? <TeacherDashboard /> : <Navigate to="/" replace />} />
               <Route path="/teacher/courses/:courseId/tests" element={["teacher", "admin"].includes(userRole) ? <TeacherTestsPage /> : <Navigate to="/" replace />} />
               <Route path="/teacher/courses/:courseId/edit" element={["teacher", "admin"].includes(userRole) ? <TeacherCourseEditor /> : <Navigate to="/" replace />} />
