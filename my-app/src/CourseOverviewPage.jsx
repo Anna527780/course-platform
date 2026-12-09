@@ -22,7 +22,6 @@ export default function CourseOverviewPage() {
     try {
       const response = await api.get(`/student/courses/${courseId}`);
       setData(response.data);
-      if (response.data.isInstructor) setChatOpen(true);
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось загрузить информацию о курсе");
     } finally {
