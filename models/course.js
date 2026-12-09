@@ -8,6 +8,7 @@ module.exports = (sequelize, DataTypes) => {
       Course.hasMany(models.Lesson, { foreignKey: "courseId", as: "courseLessons", onDelete: "CASCADE" });
       Course.hasMany(models.Test, { foreignKey: "courseId", as: "courseTests", onDelete: "CASCADE" });
       Course.hasMany(models.Enrollment, { foreignKey: "courseId", as: "enrollments" });
+      Course.hasMany(models.DemoPurchase, { foreignKey: "courseId", as: "demoPurchases" });
     }
   }
 
