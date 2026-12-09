@@ -8,7 +8,7 @@ const getDashboard = async (req, res) => {
       attributes: ["id", "title", "description", "category", "isPublished", "createdAt"],
       include: [
         { model: Lesson, as: "courseLessons", attributes: ["id", "title", "isPublished"] },
-        { model: Test, as: "courseTests", attributes: ["id", "title", "isPublished"] },
+        { model: Test, as: "courseTests", attributes: ["id", "title", "lessonId", "isPublished"] },
         {
           model: Enrollment,
           as: "enrollments",
@@ -25,13 +25,22 @@ const getDashboard = async (req, res) => {
 
     const courseRows = courses.map((course) => {
       const data = course.toJSON();
-      const lessons = data.courseLessons || [];
+      const lessons = (data.courseLessons || []).filter((lesson) => lesson.isPublished);
       const tests = data.courseTests || [];
+      const publishedTests = tests.filter((test) => test.isPublished);
+      const lessonTests = publishedTests.filter((test) => test.lessonId);
+      const finalTests = publishedTests.filter((test) => !test.lessonId);
       const enrollments = data.enrollments || [];
       const students = enrollments.map((enrollment) => {
-        const completedLessons = enrollment.lessonProgress?.length || 0;
-        const progress = lessons.length ? Math.round((completedLessons / lessons.length) * 100) : 0;
+        const materialIds = new Set((enrollment.lessonProgress || []).map((item) => item.lessonId));
         const attempts = (enrollment.testAttempts || []).filter((attempt) => attempt.completedAt);
+        const passedTestIds = new Set(attempts.filter((attempt) => attempt.passed).map((attempt) => attempt.testId));
+        const completedLessons = lessons.filter((lesson) =>
+          materialIds.has(lesson.id) && lessonTests.filter((test) => test.lessonId === lesson.id).every((test) => passedTestIds.has(test.id))
+        ).length;
+        const completedFinalTests = finalTests.filter((test) => passedTestIds.has(test.id)).length;
+        const totalUnits = lessons.length + finalTests.length;
+        const progress = totalUnits ? Math.round(((completedLessons + completedFinalTests) / totalUnits) * 100) : 0;
         const averageScore = attempts.length
           ? Math.round(attempts.reduce((sum, attempt) => sum + Number(attempt.percentage || 0), 0) / attempts.length)
           : null;
@@ -47,7 +56,7 @@ const getDashboard = async (req, res) => {
           totalLessons: lessons.length,
           attemptsCount: attempts.length,
           averageScore,
-          passedTests: attempts.filter((attempt) => attempt.passed).length,
+          passedTests: passedTestIds.size,
           lastActivity: [...(enrollment.lessonProgress || []).map((item) => item.completedAt), ...attempts.map((item) => item.completedAt)]
             .filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0] || enrollment.enrolledAt,
         };
