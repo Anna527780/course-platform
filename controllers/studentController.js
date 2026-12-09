@@ -8,6 +8,63 @@ const {
 const getEnrollment = (userId, courseId) =>
   Enrollment.findOne({ where: { userId, courseId, status: ["active", "completed"] } });
 
+const getMyCourses = async (req, res) => {
+  try {
+    const enrollments = await Enrollment.findAll({
+      where: { userId: req.user.id, status: ["active", "completed"] },
+      include: [{
+        model: Course,
+        as: "course",
+        attributes: ["id", "title", "description", "category", "level", "price", "duration", "imageUrl"],
+      }],
+      order: [["enrolledAt", "DESC"]],
+    });
+
+    const result = await Promise.all(enrollments.filter((item) => item.course).map(async (enrollment) => {
+      const totalLessons = await Lesson.count({
+        where: { courseId: enrollment.courseId, isPublished: true },
+      });
+      const completedLessons = await LessonProgress.count({
+        where: { enrollmentId: enrollment.id },
+      });
+      return {
+        enrollmentId: enrollment.id,
+        status: enrollment.status,
+        enrolledAt: enrollment.enrolledAt,
+        completedAt: enrollment.completedAt,
+        progress: totalLessons ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0,
+        course: enrollment.course,
+      };
+    }));
+
+    res.json({ courses: result });
+  } catch (error) {
+    console.error("My courses error:", error);
+    res.status(500).json({ message: "Не удалось загрузить мои курсы", error: error.message });
+  }
+};
+
+const leaveCourse = async (req, res) => {
+  try {
+    const enrollment = await Enrollment.findOne({
+      where: {
+        userId: req.user.id,
+        courseId: req.params.courseId,
+        status: ["active", "completed"],
+      },
+    });
+    if (!enrollment) {
+      return res.status(404).json({ message: "Вы не записаны на этот курс" });
+    }
+
+    await enrollment.update({ status: "cancelled", completedAt: null });
+    res.json({ message: "Вы покинули курс" });
+  } catch (error) {
+    console.error("Leave course error:", error);
+    res.status(500).json({ message: "Не удалось покинуть курс", error: error.message });
+  }
+};
+
 const getStudentCourse = async (req, res) => {
   try {
     const course = await Course.findByPk(req.params.courseId, {
@@ -226,4 +283,4 @@ const submitTest = async (req, res) => {
   }
 };
 
-module.exports = { getStudentCourse, enrollInCourse, completeLesson, submitTest };
+module.exports = { getMyCourses, leaveCourse, getStudentCourse, enrollInCourse, completeLesson, submitTest };
