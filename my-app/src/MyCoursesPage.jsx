@@ -12,13 +12,14 @@ export default function MyCoursesPage() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [leavingId, setLeavingId] = useState(null);
+  const [actionId, setActionId] = useState(null);
+  const [showHidden, setShowHidden] = useState(false);
 
   const loadCourses = async () => {
     setLoading(true);
     setError("");
     try {
-      const response = await api.get("/student/my-courses");
+      const response = await api.get("/student/my-courses", { params: { includeHidden: showHidden ? "true" : "false" } });
       setCourses(response.data.courses || []);
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось загрузить ваши курсы");
@@ -27,19 +28,28 @@ export default function MyCoursesPage() {
     }
   };
 
-  useEffect(() => { loadCourses(); }, []);
+  useEffect(() => { loadCourses(); }, [showHidden]);
 
-  const leaveCourse = async (item) => {
-    if (!window.confirm(`Покинуть курс «${item.course.title}»? Доступ к урокам и чату будет закрыт.`)) return;
-    setLeavingId(item.course.id);
+  const handleCourseAction = async (item) => {
+    const paid = Number(item.course.price) > 0;
+    const courseId = item.course.id;
+    const prompt = showHidden
+      ? "Вернуть курс «" + item.course.title + "» в список «Мои курсы»?"
+      : paid
+        ? "Скрыть курс «" + item.course.title + "» из списка? Доступ, покупка и прогресс сохранятся."
+        : "Покинуть бесплатный курс «" + item.course.title + "»? Прогресс и результаты тестов сохранятся, и вы сможете записаться снова.";
+    if (!window.confirm(prompt)) return;
+    setActionId(courseId);
     setError("");
     try {
-      await api.delete(`/student/courses/${item.course.id}/leave`);
-      setCourses((current) => current.filter((course) => course.course.id !== item.course.id));
+      if (showHidden) await api.post("/student/courses/" + courseId + "/unhide");
+      else if (paid) await api.post("/student/courses/" + courseId + "/hide");
+      else await api.delete("/student/courses/" + courseId + "/leave");
+      await loadCourses();
     } catch (err) {
-      setError(err.response?.data?.message || "Не удалось покинуть курс");
+      setError(err.response?.data?.message || "Не удалось выполнить действие");
     } finally {
-      setLeavingId(null);
+      setActionId(null);
     }
   };
 
@@ -52,14 +62,19 @@ export default function MyCoursesPage() {
           <span className="my-courses-count">{courses.length} {courses.length === 1 ? "курс" : courses.length < 5 ? "курса" : "курсов"}</span>
         </div>
 
+        <div className="my-courses-tabs" role="tablist" aria-label="Список курсов">
+          <button type="button" className={!showHidden ? "active" : ""} onClick={() => setShowHidden(false)}>Мои курсы</button>
+          <button type="button" className={showHidden ? "active" : ""} onClick={() => setShowHidden(true)}>Скрытые курсы</button>
+        </div>
+
         {error && <div className="my-courses-error">{error}</div>}
         {loading ? <div className="my-courses-state">Загружаем ваши курсы…</div> :
           courses.length === 0 ? (
             <section className="my-courses-empty">
               <div className="my-courses-empty-icon">▤</div>
-              <h2>Вы пока не записаны на курсы</h2>
-              <p>Выберите интересующий курс в каталоге и начните обучение.</p>
-              <Link to="/">Перейти в каталог</Link>
+              <h2>{showHidden ? "Скрытых курсов пока нет" : "Вы пока не записаны на курсы"}</h2>
+              <p>{showHidden ? "Приобретённые курсы, которые вы скрыли, будут отображаться здесь." : "Выберите интересующий курс в каталоге и начните обучение."}</p>
+              {!showHidden && <Link to="/">Перейти в каталог</Link>}
             </section>
           ) : (
             <section className="my-courses-list">
@@ -80,7 +95,7 @@ export default function MyCoursesPage() {
                     <div className="my-course-actions">
                       <button onClick={() => navigate(`/learn/${item.course.id}`)}>Продолжить обучение</button>
                       <Link to={`/course/${item.course.id}`}>Страница курса</Link>
-                      <button className="my-course-leave" disabled={leavingId === item.course.id} onClick={() => leaveCourse(item)}>{leavingId === item.course.id ? "Выходим…" : "Покинуть курс"}</button>
+                      <button className={Number(item.course.price) > 0 ? "my-course-hide" : "my-course-leave"} disabled={actionId === item.course.id} onClick={() => handleCourseAction(item)}>{actionId === item.course.id ? "Сохраняем…" : showHidden ? "Вернуть в мои курсы" : Number(item.course.price) > 0 ? "Скрыть из списка" : "Покинуть курс"}</button>
                     </div>
                   </div>
                 </article>
