@@ -5,6 +5,8 @@ const { authenticateToken } = require("../middleware/auth");
 const controller = require("../controllers/studentController");
 
 router.use(authenticateToken);
+router.get("/my-courses", controller.getMyCourses);
+router.delete("/courses/:courseId/leave", controller.leaveCourse);
 router.get("/courses/:courseId", controller.getStudentCourse);
 router.post("/courses/:courseId/enroll", controller.enrollInCourse);
 router.post("/courses/:courseId/lessons/:lessonId/complete", controller.completeLesson);
