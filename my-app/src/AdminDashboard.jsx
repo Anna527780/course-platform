@@ -148,8 +148,8 @@ export default function AdminDashboard() {
                     )}
                     {activeTab === "lessons" && (
                       <div className="admin-material-details">
-                        {item.imageUrl && <a href={item.imageUrl} target="_blank" rel="noreferrer">Главное изображение</a>}
-                        {item.videoUrl && <a href={item.videoUrl} target="_blank" rel="noreferrer">Видео или ссылка</a>}
+                        {item.imageUrl && <a href={"http://localhost:3000" + item.imageUrl} target="_blank" rel="noreferrer">Главное изображение</a>}
+                        {item.videoUrl && <a href={item.videoUrl.startsWith("/uploads/") ? "http://localhost:3000" + item.videoUrl : item.videoUrl} target="_blank" rel="noreferrer">Видео или ссылка</a>}
                         {(item.inlineImages || []).length > 0 && <span>Изображений в тексте: {item.inlineImages.length}</span>}
                       </div>
                     )}
