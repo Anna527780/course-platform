@@ -4,12 +4,19 @@ const jwt = require("jsonwebtoken");
 
 const register = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, role = "student" } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
         error: "Неверные данные",
         message: "Email и пароль обязательны",
+      });
+    }
+
+    if (!["student", "teacher"].includes(role)) {
+      return res.status(400).json({
+        error: "Неверная роль",
+        message: "При регистрации можно выбрать студента или преподавателя",
       });
     }
 
@@ -22,7 +29,7 @@ const register = async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const newUser = await User.create({ email, passwordHash });
+    const newUser = await User.create({ email, passwordHash, role: role === "teacher" ? "teacher" : "user" });
 
     res.status(201).json({
       message: "Пользователь успешно зарегистрирован",
