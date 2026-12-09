@@ -1,4 +1,4 @@
-const { Course, Test, Question, AnswerOption, TestAttempt } = require("../models");
+const { Course, Lesson, Test, Question, AnswerOption, TestAttempt } = require("../models");
 
 const findManageableCourse = async (courseId, user) => {
   const course = await Course.findByPk(courseId);
@@ -45,6 +45,14 @@ const saveTest = async (req, res) => {
       return res.status(access.status).json({ message: access.error });
     }
     const { title, description = "", passingScore = 60, maxAttempts = null, isPublished = false, questions } = req.body;
+    const lessonId = req.body.lessonId === null || req.body.lessonId === "" || req.body.lessonId === undefined ? null : Number(req.body.lessonId);
+    if (lessonId !== null) {
+      const lesson = await Lesson.findOne({ where: { id: lessonId, courseId: access.course.id }, transaction });
+      if (!lesson) {
+        await transaction.rollback();
+        return res.status(400).json({ message: "Выбранный урок не относится к этому курсу" });
+      }
+    }
     if (!title?.trim()) {
       await transaction.rollback();
       return res.status(400).json({ message: "Укажите название теста" });
@@ -72,13 +80,13 @@ const saveTest = async (req, res) => {
         await transaction.rollback();
         return res.status(404).json({ message: "Тест не найден" });
       }
-      await test.update({ title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: isPublished === true }, { transaction });
+      await test.update({ lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: isPublished === true }, { transaction });
       const oldQuestions = await Question.findAll({ where: { testId: test.id }, attributes: ["id"], transaction });
       const ids = oldQuestions.map((item) => item.id);
       if (ids.length) await AnswerOption.destroy({ where: { questionId: ids }, transaction });
       await Question.destroy({ where: { testId: test.id }, transaction });
     } else {
-      test = await Test.create({ courseId: access.course.id, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: isPublished === true }, { transaction });
+      test = await Test.create({ courseId: access.course.id, lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: isPublished === true }, { transaction });
     }
 
     for (const [index, item] of questions.entries()) {
