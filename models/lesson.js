@@ -18,7 +18,9 @@ module.exports = (sequelize, DataTypes) => {
     inlineImages: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
     videoUrl: { type: DataTypes.STRING, allowNull: true },
     position: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
-    isPublished: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false }
+    isPublished: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    reviewStatus: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "approved" },
+    moderationComment: { type: DataTypes.TEXT, allowNull: true }
   }, { sequelize, modelName: "Lesson", indexes: [{ unique: true, fields: ["courseId", "position"] }] });
 
   return Lesson;
