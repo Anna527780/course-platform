@@ -23,3 +23,20 @@
 .teacher-notice { color:#237346; background:#eaf7ef; }
 .teacher-test-description { color:#83768f; font-size:13px; }
 @media(max-width:650px) { .teacher-test-form { padding:17px; } .teacher-test-settings { grid-template-columns:1fr; } .teacher-form-footer { flex-direction:column-reverse; } .teacher-form-footer button { width:100%; } }
+
+
+/* Спокойная вторичная кнопка редактирования в карточке теста */
+.teacher-course-actions .teacher-edit-test-button {
+  padding: 8px 13px;
+  border: 1px solid #e6d9f3;
+  border-radius: 8px;
+  background: #faf7fd;
+  color: #69439a;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s ease, border-color .15s ease;
+}
+.teacher-course-actions .teacher-edit-test-button:hover {
+  background: #f2eafa;
+  border-color: #d6c2eb;
+}
