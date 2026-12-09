@@ -10,6 +10,7 @@ import TeacherTestsPage from "./TeacherTestsPage";
 import StudentCoursePage from "./StudentCoursePage";
 import CourseOverviewPage from "./CourseOverviewPage";
 import TeacherCourseEditor from "./TeacherCourseEditor";
+import MyCoursesPage from "./MyCoursesPage";
 import { fetchProfile } from "./api";
 
 function App() {
@@ -43,6 +44,7 @@ function App() {
             <Routes>
               <Route path="/" element={<CourseList />} />
               <Route path="/course/:courseId" element={<CourseOverviewPage />} />
+              <Route path="/my-courses" element={!["teacher", "admin"].includes(userRole) ? <MyCoursesPage /> : <Navigate to="/" replace />} />
               <Route path="/courses/:courseId" element={<LessonPage />} />
               <Route path="/learn/:courseId" element={<StudentCoursePage />} />
               <Route path="/courses/:courseId/lessons/new" element={<LessonEditorPage />} />
