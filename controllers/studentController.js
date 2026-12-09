@@ -242,7 +242,10 @@ const enrollInCourse = async (req, res) => {
     const course = await Course.findByPk(req.params.courseId);
     if (!course) return res.status(404).json({ message: "Курс не найден" });
     const existingEnrollment = await getEnrollment(req.user.id, course.id);
-    if (existingEnrollment) return res.status(200).json({ message: "Вы уже записаны на курс", enrollment: existingEnrollment });
+    if (existingEnrollment) {
+      if (existingEnrollment.isHidden) await existingEnrollment.update({ isHidden: false });
+      return res.status(200).json({ message: "Вы уже записаны на курс", enrollment: existingEnrollment });
+    }
     const paidCourse = Number(course.price) > 0;
     const existingPurchase = paidCourse ? await DemoPurchase.findOne({ where: { userId: req.user.id, courseId: course.id } }) : null;
     if (paidCourse && !existingPurchase && req.body?.demoPaymentConfirmed !== true) {
