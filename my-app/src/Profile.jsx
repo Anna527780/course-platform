@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 
 const Profile = () => {
   const [userData, setUserData] = useState({
@@ -155,8 +156,8 @@ const Profile = () => {
             Профиль
           </li>
           <li style={{ cursor: "pointer" }}>Безопасность</li>
-          <li style={{ cursor: "pointer" }}>Способы оплаты</li>
-          <li style={{ cursor: "pointer" }}>Подписки</li>
+          <li><Link to="/purchase-history" style={{ color: "#6a1b9a", textDecoration: "none", fontWeight: 600 }}>История покупок</Link></li>
+          <li style={{ color: "#999" }}>Подписки</li>
         </ul>
       </div>
 
