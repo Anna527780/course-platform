@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
+import Chat from "./Chat";
 import "./StudentCoursePage.css";
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
@@ -15,6 +16,7 @@ export default function StudentCoursePage() {
   const [activeTest, setActiveTest] = useState(null);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
+  const [chatOpen, setChatOpen] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -87,6 +89,7 @@ export default function StudentCoursePage() {
     </section>
 
     {error && <div className="student-alert">{error}</div>}
+    {enrollment && <div className="student-chat-toggle"><button className="student-secondary" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Скрыть чат курса" : "Открыть чат курса"}</button></div>}
 
     {!enrollment ? <section className="student-enroll-card"><div className="student-enroll-icon">✦</div><h2>Начните обучение</h2><p>Запишитесь на курс, чтобы открыть уроки, проходить тесты и отслеживать личный прогресс.</p><button className="student-primary" onClick={enroll} disabled={busy}>{busy ? "Записываем…" : "Записаться на курс"}</button></section> :
       <>
@@ -114,6 +117,8 @@ export default function StudentCoursePage() {
             })}</div>}
         </section>
       </>}
+
+    {enrollment && chatOpen && <Chat key={course.id} courseId={course.id} courseTitle={course.title} userEmail="" onClose={() => setChatOpen(false)} />}
 
     {activeTest && <div className="student-modal-backdrop"><section className="student-test-modal" role="dialog" aria-modal="true" aria-label={activeTest.title}>
       <div className="student-modal-heading"><div><span className="student-eyebrow">ТЕСТИРОВАНИЕ</span><h2>{activeTest.title}</h2><p>{activeTest.description}</p></div><button className="student-modal-close" onClick={() => setActiveTest(null)} aria-label="Закрыть">×</button></div>
