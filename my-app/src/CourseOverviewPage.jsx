@@ -36,8 +36,12 @@ export default function CourseOverviewPage() {
     setBusy(true);
     setError("");
     try {
-      await api.post(`/student/courses/${courseId}/enroll`);
-      navigate(`/learn/${courseId}`);
+      if (Number(course.price) > 0) {
+        navigate(`/payment/${courseId}`);
+      } else {
+        await api.post(`/student/courses/${courseId}/enroll`);
+        navigate(`/learn/${courseId}`);
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось записаться на курс");
     } finally {
@@ -113,7 +117,7 @@ export default function CourseOverviewPage() {
           ) : (
             <>
               <div><h2>Готовы начать обучение?</h2><p>Запишитесь на курс, чтобы получить доступ к урокам, тестам и чату участников.</p></div>
-              <button disabled={busy} onClick={enroll}>{busy ? "Записываем…" : "Записаться и начать обучение"}</button>
+              <button disabled={busy} onClick={enroll}>{busy ? "Подготавливаем…" : Number(course.price) > 0 ? "Перейти к оплате" : "Записаться и начать обучение"}</button>
             </>
           )}
         </section>
