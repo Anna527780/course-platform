@@ -296,7 +296,7 @@ export default function LessonPage() {
                   <div className="lesson-number">{String(lesson.position).padStart(2, "0")}</div>
                   <div className="lesson-card-title">
                     <h2>{lesson.title}</h2>
-                    <span>{lesson.isPublished ? "Опубликован" : "Черновик"}</span>
+                    <span>{lesson.reviewStatus === "pending" ? "На модерации" : lesson.reviewStatus === "rejected" ? "Отклонён" : lesson.isPublished ? "Опубликован" : "Черновик"}</span>
                   </div>
                   {canManage && <div className="lesson-actions">
                     <button className="lesson-button subtle" onClick={() => openEdit(lesson)}>Изменить</button>
@@ -304,6 +304,7 @@ export default function LessonPage() {
                   </div>}
                 </div>
 
+                {lesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {lesson.moderationComment}</p>}
                 {lesson.textContent && <LessonContent content={lesson.textContent} images={lesson.inlineImages || []} />}
 
                 {lesson.imageUrl && <img className="lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
@@ -408,7 +409,6 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
   const [textContent, setTextContent] = useState(initialData?.textContent || "");
   const [videoUrl, setVideoUrl] = useState(initialData?.videoUrl?.startsWith("/uploads/") ? "" : (initialData?.videoUrl || ""));
   const [position, setPosition] = useState(initialData?.position || nextPosition);
-  const [isPublished, setIsPublished] = useState(initialData?.isPublished ?? false);
   const [image, setImage] = useState(null);
   const [video, setVideo] = useState(null);
   const [inlineImages, setInlineImages] = useState(initialData?.inlineImages || []);
@@ -548,7 +548,6 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     data.append("textContent", textContent);
     data.append("videoUrl", videoUrl.trim());
     data.append("position", String(position));
-    data.append("isPublished", String(isPublished));
     if (image) data.append("image", image);
     if (video) data.append("video", video);
     inlineImages.forEach((item) => {
@@ -639,10 +638,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
                   Порядковый номер
                   <input type="number" min="1" value={position} onChange={(event) => setPosition(event.target.value)} required />
                 </label>
-                <label className="lesson-checkbox">
-                  <input type="checkbox" checked={isPublished} onChange={(event) => setIsPublished(event.target.checked)} />
-                  Опубликовать урок
-                </label>
+                <p className="lesson-moderation-hint">После сохранения урок будет отправлен администратору на проверку. Студентам он станет доступен после публикации.</p>
               </div>
             </div>
 
