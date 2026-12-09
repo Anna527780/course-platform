@@ -7,6 +7,8 @@ const cors = require("cors");
 const path = require("path");
 const http = require("http");
 const { Server } = require("socket.io");
+const jwt = require("jsonwebtoken");
+const { Course, Enrollment } = require("./models");
 
 const app = express();
 
@@ -61,39 +63,63 @@ const io = new Server(server, {
   },
 });
 
+io.use((socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) return next(new Error("Требуется авторизация"));
+  jwt.verify(token, process.env.JWT_SECRET, (error, decoded) => {
+    if (error) return next(new Error("Недействительный токен"));
+    socket.user = decoded;
+    next();
+  });
+});
+
 io.on("connection", (socket) => {
-  console.log("User connected", socket.id);
+  console.log("Authorized chat connection", socket.user.id);
 
-  socket.broadcast.emit(
-    "notification",
-    "Новый пользователь присоединился к системе",
-  );
+  socket.on("join_course", async (courseId, acknowledge = () => {}) => {
+    try {
+      const id = Number(courseId);
+      const course = await Course.findByPk(id);
+      if (!course) return acknowledge({ ok: false, message: "Курс не найден" });
 
-  socket.on("join_course", (courseId) => {
-    socket.join(`course_${courseId}`);
-    console.log(`User ${socket.id} joined room: course_${courseId}`);
-    io.to(`course_${courseId}`).emit(
-      "notification",
-      "Пользователь вошел в чат курса",
-    );
+      const isInstructor = socket.user.role === "admin" ||
+        (socket.user.role === "teacher" && course.createdById === socket.user.id);
+      const enrollment = isInstructor ? true : await Enrollment.findOne({
+        where: { userId: socket.user.id, courseId: id, status: ["active", "completed"] },
+      });
+      if (!isInstructor && !enrollment) {
+        return acknowledge({ ok: false, message: "Чат доступен только участникам курса и преподавателю" });
+      }
+
+      socket.join(`course_${id}`);
+      socket.data.courseRooms = socket.data.courseRooms || new Set();
+      socket.data.courseRooms.add(id);
+      acknowledge({ ok: true });
+    } catch (error) {
+      console.error("Chat access error:", error);
+      acknowledge({ ok: false, message: "Не удалось проверить доступ к чату" });
+    }
   });
 
   socket.on("leave_course", (courseId) => {
-    socket.leave(`course_${courseId}`);
-    console.log(`User ${socket.id} left room: course_${courseId}`);
+    const id = Number(courseId);
+    socket.leave(`course_${id}`);
+    socket.data.courseRooms?.delete(id);
   });
 
-  socket.on("chat message", (data) => {
-    io.to(`course_${data.courseId}`).emit("chat message", {
-      text: data.text,
-      user: data.user,
-      time: new Date().toLocaleTimeString(),
+  socket.on("chat message", (data = {}) => {
+    const courseId = Number(data.courseId);
+    const text = String(data.text || "").trim();
+    if (!socket.data.courseRooms?.has(courseId) || !text || text.length > 2000) return;
+    io.to(`course_${courseId}`).emit("chat message", {
+      text,
+      user: socket.user.email,
+      time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
     });
   });
 
   socket.on("disconnect", () => {
-    console.log("User disconnected");
-    io.emit("notification", "Пользователь покинул систему");
+    console.log("Chat user disconnected", socket.user.id);
   });
 });
 
