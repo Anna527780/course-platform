@@ -569,7 +569,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     <main className="lesson-editor-page">
       <div className="lesson-editor-container">
         <div className="lesson-editor-page-top">
-          <button type="button" className="lesson-back-button" onClick={onClose}>← Вернуться к курсу</button>
+          <button type="button" className="lesson-back-button" onClick={onClose}>Вернуться к курсу</button>
           <span className="lesson-eyebrow">{initialData ? "РЕДАКТИРОВАНИЕ" : "СОЗДАНИЕ МАТЕРИАЛА"}</span>
         </div>
         <section className="lesson-editor-shell">
