@@ -167,12 +167,13 @@ const unhidePaidCourse = async (req, res) => {
 const getStudentCourse = async (req, res) => {
   try {
     const course = await Course.findByPk(req.params.courseId, {
-      attributes: ["id", "title", "description", "category", "level", "price", "duration", "imageUrl", "createdById"],
+      attributes: ["id", "title", "description", "category", "level", "price", "duration", "imageUrl", "createdById", "isPublished"],
     });
     if (!course) return res.status(404).json({ message: "Курс не найден" });
 
+    const isInstructor = Number(course.createdById) === Number(req.user.id) || req.user.role === "admin";
+    if (!course.isPublished && !isInstructor) return res.status(404).json({ message: "Курс ещё не опубликован" });
     const enrollment = await getEnrollment(req.user.id, course.id);
-    const isInstructor = course.createdById === req.user.id || req.user.role === "admin";
     const canAccessMaterials = Boolean(enrollment || isInstructor);
     const lessons = await Lesson.findAll({
       where: { courseId: course.id, isPublished: true },
@@ -245,7 +246,7 @@ const getStudentCourse = async (req, res) => {
 const enrollInCourse = async (req, res) => {
   try {
     const course = await Course.findByPk(req.params.courseId);
-    if (!course) return res.status(404).json({ message: "Курс не найден" });
+    if (!course || !course.isPublished) return res.status(404).json({ message: "Курс не найден или ещё не опубликован" });
     const existingEnrollment = await getEnrollment(req.user.id, course.id);
     if (existingEnrollment) {
       if (existingEnrollment.isHidden) await existingEnrollment.update({ isHidden: false });
