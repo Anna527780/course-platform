@@ -24,6 +24,8 @@ module.exports = (sequelize, DataTypes) => {
       // Legacy field retained for compatibility. Personal progress is stored in LessonProgress.
       progress: DataTypes.INTEGER,
       isPublished: { type: DataTypes.BOOLEAN, defaultValue: false },
+      reviewStatus: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "approved" },
+      moderationComment: { type: DataTypes.TEXT, allowNull: true },
       imageUrl: DataTypes.STRING,
       createdById: { type: DataTypes.INTEGER, allowNull: true },
     },
