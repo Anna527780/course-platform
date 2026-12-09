@@ -7,6 +7,7 @@ import Profile from "./Profile";
 import Header from "./Header";
 import TeacherDashboard from "./TeacherDashboard";
 import TeacherTestsPage from "./TeacherTestsPage";
+import StudentCoursePage from "./StudentCoursePage";
 import { fetchProfile } from "./api";
 
 function App() {
@@ -40,6 +41,7 @@ function App() {
             <Routes>
               <Route path="/" element={<CourseList />} />
               <Route path="/courses/:courseId" element={<LessonPage />} />
+              <Route path="/learn/:courseId" element={<StudentCoursePage />} />
               <Route path="/courses/:courseId/lessons/new" element={<LessonEditorPage />} />
               <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
               <Route path="/profile" element={<Profile />} />
