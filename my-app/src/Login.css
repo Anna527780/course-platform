@@ -123,3 +123,10 @@
   font-size: 14px;
   text-align: center;
 }
+/* Поле выбора роли в форме регистрации */
+.login-container { height: auto; min-height: 500px; }
+.login-role-field { display: flex; flex-direction: column; gap: 7px; }
+.login-role-field label { color: #4a2c7a; font-size: 14px; font-weight: 700; }
+.login-role-field small { color: #8b8198; font-size: 12px; }
+.login-role-select { width: 100%; box-sizing: border-box; background: #f7f7fa; cursor: pointer; }
+@media (max-width: 700px) { .login-container { flex-direction: column; min-height: 0; height: auto; } .login-left { clip-path: none; padding: 28px; } .login-left h1 { font-size: 34px; } .login-right { padding: 28px; } .login-form { padding-left: 0; } }
