@@ -1,4 +1,4 @@
-const { Course, Test, Question, AnswerOption } = require("../models");
+const { Course, Test, Question, AnswerOption, TestAttempt } = require("../models");
 
 const findManageableCourse = async (courseId, user) => {
   const course = await Course.findByPk(courseId);
@@ -62,6 +62,11 @@ const saveTest = async (req, res) => {
 
     let test;
     if (req.params.testId) {
+      const existingAttempts = await TestAttempt.count({ where: { testId: req.params.testId }, transaction });
+      if (existingAttempts > 0) {
+        await transaction.rollback();
+        return res.status(409).json({ message: "Нельзя изменять тест после того, как студенты начали его проходить: история результатов должна сохраниться." });
+      }
       test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id }, transaction });
       if (!test) {
         await transaction.rollback();
@@ -100,6 +105,8 @@ const deleteTest = async (req, res) => {
     if (access.error) return res.status(access.status).json({ message: access.error });
     const test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id } });
     if (!test) return res.status(404).json({ message: "Тест не найден" });
+    const attempts = await TestAttempt.count({ where: { testId: test.id } });
+    if (attempts > 0) return res.status(409).json({ message: "Нельзя удалить тест, по которому уже есть результаты студентов." });
     await test.destroy();
     res.json({ message: "Тест удалён" });
   } catch (error) {
