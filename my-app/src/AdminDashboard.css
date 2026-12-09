@@ -37,3 +37,11 @@
 .admin-alert{background:#fff0f0;color:#a12b2b}
 .admin-notice{background:#edf8f0;color:#287a4a}
 @media(max-width:650px){.admin-page{padding:25px 14px 50px}.admin-heading{align-items:flex-start;flex-direction:column}.admin-pending-count{align-items:flex-start}.admin-review-card{padding:17px}.admin-review-top{flex-direction:column}}
+
+.admin-content-preview{margin-top:14px;padding:12px 14px;border:1px solid #eee5f8;border-radius:9px;background:#fcfaff;color:#665675;font-size:12px;line-height:1.6}
+.admin-content-preview summary{color:#7041ad;font-weight:700;cursor:pointer}
+.admin-content-preview>div{max-height:260px;overflow:auto;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-content-preview ol{padding-left:20px}
+.admin-content-preview li{margin:7px 0}
+.admin-content-preview ul{padding-left:18px}
+.admin-content-preview .correct{color:#287a4a;font-weight:700}
