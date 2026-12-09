@@ -95,7 +95,6 @@ function Login({ onLoginSuccess }) {
                   <option value="student">Студент — хочу проходить курсы</option>
                   <option value="teacher">Преподаватель — хочу создавать курсы</option>
                 </select>
-                <small>Роль администратора назначается отдельно.</small>
               </div>
             )}
 
