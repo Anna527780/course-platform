@@ -1,4 +1,4 @@
-const { Course } = require("../models");
+const { Course, Sequelize } = require("../models");
 const multer = require("multer");
 const path = require("path");
 
@@ -15,7 +15,12 @@ const upload = multer({ storage: storage });
 
 const getAllCourses = async (req, res) => {
   try {
-    const courses = await Course.findAll();
+    const where = req.user.role === "admin"
+      ? {}
+      : req.user.role === "teacher"
+        ? { [Sequelize.Op.or]: [{ isPublished: true }, { createdById: req.user.id }] }
+        : { isPublished: true };
+    const courses = await Course.findAll({ where, order: [["createdAt", "DESC"]] });
     res.json(courses);
   } catch (error) {
     res.status(500).json({
@@ -30,7 +35,8 @@ const getCourseById = async (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     const course = await Course.findByPk(id);
 
-    if (!course) {
+    if (!course || (!course.isPublished && req.user.role !== "admin" &&
+      !(req.user.role === "teacher" && Number(course.createdById) === Number(req.user.id)))) {
       return res.status(404).json({
         error: "Курс не найден",
         message: `Курс с ID ${id} не существует`,
@@ -65,7 +71,9 @@ const createCourse = async (req, res) => {
       level: req.body.level,
       price: req.body.price,
       lessons: req.body.lessons,
-      isPublished: req.body.isPublished === "true" || req.body.isPublished === true,
+      isPublished: req.user.role === "admin" && (req.body.isPublished === "true" || req.body.isPublished === true),
+      reviewStatus: req.user.role === "admin" ? "approved" : "pending",
+      moderationComment: null,
       createdById: req.user.id,
     };
 
@@ -111,7 +119,9 @@ const updateCourse = async (req, res) => {
       level: req.body.level,
       price: req.body.price,
       lessons: req.body.lessons,
-      isPublished: req.body.isPublished === "true" || req.body.isPublished === true,
+      isPublished: req.user.role === "admin" && (req.body.isPublished === "true" || req.body.isPublished === true),
+      reviewStatus: req.user.role === "admin" ? "approved" : "pending",
+      moderationComment: null,
     };
 
     if (req.file) {
@@ -119,7 +129,7 @@ const updateCourse = async (req, res) => {
     }
 
     await course.update(courseData);
-    res.json(course);
+    res.json({ ...course.toJSON(), message: req.user.role === "admin" ? "Курс обновлён" : "Изменения отправлены на модерацию" });
   } catch (error) {
     res.status(500).json({
       error: "Ошибка при обновлении курса",
