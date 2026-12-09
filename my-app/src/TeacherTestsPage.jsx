@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
 import "./TeacherDashboard.css";
+import "./TeacherTestsPage.css";
 
 const blankQuestion = () => ({ text: "", type: "single", points: 1, options: [{ text: "", isCorrect: true }, { text: "", isCorrect: false }] });
 const blankForm = () => ({ title: "", description: "", passingScore: 60, maxAttempts: "", isPublished: false, questions: [blankQuestion()] });
