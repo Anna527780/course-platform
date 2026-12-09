@@ -49,3 +49,7 @@
 .teacher-error button { border:0; border-radius:8px; padding:10px 15px; background:#7c3aed; color:white; cursor:pointer; }
 @media(max-width:900px) { .teacher-stats { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:650px) { .teacher-page { padding:25px 14px 50px; } .teacher-heading { align-items:flex-start; flex-direction:column; } .teacher-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .teacher-progress-row { grid-template-columns:1fr 42px; } .teacher-progress-track { grid-column:1; grid-row:2; } .teacher-progress-row > small { grid-column:2; grid-row:2; } .teacher-section-heading { align-items:flex-start; flex-direction:column; } .teacher-course-card { padding:17px; } }
+
+.teacher-course-actions button{border:0;background:transparent;padding:0;color:#a45c5c;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+.teacher-course-actions button:hover{color:#b42318;text-decoration:underline}
+.teacher-action-error{margin:12px 0;padding:11px 13px;border-radius:9px;background:#fff0f0;color:#a12b2b;font-size:13px}
