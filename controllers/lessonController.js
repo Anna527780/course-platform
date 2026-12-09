@@ -58,6 +58,7 @@ const getLessons = async (req, res) => {
 
     const canEdit = canManage(course, req.user);
     if (!canEdit) {
+      if (!course.isPublished) return res.status(404).json({ message: "Курс ещё не опубликован" });
       const enrollment = await Enrollment.findOne({
         where: { userId: req.user.id, courseId: course.id, status: ["active", "completed"] },
       });
@@ -71,7 +72,7 @@ const getLessons = async (req, res) => {
         courseId: course.id,
         ...(canEdit ? {} : { isPublished: true }),
       },
-      attributes: ["id", "courseId", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position", "isPublished", "createdAt", "updatedAt"],
+      attributes: ["id", "courseId", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position", "isPublished", "reviewStatus", "moderationComment", "createdAt", "updatedAt"],
       order: [["position", "ASC"], ["id", "ASC"]],
     });
 
