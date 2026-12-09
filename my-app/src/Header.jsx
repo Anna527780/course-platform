@@ -48,8 +48,11 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
         {isAuthenticated && !["teacher", "admin"].includes(userRole) && (
           <Link to="/my-courses" style={{ color: "white", textDecoration: "none", fontWeight: "600" }}>Мои курсы</Link>
         )}
-        {["teacher", "admin"].includes(userRole) && (
+        {userRole === "teacher" && (
           <Link to="/teacher" style={{ color: "white", textDecoration: "none", fontWeight: "600" }}>Кабинет преподавателя</Link>
+        )}
+        {userRole === "admin" && (
+          <Link to="/admin" style={{ color: "white", textDecoration: "none", fontWeight: "600" }}>Администрирование</Link>
         )}
       </div>
 
