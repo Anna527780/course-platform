@@ -1,0 +1,10 @@
+const express = require("express");
+const router = express.Router();
+const { authenticateToken, isAdmin } = require("../middleware/auth");
+const controller = require("../controllers/adminController");
+
+router.use(authenticateToken, isAdmin);
+router.get("/moderation", controller.pendingContent);
+router.patch("/moderation/:type/:id", controller.reviewContent);
+
+module.exports = router;
