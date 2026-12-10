@@ -7,6 +7,7 @@ router.use(authenticateToken, isAdmin);
 router.get("/moderation", controller.pendingContent);
 router.get("/users", controller.listUsers);
 router.patch("/users/:id/certificate-names", controller.updateCertificateNames);
+router.post("/users/:id/notifications", controller.sendUserNotification);
 router.patch("/moderation/:type/:id", controller.reviewContent);
 
 module.exports = router;
