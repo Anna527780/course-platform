@@ -194,7 +194,7 @@ const getStudentCourse = async (req, res) => {
 
     const tests = enrollment
       ? await Test.findAll({
-          where: { courseId: course.id, isPublished: true },
+          where: { courseId: course.id, isPublished: true, isDeleted: false },
           attributes: ["id", "lessonId", "title", "description", "passingScore", "maxAttempts"],
           include: [{
             model: Question, as: "questions",
