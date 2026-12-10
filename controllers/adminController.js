@@ -2,7 +2,7 @@ const { Course, Lesson, Test, User, Question, AnswerOption, Notification, Enroll
 
 const pendingContent = async (_req, res) => {
   try {
-    const [courses, deletions, lessons, tests] = await Promise.all([
+    const [courses, deletions, lessons, tests, lessonDeletions, testDeletions] = await Promise.all([
       Course.findAll({
         where: { reviewStatus: "pending", deletionRequestStatus: null, isDeleted: false },
         include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
@@ -15,29 +15,32 @@ const pendingContent = async (_req, res) => {
       }),
       Lesson.findAll({
         where: { reviewStatus: "pending", isDeleted: false },
-        include: [{
-          model: Course,
-          as: "course",
-          attributes: ["id", "title", "createdById"],
-          include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
-        }],
+        include: [{ model: Course, as: "course", attributes: ["id", "title", "createdById"], include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }] }],
         order: [["updatedAt", "DESC"]],
       }),
       Test.findAll({
         where: { reviewStatus: "pending", isDeleted: false },
         include: [
-          {
-            model: Course,
-            as: "course",
-            attributes: ["id", "title", "createdById"],
-            include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
-          },
+          { model: Course, as: "course", attributes: ["id", "title", "createdById"], include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }] },
           { model: Question, as: "questions", include: [{ model: AnswerOption, as: "options" }] },
         ],
         order: [["updatedAt", "DESC"]],
       }),
+      Lesson.findAll({
+        where: { deletionRequestStatus: "pending", isDeleted: false },
+        include: [{ model: Course, as: "course", attributes: ["id", "title", "createdById"], include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }] }],
+        order: [["updatedAt", "DESC"]],
+      }),
+      Test.findAll({
+        where: { deletionRequestStatus: "pending", isDeleted: false },
+        include: [{ model: Course, as: "course", attributes: ["id", "title", "createdById"], include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }] }],
+        order: [["updatedAt", "DESC"]],
+      }),
     ]);
-    res.json({ courses, lessons, tests, deletions, total: courses.length + lessons.length + tests.length + deletions.length });
+    res.json({
+      courses, lessons, tests, deletions, lessonDeletions, testDeletions,
+      total: courses.length + lessons.length + tests.length + deletions.length + lessonDeletions.length + testDeletions.length,
+    });
   } catch (error) {
     res.status(500).json({ message: "Не удалось загрузить очередь модерации", error: error.message });
   }
@@ -47,100 +50,93 @@ const reviewContent = async (req, res) => {
   try {
     const { type, id } = req.params;
     const { decision, comment = "" } = req.body || {};
-    const models = { courses: Course, lessons: Lesson, tests: Test, deletions: Course };
+    const models = {
+      courses: Course, lessons: Lesson, tests: Test, deletions: Course,
+      "lesson-deletions": Lesson, "test-deletions": Test,
+    };
     const Model = models[type];
     if (!Model) return res.status(400).json({ message: "Неизвестный тип материала" });
-    if (!["approve", "reject"].includes(decision)) {
-      return res.status(400).json({ message: "Выберите решение: одобрить или отклонить" });
-    }
-    if (decision === "reject" && !String(comment).trim()) {
-      return res.status(400).json({ message: "Укажите причину отклонения" });
-    }
+    if (!["approve", "reject"].includes(decision)) return res.status(400).json({ message: "Выберите решение: одобрить или отклонить" });
+    if (decision === "reject" && !String(comment).trim()) return res.status(400).json({ message: "Укажите причину отклонения" });
+
     const item = await Model.findByPk(id);
     if (!item) return res.status(404).json({ message: "Материал не найден" });
-    if (type !== "deletions" && (item.reviewStatus !== "pending" || item.isDeleted)) {
-      return res.status(409).json({ message: "Материал уже рассмотрен или не ожидает проверки" });
-    }
-    if (type === "deletions") {
-      if (item.deletionRequestStatus !== "pending" || item.isDeleted) {
-        return res.status(409).json({ message: "Запрос на удаление уже рассмотрен" });
-      }
+    const isDeletion = ["deletions", "lesson-deletions", "test-deletions"].includes(type);
+    if (isDeletion) {
+      if (item.deletionRequestStatus !== "pending" || item.isDeleted) return res.status(409).json({ message: "Запрос на удаление уже рассмотрен" });
+
+      const isCourseDeletion = type === "deletions";
+      const courseId = isCourseDeletion ? item.id : item.courseId;
+      const course = isCourseDeletion ? item : await Course.findByPk(courseId);
+      const teacherId = isCourseDeletion ? item.createdById : course?.createdById;
+      const materialTitle = item.title;
+      const typeName = isCourseDeletion ? "Курс" : type === "lesson-deletions" ? "Урок" : "Тест";
+
       if (decision === "approve") {
         const enrollments = await Enrollment.findAll({
-          where: { courseId: item.id, status: ["active", "completed"] },
+          where: { courseId, status: ["active", "completed"] },
           attributes: ["userId"],
         });
+        let linkedTests = [];
+        if (type === "lesson-deletions") {
+          linkedTests = await Test.findAll({ where: { lessonId: item.id, courseId, isDeleted: false } });
+          if (linkedTests.length) {
+            await Test.update(
+              { isDeleted: true, isPublished: false, deletionRequestStatus: "approved", deletionReason: item.deletionReason || "Удалено вместе с уроком." },
+              { where: { id: linkedTests.map((test) => test.id) } },
+            );
+          }
+        }
         await item.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved" });
-        const reason = item.deletionReason || "Курс снят с платформы по решению администрации.";
+        const reason = item.deletionReason || "Материал снят с платформы по решению администрации.";
         const notifications = enrollments.map(({ userId }) => ({
-          userId,
-          type: "course",
-          title: "Курс удалён",
-          message: `[course:${item.id}:deleted] Курс «${item.title}» удалён с платформы. Причина: ${reason}`,
+          userId, type: "course", title: `${typeName} удалён`,
+          message: `${typeName} «${materialTitle}» из курса «${course?.title || materialTitle}» больше недоступен. Причина: ${reason}${linkedTests.length ? " Вместе с уроком удалён привязанный тест." : ""}`,
           link: "/my-courses",
         }));
-        if (item.createdById) notifications.push({
-          userId: item.createdById,
-          type: "moderation",
-          title: "Удаление курса одобрено",
-          message: `Администратор одобрил удаление курса «${item.title}». Причина: ${reason}`,
-          link: "/teacher",
+        if (teacherId) notifications.push({
+          userId: teacherId, type: "moderation", title: `Удаление ${typeName.toLowerCase()} одобрено`,
+          message: `Администратор одобрил удаление материала «${materialTitle}». Причина: ${reason}`,
+          link: isCourseDeletion ? "/teacher" : type === "test-deletions" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`,
         });
-        await Notification.bulkCreate(notifications);
+        if (notifications.length) await Notification.bulkCreate(notifications);
       } else {
         await item.update({ deletionRequestStatus: "rejected" });
-        await Notification.create({
-          userId: item.createdById,
-          type: "moderation",
-          title: "В удалении курса отказано",
-          message: `Администратор отклонил запрос на удаление курса «${item.title}». Причина: ${String(comment).trim().slice(0, 2000)}`,
-          link: "/teacher",
+        if (teacherId) await Notification.create({
+          userId: teacherId, type: "moderation", title: `В удалении ${typeName.toLowerCase()} отказано`,
+          message: `Администратор отклонил запрос на удаление «${materialTitle}». Причина: ${String(comment).trim().slice(0, 2000)}. При необходимости исправьте материал и отправьте запрос повторно.`,
+          link: isCourseDeletion ? "/teacher" : type === "test-deletions" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`,
         });
       }
-      return res.json({ message: decision === "approve" ? "Курс удалён с платформы" : "Запрос на удаление отклонён", item });
+      return res.json({ message: decision === "approve" ? `${typeName} удалён с платформы` : "Запрос на удаление отклонён", item });
     }
 
+    if (item.reviewStatus !== "pending" || item.isDeleted) return res.status(409).json({ message: "Материал уже рассмотрен или не ожидает проверки" });
     await item.update({
       reviewStatus: decision === "approve" ? "approved" : "rejected",
       isPublished: decision === "approve",
       moderationComment: decision === "reject" ? String(comment).trim().slice(0, 2000) : null,
     });
 
-    let courseId = null;
-    let teacherId = null;
-    if (type === "courses") {
-      courseId = item.id;
-      teacherId = item.createdById;
-    } else {
-      courseId = item.courseId;
-      const course = await Course.findByPk(courseId, { attributes: ["id", "createdById"] });
-      teacherId = course?.createdById;
-    }
+    const courseId = type === "courses" ? item.id : item.courseId;
+    const course = type === "courses" ? item : await Course.findByPk(courseId, { attributes: ["id", "createdById"] });
+    const teacherId = type === "courses" ? item.createdById : course?.createdById;
+    const typeName = type === "courses" ? "Курс" : type === "lessons" ? "Урок" : "Тест";
+    const editLink = type === "courses" ? `/teacher/courses/${courseId}/edit` : type === "tests" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`;
 
-    if (teacherId && decision === "reject") {
-      const typeName = type === "courses" ? "Курс" : type === "lessons" ? "Урок" : "Тест";
-      const editLink = type === "courses" ? `/teacher/courses/${courseId}/edit` : type === "tests" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`;
-      await Notification.create({
-        userId: teacherId,
-        type: "moderation",
-        title: `${typeName} отклонён модератором`,
+    if (teacherId) {
+      if (decision === "reject") await Notification.create({
+        userId: teacherId, type: "moderation", title: `${typeName} отклонён модератором`,
         message: `Материал «${item.title}» не прошёл проверку. Причина: ${String(comment).trim().slice(0, 2000)}. Исправьте материал и отправьте его повторно на модерацию.`,
         link: editLink,
       });
-    } else if (teacherId && decision === "approve") {
-      const typeName = type === "courses" ? "Курс" : type === "lessons" ? "Урок" : "Тест";
-      await Notification.create({
-        userId: teacherId,
-        type: "moderation",
-        title: `${typeName} опубликован`,
+      else await Notification.create({
+        userId: teacherId, type: "moderation", title: `${typeName} опубликован`,
         message: `Материал «${item.title}» успешно прошёл модерацию и опубликован.`,
-        link: type === "courses" ? `/course/${courseId}` : type === "tests" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`,
+        link: type === "courses" ? `/course/${courseId}` : editLink,
       });
     }
-    res.json({
-      message: decision === "approve" ? "Материал одобрен и опубликован" : "Материал отклонён",
-      item,
-    });
+    res.json({ message: decision === "approve" ? "Материал одобрен и опубликован" : "Материал отклонён", item });
   } catch (error) {
     res.status(500).json({ message: "Не удалось сохранить решение модерации", error: error.message });
   }
