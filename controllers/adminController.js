@@ -33,7 +33,10 @@ const pendingContent = async (_req, res) => {
       }),
       Test.findAll({
         where: { deletionRequestStatus: "pending", isDeleted: false },
-        include: [{ model: Course, as: "course", attributes: ["id", "title", "createdById"], include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }] }],
+        include: [
+          { model: Course, as: "course", attributes: ["id", "title", "createdById"], include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }] },
+          { model: Question, as: "questions", include: [{ model: AnswerOption, as: "options" }] },
+        ],
         order: [["updatedAt", "DESC"]],
       }),
     ]);
