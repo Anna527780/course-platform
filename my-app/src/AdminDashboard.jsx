@@ -109,7 +109,7 @@ export default function AdminDashboard() {
 
   const getDescription = (type, item) => {
     if (type === "courses") return item.description || "Описание не добавлено";
-    if (type === "deletions") return "Преподаватель запросил удаление этого курса. После подтверждения курс будет скрыт с платформы, а история обучения студентов сохранится.";
+    if (type === "deletions") return `Причина удаления от преподавателя: ${item.deletionReason || "Не указана"}. После подтверждения курс исчезнет из списка студентов, а история обучения сохранится.`;
     if (type === "lessons") return "Курс: " + (item.course?.title || "—") + (item.textContent ? " · " + item.textContent.slice(0, 180) : "");
     return "Курс: " + (item.course?.title || "—") + (item.description ? " · " + item.description : "");
   };
