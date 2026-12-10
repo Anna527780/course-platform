@@ -22,10 +22,11 @@ const tabs = [
   { id: "courses", label: "Курсы" },
   { id: "lessons", label: "Уроки" },
   { id: "tests", label: "Тесты" },
+  { id: "deletions", label: "Удаление курсов" },
 ];
 
 export default function AdminDashboard() {
-  const [data, setData] = useState({ courses: [], lessons: [], tests: [] });
+  const [data, setData] = useState({ courses: [], lessons: [], tests: [], deletions: [] });
   const [activeTab, setActiveTab] = useState("courses");
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState("");
@@ -42,6 +43,7 @@ export default function AdminDashboard() {
         courses: response.data.courses || [],
         lessons: response.data.lessons || [],
         tests: response.data.tests || [],
+        deletions: response.data.deletions || [],
       });
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось загрузить материалы на проверку");
@@ -79,7 +81,7 @@ export default function AdminDashboard() {
         setError("Для отклонения необходимо указать причину.");
         return;
       }
-    } else if (!window.confirm("Одобрить материал и опубликовать его для студентов?")) {
+    } else if (!window.confirm(type === "deletions" ? "Подтвердить удаление курса с платформы? История обучения студентов сохранится." : "Одобрить материал и опубликовать его для студентов?")) {
       return;
     }
 
@@ -107,12 +109,13 @@ export default function AdminDashboard() {
 
   const getDescription = (type, item) => {
     if (type === "courses") return item.description || "Описание не добавлено";
+    if (type === "deletions") return "Преподаватель запросил удаление этого курса. После подтверждения курс будет скрыт с платформы, а история обучения студентов сохранится.";
     if (type === "lessons") return "Курс: " + (item.course?.title || "—") + (item.textContent ? " · " + item.textContent.slice(0, 180) : "");
     return "Курс: " + (item.course?.title || "—") + (item.description ? " · " + item.description : "");
   };
 
   const getAuthor = (item, type) => {
-    const creator = type === "courses" ? item.creator : item.course?.creator;
+    const creator = type === "courses" || type === "deletions" ? item.creator : item.course?.creator;
     return creator?.nickname || creator?.email || "Автор не указан";
   };
 
@@ -124,7 +127,7 @@ export default function AdminDashboard() {
           <div>
             <span className="admin-eyebrow">УПРАВЛЕНИЕ ПЛАТФОРМОЙ</span>
             <h1>Модерация материалов</h1>
-            <p>Проверяйте курсы, уроки и тесты перед публикацией.</p>
+            <p>Проверяйте публикации и запросы преподавателей.</p>
           </div>
           <div className="admin-pending-count"><strong>{total}</strong><span>ожидают проверки</span></div>
         </div>
@@ -156,17 +159,17 @@ export default function AdminDashboard() {
                   <article className="admin-review-card" key={key}>
                     <div className="admin-review-top">
                       <div>
-                        <span className="admin-review-type">{tabs.find(tab => tab.id === activeTab)?.label.slice(0, -1) || "Материал"}</span>
+                        <span className="admin-review-type">{activeTab === "deletions" ? "Запрос на удаление" : tabs.find(tab => tab.id === activeTab)?.label.slice(0, -1) || "Материал"}</span>
                         <h2>{getTitle(activeTab, item)}</h2>
                       </div>
-                      <span className="admin-pending-badge">На модерации</span>
+                      <span className="admin-pending-badge">{activeTab === "deletions" ? "Ожидает решения" : "На модерации"}</span>
                     </div>
                     <p className="admin-review-description">{getDescription(activeTab, item)}</p>
                     <div className="admin-review-meta">
                       <span>Автор: <strong>{getAuthor(item, activeTab)}</strong></span>
                       <span>Отправлено: {new Date(item.updatedAt || item.createdAt).toLocaleDateString("ru-RU")}</span>
                     </div>
-                    {activeTab === "courses" && item.imageUrl && (
+                    {(activeTab === "courses" || activeTab === "deletions") && item.imageUrl && (
                       <div className="admin-material-details"><button type="button" className="admin-preview-link" onClick={() => setPreviewImage("http://localhost:3000" + item.imageUrl)}>Посмотреть обложку курса</button></div>
                     )}
                     {activeTab === "lessons" && (
@@ -199,8 +202,8 @@ export default function AdminDashboard() {
                       </details>
                     )}
                     <div className="admin-review-actions">
-                      <button type="button" className="admin-approve" disabled={busyKey === key} onClick={() => review(activeTab, item, "approve")}>Одобрить и опубликовать</button>
-                      <button type="button" className="admin-reject" disabled={busyKey === key} onClick={() => review(activeTab, item, "reject")}>Отклонить</button>
+                      <button type="button" className="admin-approve" disabled={busyKey === key} onClick={() => review(activeTab, item, "approve")}>{activeTab === "deletions" ? "Подтвердить удаление" : "Одобрить и опубликовать"}</button>
+                      <button type="button" className="admin-reject" disabled={busyKey === key} onClick={() => review(activeTab, item, "reject")}>{activeTab === "deletions" ? "Отклонить запрос" : "Отклонить"}</button>
                     </div>
                   </article>
                 );
