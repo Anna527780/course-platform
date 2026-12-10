@@ -28,6 +28,8 @@ module.exports = (sequelize, DataTypes) => {
       nickname: { type: DataTypes.STRING, defaultValue: "" },
       bio: { type: DataTypes.TEXT, defaultValue: "" },
       avatar: { type: DataTypes.STRING, defaultValue: "" },
+      certificateNameRu: { type: DataTypes.STRING(160), allowNull: false, defaultValue: "" },
+      certificateNameEn: { type: DataTypes.STRING(160), allowNull: false, defaultValue: "" },
     },
     { sequelize, modelName: "User" },
   );
