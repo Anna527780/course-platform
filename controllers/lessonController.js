@@ -143,6 +143,7 @@ const updateLesson = async (req, res) => {
       where: { id: req.params.lessonId, courseId: course.id, isDeleted: false },
     });
     if (!lesson) return res.status(404).json({ message: "Урок не найден" });
+    if (lesson.deletionRequestStatus === "pending") return res.status(409).json({ message: "Нельзя редактировать урок, пока администратор рассматривает запрос на удаление" });
 
     const { title, textContent, videoUrl } = req.body;
     const nextTitle = title === undefined ? lesson.title : title.trim();
@@ -183,6 +184,8 @@ const updateLesson = async (req, res) => {
       isPublished: req.user.role === "admin" && parseBoolean(req.body.isPublished, lesson.isPublished),
       reviewStatus: req.user.role === "admin" ? "approved" : "pending",
       moderationComment: null,
+      deletionRequestStatus: null,
+      deletionReason: null,
     });
 
     res.json({ message: "Урок обновлён", lesson });
