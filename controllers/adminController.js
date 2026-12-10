@@ -4,7 +4,7 @@ const pendingContent = async (_req, res) => {
   try {
     const [courses, deletions, lessons, tests] = await Promise.all([
       Course.findAll({
-        where: { reviewStatus: "pending", deletionRequestStatus: null },
+        where: { reviewStatus: "pending", deletionRequestStatus: null, isDeleted: false },
         include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
         order: [["updatedAt", "DESC"]],
       }),
@@ -24,7 +24,7 @@ const pendingContent = async (_req, res) => {
         order: [["updatedAt", "DESC"]],
       }),
       Test.findAll({
-        where: { reviewStatus: "pending" },
+        where: { reviewStatus: "pending", isDeleted: false },
         include: [
           {
             model: Course,
@@ -58,7 +58,7 @@ const reviewContent = async (req, res) => {
     }
     const item = await Model.findByPk(id);
     if (!item) return res.status(404).json({ message: "Материал не найден" });
-    if (type !== "deletions" && item.reviewStatus !== "pending") {
+    if (type !== "deletions" && (item.reviewStatus !== "pending" || item.isDeleted)) {
       return res.status(409).json({ message: "Материал уже рассмотрен или не ожидает проверки" });
     }
     if (type === "deletions") {
