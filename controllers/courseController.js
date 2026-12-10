@@ -1,4 +1,4 @@
-const { Course } = require("../models");
+const { Course, User, Notification } = require("../models");
 const multer = require("multer");
 const path = require("path");
 
@@ -15,7 +15,7 @@ const upload = multer({ storage: storage });
 
 const getAllCourses = async (req, res) => {
   try {
-    const where = req.user.role === "admin" ? {} : { isPublished: true };
+    const where = req.user.role === "admin" ? { isDeleted: false } : { isPublished: true, isDeleted: false };
     const courses = await Course.findAll({ where, order: [["createdAt", "DESC"]] });
     res.json(courses);
   } catch (error) {
@@ -31,7 +31,7 @@ const getCourseById = async (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     const course = await Course.findByPk(id);
 
-    if (!course || (!course.isPublished && req.user.role !== "admin" &&
+    if (!course || course.isDeleted || (!course.isPublished && req.user.role !== "admin" &&
       !(req.user.role === "teacher" && Number(course.createdById) === Number(req.user.id)))) {
       return res.status(404).json({
         error: "Курс не найден",
@@ -146,11 +146,27 @@ const deleteCourse = async (req, res) => {
       });
     }
 
-    await course.destroy();
-    res.json({
-      message: "Курс успешно удален",
-      deletedCourse: course,
-    });
+    if (req.user.role === "admin") {
+      await course.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved" });
+      return res.json({ message: "Курс скрыт с платформы", deletedCourse: course });
+    }
+
+    if (course.deletionRequestStatus === "pending") {
+      return res.status(409).json({ message: "Запрос на удаление этого курса уже отправлен администратору" });
+    }
+
+    await course.update({ deletionRequestStatus: "pending" });
+    const admins = await User.findAll({ where: { role: "admin" }, attributes: ["id"] });
+    if (admins.length) {
+      await Notification.bulkCreate(admins.map(admin => ({
+        userId: admin.id,
+        type: "moderation",
+        title: "Запрос на удаление курса",
+        message: `Преподаватель ${req.user.email || "ID " + req.user.id} просит удалить курс «${course.title}».`,
+        link: "/admin",
+      })));
+    }
+    res.json({ message: "Запрос на удаление отправлен администратору. Курс останется в кабинете до принятия решения.", course });
   } catch (error) {
     res.status(500).json({
       error: "Ошибка при удалении курса",
