@@ -47,10 +47,17 @@ export default function TeacherTestsPage() {
     } catch (err) { setError(err.response?.data?.message || "Не удалось сохранить тест"); }
     finally { setSaving(false); }
   };
-  const remove = async id => {
-    if (!window.confirm("Удалить этот тест?")) return;
-    try { await api.delete(`/teacher/courses/${courseId}/tests/${id}`); setTests(prev => prev.filter(t => t.id !== id)); setNotice("Тест удалён"); }
-    catch (err) { setError(err.response?.data?.message || "Не удалось удалить тест"); }
+  const remove = async test => {
+    const reason = window.prompt(`Укажите причину удаления теста «${test.title}». Для преподавателя запрос отправится администратору; администратор удаляет материал сразу. Студенты получат уведомление:`);
+    if (reason === null) return;
+    if (!reason.trim()) { setError("Для удаления необходимо указать причину."); return; }
+    try {
+      const response = await api.delete(`/teacher/courses/${courseId}/tests/${test.id}`, { data: { reason: reason.trim() } });
+      if (localStorage.getItem("userRole") === "admin") setTests(prev => prev.filter(item => item.id !== test.id));
+      else setTests(prev => prev.map(item => item.id === test.id ? { ...item, deletionRequestStatus: "pending", deletionReason: reason.trim() } : item));
+      setNotice(response.data?.message || "Запрос отправлен администратору");
+      await load();
+    } catch (err) { setError(err.response?.data?.message || "Не удалось отправить запрос на удаление теста"); }
   };
 
   if (loading) return <main className="teacher-page"><div className="teacher-state">Загружаем тесты…</div></main>;
@@ -73,6 +80,6 @@ export default function TeacherTestsPage() {
       <div className="teacher-form-footer"><button type="button" className="teacher-secondary teacher-button" onClick={() => setForm(null)}>Отмена</button><button className="teacher-primary teacher-button" disabled={saving}>{saving ? "Сохранение…" : "Сохранить тест"}</button></div>
     </form>}
     {!form && (tests.length === 0 ? <div className="teacher-empty"><h3>В этом курсе пока нет тестов</h3><p>Создайте первый тест, добавьте вопросы и варианты ответов.</p><button className="teacher-primary teacher-button" onClick={startCreate}>Создать первый тест</button></div> :
-      <div className="teacher-course-list">{tests.map(test => <article className="teacher-course-card" key={test.id}><div className="teacher-course-title-row"><h3>{test.title}</h3><span className={`teacher-status ${test.reviewStatus === "approved" ? "published" : test.reviewStatus === "pending" ? "pending" : test.reviewStatus === "rejected" ? "rejected" : ""}`}>{test.reviewStatus === "pending" ? "На модерации" : test.reviewStatus === "rejected" ? "Отклонён" : test.isPublished ? "Опубликован" : "Черновик"}</span></div><p className="teacher-test-description">{test.lessonId ? `Тест к уроку: ${lessons.find(lesson => lesson.id === test.lessonId)?.title || "урок"}` : "Итоговый тест курса"}</p><p className="teacher-test-description">{test.description || "Без описания"}</p>{test.moderationComment && <p className="teacher-moderation-comment">Комментарий модератора: {test.moderationComment}</p>}<div className="teacher-course-metrics"><span>{test.questions.length} вопросов</span><span>Порог: {test.passingScore}%</span><span>{test.maxAttempts ? `Попыток: ${test.maxAttempts}` : "Без лимита попыток"}</span></div><div className="teacher-course-actions"><button type="button" className="teacher-secondary teacher-button teacher-edit-test-button" onClick={() => startEdit(test)}>Редактировать</button><button className="teacher-remove" onClick={() => remove(test.id)}>Удалить</button></div></article>)}</div>)}
+      <div className="teacher-course-list">{tests.map(test => <article className="teacher-course-card" key={test.id}><div className="teacher-course-title-row"><h3>{test.title}</h3><span className={`teacher-status ${test.reviewStatus === "approved" ? "published" : test.reviewStatus === "pending" ? "pending" : test.reviewStatus === "rejected" ? "rejected" : ""}`}>{test.reviewStatus === "pending" ? "На модерации" : test.reviewStatus === "rejected" ? "Отклонён" : test.isPublished ? "Опубликован" : "Черновик"}</span></div><p className="teacher-test-description">{test.lessonId ? `Тест к уроку: ${lessons.find(lesson => lesson.id === test.lessonId)?.title || "урок"}` : "Итоговый тест курса"}</p><p className="teacher-test-description">{test.description || "Без описания"}</p>{test.moderationComment && <p className="teacher-moderation-comment">Комментарий модератора: {test.moderationComment}</p>}{test.deletionRequestStatus === "pending" && <p className="teacher-moderation-comment">Запрос на удаление отправлен администратору. Тест пока не удалён.</p>}{test.deletionRequestStatus === "rejected" && <p className="teacher-moderation-comment">Администратор отклонил запрос на удаление. Можно отправить его повторно.</p>}<div className="teacher-course-metrics"><span>{test.questions.length} вопросов</span><span>Порог: {test.passingScore}%</span><span>{test.maxAttempts ? `Попыток: ${test.maxAttempts}` : "Без лимита попыток"}</span></div><div className="teacher-course-actions"><button type="button" className="teacher-secondary teacher-button teacher-edit-test-button" onClick={() => startEdit(test)}>Редактировать</button><button className="teacher-remove" disabled={test.deletionRequestStatus === "pending"} onClick={() => remove(test)}>{test.deletionRequestStatus === "pending" ? "Запрос отправлен" : test.deletionRequestStatus === "rejected" ? "Повторить запрос" : "Удалить"}</button></div></article>)}</div>)}
   </div></main>;
 }
