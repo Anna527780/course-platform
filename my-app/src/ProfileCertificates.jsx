@@ -56,7 +56,7 @@ export default function ProfileCertificates() {
             <div className="account-field"><label htmlFor="certificateNameEn">First and last name in English</label><input id="certificateNameEn" maxLength={160} value={form.certificateNameEn} onChange={e=>setForm(p=>({...p,certificateNameEn:e.target.value}))} placeholder="For example, Anna Ivanova" required/></div>
             <button className="account-primary" disabled={saving}>{saving?"Сохраняем…":"Сохранить данные"}</button>
           </form>
-          <div className="account-info" style={{marginTop:20}}>Пожалуйста, проверьте написание: эти данные будут использованы в готовых сертификатах. Изменить уже выданный сертификат можно будет через администратора.</div>
+          <div className="account-info" style={{marginTop:20}}>Пожалуйста, проверьте написание: эти данные будут использованы в готовых сертификатах. Изменение этих данных не меняет ранее выданные сертификаты. Если в готовом документе обнаружилась ошибка, напишите в техподдержку.</div>
           <h2 style={{fontSize:20,margin:"32px 0 14px"}}>Мои сертификаты</h2>
           {certificates.length===0?<div className="account-empty"><h2>Пока нет сертификатов</h2><p>Когда вы завершите курс и администратор оформит сертификат, он появится здесь.</p></div>:
             <div className="account-certificate-list">{certificates.map(c=><article className="account-certificate" key={c.id}>
