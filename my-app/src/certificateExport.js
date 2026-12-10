@@ -3,7 +3,7 @@ const escapeXml = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&
 export function certificateSvg(certificate, language) {
   const en = language === "en";
   const name = en ? certificate.recipientNameEn : certificate.recipientNameRu;
-  const course = certificate.courseTitle;
+  const course = en ? (certificate.courseTitleEn || certificate.courseTitle) : certificate.courseTitle;
   const date = new Date(certificate.issuedAt).toLocaleDateString(en ? "en-GB" : "ru-RU");
   const number = certificate.certificateNumber;
   const title = en ? "CERTIFICATE" : "СЕРТИФИКАТ";
