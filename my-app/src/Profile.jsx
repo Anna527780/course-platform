@@ -157,6 +157,7 @@ const Profile = () => {
           </li>
           {userData.role !== "teacher" && userData.role !== "admin" && <li><Link to="/my-courses" style={{ color: "#6a1b9a", textDecoration: "none" }}>Мои курсы</Link></li>}
           <li><Link to="/profile/security" style={{ color: "#51445f", textDecoration: "none" }}>Безопасность</Link></li>
+          <li><Link to="/profile/notifications" style={{ color: "#51445f", textDecoration: "none" }}>Уведомления</Link></li>
           {userData.role === "user" && <li><Link to="/profile/subscriptions" style={{ color: "#6a1b9a", textDecoration: "none", fontWeight: 600 }}>Подписки и покупки</Link></li>}
         </ul>
       </div>
