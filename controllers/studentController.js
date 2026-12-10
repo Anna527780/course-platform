@@ -52,11 +52,15 @@ const syncEnrollmentCompletion = async (enrollment, summary) => {
     await enrollment.update({ status: "completed", completedAt });
     const existingCertificate = await Certificate.findOne({ where: { userId: enrollment.userId, courseId: enrollment.courseId } });
     if (!existingCertificate) {
-      const admins = await require("../models").User.findAll({ where: { role: "admin" }, attributes: ["id"] });
-      const course = await Course.findByPk(enrollment.courseId, { attributes: ["title"] });
+      const { User } = require("../models");
+      const [admins, student, course] = await Promise.all([
+        User.findAll({ where: { role: "admin" }, attributes: ["id"] }),
+        User.findByPk(enrollment.userId, { attributes: ["email", "nickname"] }),
+        Course.findByPk(enrollment.courseId, { attributes: ["title"] }),
+      ]);
       if (admins.length) await Notification.bulkCreate(admins.map(admin => ({
         userId: admin.id, type: "certificate", title: "Студент завершил курс",
-        message: "Студент ID " + enrollment.userId + " завершил курс «" + (course?.title || "Курс") + "». Проверьте данные имени и сформируйте сертификат.",
+        message: "Студент " + (student?.nickname || student?.email || ("ID " + enrollment.userId)) + " завершил курс «" + (course?.title || "Курс") + "». Проверьте данные имени и сформируйте сертификат.",
         link: "/admin/users",
       })));
     }
