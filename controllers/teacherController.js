@@ -2,10 +2,10 @@ const { Course, Lesson, Test, Enrollment, User, LessonProgress, TestAttempt } = 
 
 const getDashboard = async (req, res) => {
   try {
-    const where = req.user.role === "admin" ? {} : { createdById: req.user.id };
+    const where = req.user.role === "admin" ? { isDeleted: false } : { createdById: req.user.id, isDeleted: false };
     const courses = await Course.findAll({
       where,
-      attributes: ["id", "title", "description", "category", "isPublished", "reviewStatus", "moderationComment", "createdAt"],
+      attributes: ["id", "title", "description", "category", "isPublished", "reviewStatus", "moderationComment", "deletionRequestStatus", "createdAt"],
       include: [
         { model: Lesson, as: "courseLessons", attributes: ["id", "title", "isPublished", "reviewStatus", "moderationComment"] },
         { model: Test, as: "courseTests", attributes: ["id", "title", "lessonId", "isPublished", "reviewStatus", "moderationComment"] },
@@ -69,6 +69,7 @@ const getDashboard = async (req, res) => {
         isPublished: data.isPublished,
         reviewStatus: data.reviewStatus,
         moderationComment: data.moderationComment,
+        deletionRequestStatus: data.deletionRequestStatus,
         lessonsCount: (data.courseLessons || []).length,
         publishedLessonsCount: lessons.filter((lesson) => lesson.isPublished).length,
         testsCount: tests.length,
