@@ -9,7 +9,7 @@ const list = async (req, res) => {
     });
     const cleanNotifications = notifications.map((item) => {
       const data = item.toJSON();
-      data.message = String(data.message || "").replace(/\\[course:\\d+:deleted\\]\\s*/g, "");
+      data.message = String(data.message || "").replace(/\[course:\d+:deleted\]\s*/g, "");
       return data;
     });
     res.json({ notifications: cleanNotifications, unreadCount: notifications.filter(item => !item.isRead).length });
