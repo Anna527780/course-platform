@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
-const { Course, Lesson, Enrollment } = require("../models");
+const { Course, Lesson, Test, Enrollment } = require("../models");
 
 const uploadsDirectory = path.resolve(__dirname, "../uploads");
 fs.mkdirSync(uploadsDirectory, { recursive: true });
@@ -70,6 +70,7 @@ const getLessons = async (req, res) => {
     const lessons = await Lesson.findAll({
       where: {
         courseId: course.id,
+        isDeleted: false,
         ...(canEdit ? {} : { isPublished: true }),
       },
       attributes: ["id", "courseId", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position", "isPublished", "reviewStatus", "moderationComment", "createdAt", "updatedAt"],
@@ -139,7 +140,7 @@ const updateLesson = async (req, res) => {
     }
 
     const lesson = await Lesson.findOne({
-      where: { id: req.params.lessonId, courseId: course.id },
+      where: { id: req.params.lessonId, courseId: course.id, isDeleted: false },
     });
     if (!lesson) return res.status(404).json({ message: "Урок не найден" });
 
@@ -206,8 +207,24 @@ const deleteLesson = async (req, res) => {
     });
     if (!lesson) return res.status(404).json({ message: "Урок не найден" });
 
-    await lesson.destroy();
-    res.json({ message: "Урок удалён" });
+    const linkedTests = await Test.findAll({
+      where: { lessonId: lesson.id, courseId: course.id, isDeleted: false },
+      attributes: ["id"],
+    });
+    const linkedTestIds = linkedTests.map((test) => test.id);
+    await lesson.update({ isDeleted: true, isPublished: false });
+    if (linkedTestIds.length) {
+      await Test.update(
+        { isDeleted: true, isPublished: false },
+        { where: { id: linkedTestIds } },
+      );
+    }
+    res.json({
+      message: linkedTestIds.length
+        ? "Урок и привязанный к нему тест удалены. История попыток сохранена."
+        : "Урок удалён. История обучения сохранена.",
+      deletedTests: linkedTestIds.length,
+    });
   } catch (error) {
     res.status(500).json({ message: "Не удалось удалить урок", error: error.message });
   }
