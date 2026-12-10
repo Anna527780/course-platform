@@ -39,7 +39,7 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
       <div style={{ display: "flex", gap: "15px", alignItems: "center", fontSize: "15px" }}>
         {isAuthenticated ? <>
           <Link to="/profile/notifications" title={unreadCount ? `Непрочитанных уведомлений: ${unreadCount}` : "Уведомления"} aria-label="Уведомления" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, color: "#fff", textDecoration: "none", fontSize: 23 }}>
-            ♧
+            🔔
             {unreadCount > 0 && <span style={{ position: "absolute", top: 0, right: -2, minWidth: 9, height: 9, borderRadius: 20, background: "#ff3b55", border: "2px solid #6a1b9a" }} />}
           </Link>
           <Link to="/profile" title="Профиль" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
