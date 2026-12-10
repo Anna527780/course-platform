@@ -46,7 +46,7 @@ export const updateLesson = (courseId, lessonId, formData) =>
     headers: { "Content-Type": "multipart/form-data" },
   });
 
-export const deleteLesson = (courseId, lessonId) =>
-  api.delete(`/courses/${courseId}/lessons/${lessonId}`);
+export const deleteLesson = (courseId, lessonId, reason) =>
+  api.delete(`/courses/${courseId}/lessons/${lessonId}`, { data: { reason } });
 
 export default api;
