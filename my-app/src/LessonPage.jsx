@@ -305,7 +305,7 @@ export default function LessonPage() {
                     <span>{lesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : lesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : lesson.reviewStatus === "pending" ? "На модерации" : lesson.reviewStatus === "rejected" ? "Отклонён" : lesson.isPublished ? "Опубликован" : "Черновик"}</span>
                   </div>
                   {canManage && <div className="lesson-actions">
-                    <button className="lesson-button subtle" onClick={() => openEdit(lesson)}>Изменить</button>
+                    <button className="lesson-button subtle" disabled={lesson.deletionRequestStatus === "pending"} onClick={() => openEdit(lesson)}>Изменить</button>
                     <button className="lesson-button danger" disabled={lesson.deletionRequestStatus === "pending"} onClick={() => handleDelete(lesson)}>{lesson.deletionRequestStatus === "pending" ? "Запрос отправлен" : lesson.deletionRequestStatus === "rejected" ? "Повторить запрос" : "Удалить"}</button>
                   </div>}
                 </div>
