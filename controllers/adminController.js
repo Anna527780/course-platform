@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, User, Question, AnswerOption, Notification, Enrollment } = require("../models");
+const { Course, Lesson, Test, User, Question, AnswerOption, Notification, Enrollment, Certificate } = require("../models");
 
 const pendingContent = async (_req, res) => {
   try {
@@ -145,4 +145,35 @@ const reviewContent = async (req, res) => {
   }
 };
 
-module.exports = { pendingContent, reviewContent };
+
+const listUsers = async (req, res) => {
+  try {
+    const users = await User.findAll({
+      attributes: ["id", "email", "role", "nickname", "avatar", "bio", "certificateNameRu", "certificateNameEn", "createdAt"],
+      include: [
+        { model: Enrollment, as: "enrollments", include: [{ model: Course, as: "course", attributes: ["id", "title", "isDeleted"] }] },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+    const certificates = await Certificate.findAll({ attributes: ["id", "userId", "courseId", "certificateNumber"] });
+    res.json({ users: users.map(user => ({ ...user.toJSON(), certificates: certificates.filter(item => item.userId === user.id) })) });
+  } catch (error) {
+    res.status(500).json({ message: "Не удалось загрузить пользователей", error: error.message });
+  }
+};
+
+const updateCertificateNames = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) return res.status(404).json({ message: "Пользователь не найден" });
+    const certificateNameRu = String(req.body.certificateNameRu || "").trim();
+    const certificateNameEn = String(req.body.certificateNameEn || "").trim();
+    if (certificateNameRu.length > 160 || certificateNameEn.length > 160) return res.status(400).json({ message: "Имя не должно превышать 160 символов" });
+    await user.update({ certificateNameRu, certificateNameEn });
+    res.json({ message: "Данные для сертификата обновлены", user: { id: user.id, certificateNameRu, certificateNameEn } });
+  } catch (error) {
+    res.status(500).json({ message: "Не удалось обновить данные сертификата" });
+  }
+};
+
+module.exports = { pendingContent, reviewContent, listUsers, updateCertificateNames };
