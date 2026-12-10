@@ -164,7 +164,7 @@ const deleteCourse = async (req, res) => {
           userId,
           type: "course",
           title: "Курс удалён",
-          message: `Курс «${course.title}» удалён с платформы администратором. Причина: ${reason}`,
+          message: `[course:${course.id}:deleted] Курс «${course.title}» удалён с платформы администратором. Причина: ${reason}`,
           link: "/my-courses",
         })));
       }
