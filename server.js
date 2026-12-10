@@ -30,11 +30,13 @@ const teacherRoutes = require("./routes/teacher");
 const teacherTestRoutes = require("./routes/teacherTests");
 const studentRoutes = require("./routes/student");
 const adminRoutes = require("./routes/admin");
+const notificationRoutes = require("./routes/notifications");
 app.use("/api/auth", authRoutes);
 app.use("/api/teacher", teacherRoutes);
 app.use("/api/teacher/courses/:courseId/tests", teacherTestRoutes);
 app.use("/api/student", studentRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err.stack || err);
