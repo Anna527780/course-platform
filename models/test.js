@@ -19,6 +19,7 @@ module.exports = (sequelize, DataTypes) => {
     passingScore: { type: DataTypes.FLOAT, allowNull: false, defaultValue: 60, validate: { min: 0, max: 100 } },
     maxAttempts: { type: DataTypes.INTEGER, allowNull: true },
     isPublished: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    isDeleted: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     reviewStatus: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "approved" },
     moderationComment: { type: DataTypes.TEXT, allowNull: true }
   }, { sequelize, modelName: "Test" });
