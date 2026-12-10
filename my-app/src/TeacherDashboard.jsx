@@ -30,12 +30,20 @@ export default function TeacherDashboard() {
     }
   };
 
-  useEffect(() => { loadDashboard(); }, []);
+  useEffect(() => {
+    loadDashboard();
+    const refresh = () => { if (document.visibilityState === "visible") loadDashboard(); };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, []);
 
   const handleDeleteCourse = async (course) => {
-    if (!window.confirm(`Отправить администратору запрос на удаление курса «${course.title}»? Курс останется доступен до решения администратора.`)) return;
+    const reason = window.prompt(`Укажите причину, по которой вы хотите удалить курс «${course.title}». Эта причина будет передана администратору и студентам после подтверждения:`);
+    if (reason === null) return;
+    if (!reason.trim()) { setActionError("Для отправки запроса необходимо указать причину удаления."); return; }
     setActionError("");
-    try { await deleteCourse(course.id); setActionError(""); await loadDashboard(); }
+    try { await deleteCourse(course.id, reason.trim()); setActionError(""); await loadDashboard(); }
     catch (err) { setActionError(err.response?.data?.message || "Не удалось удалить курс"); }
   };
 
