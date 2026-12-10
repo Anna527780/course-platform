@@ -1,4 +1,4 @@
-const { Course, User, Notification } = require("../models");
+const { Course, User, Notification, Enrollment } = require("../models");
 const multer = require("multer");
 const path = require("path");
 
@@ -139,39 +139,56 @@ const deleteCourse = async (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     const course = req.course || await Course.findByPk(id);
 
-    if (!course) {
-      return res.status(404).json({
-        error: "Курс не найден",
-        message: `Курс с ID ${id} не существует`,
-      });
+    if (!course || course.isDeleted) {
+      return res.status(404).json({ error: "Курс не найден", message: `Курс с ID ${id} не существует` });
+    }
+
+    const reason = String(req.body?.reason || "").trim().slice(0, 2000);
+    if (!reason) {
+      return res.status(400).json({ message: "Укажите причину удаления курса" });
     }
 
     if (req.user.role === "admin") {
-      await course.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved" });
-      return res.json({ message: "Курс скрыт с платформы", deletedCourse: course });
+      const enrollments = await Enrollment.findAll({
+        where: { courseId: course.id, status: ["active", "completed"] },
+        attributes: ["userId"],
+      });
+      await course.update({
+        isDeleted: true,
+        isPublished: false,
+        deletionRequestStatus: "approved",
+        deletionReason: reason,
+      });
+      if (enrollments.length) {
+        await Notification.bulkCreate(enrollments.map(({ userId }) => ({
+          userId,
+          type: "course",
+          title: "Курс удалён",
+          message: `Курс «${course.title}» удалён с платформы администратором. Причина: ${reason}`,
+          link: "/my-courses",
+        })));
+      }
+      return res.json({ message: "Курс удалён с платформы. Студенты уведомлены.", deletedCourse: course });
     }
 
     if (course.deletionRequestStatus === "pending") {
       return res.status(409).json({ message: "Запрос на удаление этого курса уже отправлен администратору" });
     }
 
-    await course.update({ deletionRequestStatus: "pending" });
+    await course.update({ deletionRequestStatus: "pending", deletionReason: reason });
     const admins = await User.findAll({ where: { role: "admin" }, attributes: ["id"] });
     if (admins.length) {
       await Notification.bulkCreate(admins.map(admin => ({
         userId: admin.id,
         type: "moderation",
         title: "Запрос на удаление курса",
-        message: `Преподаватель ${req.user.email || "ID " + req.user.id} просит удалить курс «${course.title}».`,
+        message: `Преподаватель ${req.user.email || "ID " + req.user.id} просит удалить курс «${course.title}». Причина: ${reason}`,
         link: "/admin",
       })));
     }
-    res.json({ message: "Запрос на удаление отправлен администратору. Курс останется в кабинете до принятия решения.", course });
+    res.json({ message: "Запрос на удаление отправлен администратору. Курс останется доступен до принятия решения.", course });
   } catch (error) {
-    res.status(500).json({
-      error: "Ошибка при удалении курса",
-      message: error.message,
-    });
+    res.status(500).json({ error: "Ошибка при удалении курса", message: error.message });
   }
 };
 
