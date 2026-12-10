@@ -31,3 +31,19 @@
 .account-empty h2{margin:0 0 8px;color:#30243e;font-size:19px}
 .account-empty a{display:inline-block;margin-top:10px;color:#7145a6;font-weight:700;text-decoration:none}
 @media(max-width:760px){.account-layout{flex-direction:column;margin:24px auto;padding:0 14px}.account-sidebar{width:auto;flex:initial;align-self:stretch}.account-sidebar-nav{flex-direction:row;flex-wrap:wrap}.account-panel{width:auto;padding:22px}.account-purchase{align-items:flex-start;flex-direction:column}.account-purchase-side{justify-items:start}}
+
+
+.account-notifications-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px}
+.account-notifications-heading .account-panel-subtitle{margin-bottom:0}
+.account-notification-list{display:grid;gap:11px}
+.account-notification{position:relative;display:flex;gap:14px;align-items:flex-start;width:100%;padding:17px 18px;border:1px solid #e9def5;border-radius:11px;background:#fff;color:#51445f;text-align:left;font:inherit;line-height:1.55;cursor:pointer}
+.account-notification:hover{border-color:#c9afe8;background:#fdfbff}
+.account-notification.unread{background:#fbf7ff;border-color:#d9c3f0}
+.account-notification-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#f0e7fb;color:#7041a5;font-size:18px}
+.account-notification-body{display:grid;gap:7px;min-width:0;font-size:13px}
+.account-notification-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 14px}
+.account-notification-top strong{color:#30243e;font-size:14px}
+.account-notification-top small{color:#9689a2;font-size:11px}
+.account-notification-action{color:#7145a6;font-weight:700}
+.account-notification-dot{flex:0 0 9px;width:9px;height:9px;margin:5px 0 0 auto;border-radius:50%;background:#ef334b}
+@media(max-width:760px){.account-notifications-heading{flex-direction:column}.account-notifications-heading .account-primary{justify-self:start}.account-notification{padding:14px}}
