@@ -159,15 +159,23 @@ const deleteCourse = async (req, res) => {
         deletionRequestStatus: "approved",
         deletionReason: reason,
       });
-      if (enrollments.length) {
-        await Notification.bulkCreate(enrollments.map(({ userId }) => ({
-          userId,
-          type: "course",
-          title: "Курс удалён",
-          message: `[course:${course.id}:deleted] Курс «${course.title}» удалён с платформы администратором. Причина: ${reason}`,
-          link: "/my-courses",
-        })));
+      const notifications = enrollments.map(({ userId }) => ({
+        userId,
+        type: "course",
+        title: "Курс удалён",
+        message: `[course:${course.id}:deleted] Курс «${course.title}» удалён с платформы администратором. Причина: ${reason}`,
+        link: "/my-courses",
+      }));
+      if (course.createdById && course.createdById !== req.user.id) {
+        notifications.push({
+          userId: course.createdById,
+          type: "moderation",
+          title: "Ваш курс удалён администратором",
+          message: `Администратор удалил курс «${course.title}». Причина: ${reason}`,
+          link: "/teacher",
+        });
       }
+      if (notifications.length) await Notification.bulkCreate(notifications);
       return res.json({ message: "Курс удалён с платформы. Студенты уведомлены.", deletedCourse: course });
     }
 
