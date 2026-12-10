@@ -176,7 +176,7 @@ export default function AdminDashboard() {
                     {(activeTab === "courses" || activeTab === "deletions") && item.imageUrl && (
                       <div className="admin-material-details"><button type="button" className="admin-preview-link" onClick={() => setPreviewImage("http://localhost:3000" + item.imageUrl)}>Посмотреть обложку курса</button></div>
                     )}
-                    {activeTab === "lessons" && (
+                    {["lessons", "lesson-deletions"].includes(activeTab) && (
                       <section className="admin-lesson-preview">
                         {item.imageUrl && <img className="admin-lesson-cover" src={mediaUrl(item.imageUrl)} alt={item.title || "Главное изображение урока"} />}
                         {item.textContent
@@ -193,8 +193,8 @@ export default function AdminDashboard() {
                         )}
                       </section>
                     )}
-                    {activeTab === "tests" && <div className="admin-material-details"><span>{item.passingScore}% для прохождения</span><span>{item.lessonId ? "Тест к уроку" : "Итоговый тест"}</span><span>{item.questions?.length || 0} вопросов</span></div>}
-                    {activeTab === "tests" && (item.questions || []).length > 0 && (
+                    {["tests", "test-deletions"].includes(activeTab) && <div className="admin-material-details"><span>{item.passingScore}% для прохождения</span><span>{item.lessonId ? "Тест к уроку" : "Итоговый тест"}</span><span>{item.questions?.length || 0} вопросов</span></div>}
+                    {["tests", "test-deletions"].includes(activeTab) && (item.questions || []).length > 0 && (
                       <details className="admin-content-preview">
                         <summary>Проверить вопросы и правильные ответы</summary>
                         <ol>{item.questions.map((question, index) => (
