@@ -1,0 +1,11 @@
+const express = require("express");
+const router = express.Router();
+const { authenticateToken, isAdmin } = require("../middleware/auth");
+const controller = require("../controllers/supportController");
+router.use(authenticateToken);
+router.get("/messages", controller.myMessages);
+router.post("/messages", controller.send);
+router.get("/admin/threads", isAdmin, controller.adminThreads);
+router.get("/admin/threads/:userId", isAdmin, controller.adminMessages);
+router.post("/admin/threads/:userId", isAdmin, controller.adminReply);
+module.exports = router;
