@@ -48,7 +48,7 @@ const canManage = (course, user) =>
 const getCourseForRequest = async (courseId) => {
   const id = Number.parseInt(courseId, 10);
   if (!Number.isInteger(id) || id <= 0) return null;
-  return Course.findByPk(id);
+  return Course.findOne({ where: { id, isDeleted: false } });
 };
 
 const getLessons = async (req, res) => {
