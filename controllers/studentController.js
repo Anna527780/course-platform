@@ -5,6 +5,7 @@ const {
   LessonProgress, TestAttempt, AttemptAnswer, DemoPurchase, Notification,
 } = require("../models");
 const { Op } = require("sequelize");
+const { Certificate } = require("../models");
 
 const getEnrollment = (userId, courseId) =>
   Enrollment.findOne({ where: { userId, courseId, status: ["active", "completed"] } });
@@ -47,7 +48,18 @@ const getProgressSummary = async (enrollment) => {
 
 const syncEnrollmentCompletion = async (enrollment, summary) => {
   if (summary.isCourseCompleted && enrollment.status !== "completed") {
-    await enrollment.update({ status: "completed", completedAt: new Date() });
+    const completedAt = new Date();
+    await enrollment.update({ status: "completed", completedAt });
+    const existingCertificate = await Certificate.findOne({ where: { userId: enrollment.userId, courseId: enrollment.courseId } });
+    if (!existingCertificate) {
+      const admins = await require("../models").User.findAll({ where: { role: "admin" }, attributes: ["id"] });
+      const course = await Course.findByPk(enrollment.courseId, { attributes: ["title"] });
+      if (admins.length) await Notification.bulkCreate(admins.map(admin => ({
+        userId: admin.id, type: "certificate", title: "Студент завершил курс",
+        message: "Студент ID " + enrollment.userId + " завершил курс «" + (course?.title || "Курс") + "». Проверьте данные имени и сформируйте сертификат.",
+        link: "/admin/users",
+      })));
+    }
   } else if (!summary.isCourseCompleted && enrollment.status === "completed") {
     await enrollment.update({ status: "active", completedAt: null });
   }
