@@ -144,6 +144,39 @@ const updateProfile = async (req, res) => {
   }
 };
 
+const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ message: "Заполните все поля пароля" });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ message: "Новый пароль должен содержать не менее 8 символов" });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ message: "Новый пароль и подтверждение не совпадают" });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ message: "Новый пароль должен отличаться от текущего" });
+    }
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).json({ message: "Пользователь не найден" });
+    const validPassword = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!validPassword) return res.status(400).json({ message: "Текущий пароль указан неверно" });
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    return res.json({
+      message: "Пароль успешно изменён",
+      note: "Текущая сессия остаётся активной. Для завершения других сессий выйдите из аккаунта на соответствующих устройствах.",
+    });
+  } catch (error) {
+    console.error("Change password error:", error);
+    return res.status(500).json({ message: "Не удалось изменить пароль" });
+  }
+};
+
 const updateUserRole = async (req, res) => {
   try {
     const { role } = req.body;
