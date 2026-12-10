@@ -68,7 +68,7 @@ export default function AdminDashboard() {
   }, [previewImage]);
 
   const total = useMemo(
-    () => data.courses.length + data.lessons.length + data.tests.length,
+    () => data.courses.length + data.lessons.length + data.tests.length + data.deletions.length,
     [data],
   );
 
