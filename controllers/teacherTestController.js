@@ -122,7 +122,7 @@ const deleteTest = async (req, res) => {
         return res.status(409).json({ message: "Запрос на удаление этого теста уже отправлен администратору" });
       }
       await test.update({ deletionRequestStatus: "pending", deletionReason: reason });
-      return res.json({ message: "Запрос на удаление теста отправлен администратору. Тест пока доступен студентам.", test });
+      return res.json({ message: "Запрос на удаление теста отправлен администратору. Тест пока доступен студентам.", test, deleted: false });
     }
 
     const enrollments = await Enrollment.findAll({
@@ -145,7 +145,7 @@ const deleteTest = async (req, res) => {
       link: `/teacher/courses/${access.course.id}/tests`,
     });
     if (notifications.length) await Notification.bulkCreate(notifications);
-    res.json({ message: "Тест удалён. История попыток сохранена." });
+    res.json({ message: "Тест удалён. История попыток сохранена.", deleted: true });
   } catch (error) {
     res.status(500).json({ message: "Не удалось удалить тест", error: error.message });
   }
