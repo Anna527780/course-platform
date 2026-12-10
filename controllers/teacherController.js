@@ -12,6 +12,8 @@ const getDashboard = async (req, res) => {
         {
           model: Enrollment,
           as: "enrollments",
+          where: { status: ["active", "completed"] },
+          required: false,
           attributes: ["id", "status", "enrolledAt", "completedAt"],
           include: [
             { model: User, as: "student", attributes: ["id", "email", "nickname"] },
@@ -34,7 +36,8 @@ const getDashboard = async (req, res) => {
       const enrollments = data.enrollments || [];
       const students = enrollments.map((enrollment) => {
         const materialIds = new Set((enrollment.lessonProgress || []).map((item) => item.lessonId));
-        const attempts = (enrollment.testAttempts || []).filter((attempt) => attempt.completedAt);
+        const activeTestIds = new Set(tests.map((test) => test.id));
+        const attempts = (enrollment.testAttempts || []).filter((attempt) => attempt.completedAt && activeTestIds.has(attempt.testId));
         const passedTestIds = new Set(attempts.filter((attempt) => attempt.passed).map((attempt) => attempt.testId));
         const completedLessons = lessons.filter((lesson) =>
           materialIds.has(lesson.id) && lessonTests.filter((test) => test.lessonId === lesson.id).every((test) => passedTestIds.has(test.id))
@@ -50,7 +53,7 @@ const getDashboard = async (req, res) => {
           studentId: enrollment.student?.id,
           name: enrollment.student?.nickname || enrollment.student?.email || "Студент",
           email: enrollment.student?.email || "",
-          status: enrollment.status,
+          status: totalUnits > 0 && progress === 100 ? "completed" : "active",
           enrolledAt: enrollment.enrolledAt,
           progress,
           completedLessons,
