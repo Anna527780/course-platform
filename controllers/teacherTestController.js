@@ -2,7 +2,7 @@ const { Course, Lesson, Test, Question, AnswerOption, TestAttempt } = require(".
 
 const findManageableCourse = async (courseId, user) => {
   const course = await Course.findByPk(courseId);
-  if (!course) return { error: "Курс не найден", status: 404 };
+  if (!course || course.isDeleted) return { error: "Курс не найден", status: 404 };
   if (user.role !== "admin" && Number(course.createdById) !== Number(user.id)) {
     return { error: "Вы можете управлять тестами только в собственных курсах", status: 403 };
   }
@@ -15,7 +15,7 @@ const listTests = async (req, res) => {
   try {
     const access = await findManageableCourse(req.params.courseId, req.user);
     if (access.error) return res.status(access.status).json({ message: access.error });
-    const tests = await Test.findAll({ where: { courseId: access.course.id }, include: testInclude, order: [["createdAt", "DESC"], [{ model: Question, as: "questions" }, "position", "ASC"]] });
+    const tests = await Test.findAll({ where: { courseId: access.course.id, isDeleted: false }, include: testInclude, order: [["createdAt", "DESC"], [{ model: Question, as: "questions" }, "position", "ASC"]] });
     res.json({ course: { id: access.course.id, title: access.course.title }, tests });
   } catch (error) {
     res.status(500).json({ message: "Не удалось загрузить тесты", error: error.message });
@@ -47,7 +47,7 @@ const saveTest = async (req, res) => {
     const { title, description = "", passingScore = 60, maxAttempts = null, isPublished = false, questions } = req.body;
     const lessonId = req.body.lessonId === null || req.body.lessonId === "" || req.body.lessonId === undefined ? null : Number(req.body.lessonId);
     if (lessonId !== null) {
-      const lesson = await Lesson.findOne({ where: { id: lessonId, courseId: access.course.id }, transaction });
+      const lesson = await Lesson.findOne({ where: { id: lessonId, courseId: access.course.id, isDeleted: false }, transaction });
       if (!lesson) {
         await transaction.rollback();
         return res.status(400).json({ message: "Выбранный урок не относится к этому курсу" });
@@ -75,7 +75,7 @@ const saveTest = async (req, res) => {
         await transaction.rollback();
         return res.status(409).json({ message: "Нельзя изменять тест после того, как студенты начали его проходить: история результатов должна сохраниться." });
       }
-      test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id }, transaction });
+      test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id, isDeleted: false }, transaction });
       if (!test) {
         await transaction.rollback();
         return res.status(404).json({ message: "Тест не найден" });
@@ -113,10 +113,8 @@ const deleteTest = async (req, res) => {
     if (access.error) return res.status(access.status).json({ message: access.error });
     const test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id } });
     if (!test) return res.status(404).json({ message: "Тест не найден" });
-    const attempts = await TestAttempt.count({ where: { testId: test.id } });
-    if (attempts > 0) return res.status(409).json({ message: "Нельзя удалить тест, по которому уже есть результаты студентов." });
-    await test.destroy();
-    res.json({ message: "Тест удалён" });
+    await test.update({ isDeleted: true, isPublished: false });
+    res.json({ message: "Тест удалён из обучения. История попыток сохранена." });
   } catch (error) {
     res.status(500).json({ message: "Не удалось удалить тест", error: error.message });
   }
