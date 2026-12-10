@@ -1,4 +1,4 @@
-const { User } = require("../models");
+const { User, Notification } = require("../models");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
@@ -30,6 +30,8 @@ const register = async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const newUser = await User.create({ email, passwordHash, role: role === "teacher" ? "teacher" : "user" });
+
+    await Notification.create({ userId: newUser.id, type: "system", title: "Аккаунт создан", message: "Добро пожаловать на Course Platform! Ваш аккаунт успешно зарегистрирован.", link: "/profile" });
 
     res.status(201).json({
       message: "Пользователь успешно зарегистрирован",
@@ -167,6 +169,7 @@ const changePassword = async (req, res) => {
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     await user.save();
+    await Notification.create({ userId: user.id, type: "security", title: "Пароль изменён", message: "Пароль вашего аккаунта Course Platform был успешно изменён. Если это сделали не вы, обратитесь к администратору.", link: "/profile/security" });
     return res.json({
       message: "Пароль успешно изменён",
       note: "Текущая сессия остаётся активной. Для завершения других сессий выйдите из аккаунта на соответствующих устройствах.",
