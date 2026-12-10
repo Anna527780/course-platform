@@ -6,6 +6,7 @@ import LessonPage, { LessonEditorPage } from "./LessonPage";
 import Profile from "./Profile";
 import ProfileSecurity from "./ProfileSecurity";
 import ProfileSubscriptions from "./ProfileSubscriptions";
+import ProfileNotifications from "./ProfileNotifications";
 import Header from "./Header";
 import TeacherDashboard from "./TeacherDashboard";
 import TeacherTestsPage from "./TeacherTestsPage";
@@ -59,6 +60,7 @@ function App() {
               <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/security" element={<ProfileSecurity />} />
+              <Route path="/profile/notifications" element={<ProfileNotifications />} />
               <Route path="/profile/subscriptions" element={userRole === "user" ? <ProfileSubscriptions /> : <Navigate to="/profile/security" replace />} />
               <Route path="/purchase-history" element={!["teacher", "admin"].includes(userRole) ? <PurchaseHistoryPage /> : <Navigate to="/" replace />} />
               <Route path="/admin" element={userRole === "admin" ? <AdminDashboard /> : <Navigate to="/" replace />} />
