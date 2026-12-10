@@ -1,5 +1,5 @@
 "use strict";
-const { Certificate, Enrollment, Course, User, Lesson, Test, TestAttempt, LessonProgress } = require("../models");
+const { Certificate, Enrollment, Course, User, TestAttempt, LessonProgress } = require("../models");
 
 const listMine = async (req, res) => {
   try {
