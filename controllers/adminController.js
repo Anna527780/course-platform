@@ -176,4 +176,19 @@ const updateCertificateNames = async (req, res) => {
   }
 };
 
-module.exports = { pendingContent, reviewContent, listUsers, updateCertificateNames };
+
+const sendUserNotification = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) return res.status(404).json({ message: "Пользователь не найден" });
+    const title = String(req.body.title || "").trim().slice(0, 200);
+    const message = String(req.body.message || "").trim().slice(0, 4000);
+    if (!title || !message) return res.status(400).json({ message: "Заполните заголовок и текст уведомления" });
+    const notification = await Notification.create({ userId: user.id, type: "admin", title, message, link: "/profile/notifications" });
+    res.status(201).json({ message: "Уведомление отправлено", notification });
+  } catch (error) {
+    res.status(500).json({ message: "Не удалось отправить уведомление" });
+  }
+};
+
+module.exports = { pendingContent, reviewContent, listUsers, updateCertificateNames, sendUserNotification };
