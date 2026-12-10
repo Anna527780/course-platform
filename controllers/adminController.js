@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, User, Question, AnswerOption } = require("../models");
+const { Course, Lesson, Test, User, Question, AnswerOption, Notification } = require("../models");
 
 const pendingContent = async (_req, res) => {
   try {
@@ -61,6 +61,38 @@ const reviewContent = async (req, res) => {
       isPublished: decision === "approve",
       moderationComment: decision === "reject" ? String(comment).trim().slice(0, 2000) : null,
     });
+
+    let courseId = null;
+    let teacherId = null;
+    if (type === "courses") {
+      courseId = item.id;
+      teacherId = item.createdById;
+    } else {
+      courseId = item.courseId;
+      const course = await Course.findByPk(courseId, { attributes: ["id", "createdById"] });
+      teacherId = course?.createdById;
+    }
+
+    if (teacherId && decision === "reject") {
+      const typeName = type === "courses" ? "Курс" : type === "lessons" ? "Урок" : "Тест";
+      const editLink = type === "courses" ? `/teacher/courses/${courseId}/edit` : type === "tests" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`;
+      await Notification.create({
+        userId: teacherId,
+        type: "moderation",
+        title: `${typeName} отклонён модератором`,
+        message: `Материал «${item.title}» не прошёл проверку. Причина: ${String(comment).trim().slice(0, 2000)}. Исправьте материал и отправьте его повторно на модерацию.`,
+        link: editLink,
+      });
+    } else if (teacherId && decision === "approve") {
+      const typeName = type === "courses" ? "Курс" : type === "lessons" ? "Урок" : "Тест";
+      await Notification.create({
+        userId: teacherId,
+        type: "moderation",
+        title: `${typeName} опубликован`,
+        message: `Материал «${item.title}» успешно прошёл модерацию и опубликован.`,
+        link: type === "courses" ? `/course/${courseId}` : type === "tests" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`,
+      });
+    }
     res.json({
       message: decision === "approve" ? "Материал одобрен и опубликован" : "Материал отклонён",
       item,
