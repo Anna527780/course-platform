@@ -2,9 +2,14 @@ const { Course, Lesson, Test, User, Question, AnswerOption, Notification } = req
 
 const pendingContent = async (_req, res) => {
   try {
-    const [courses, lessons, tests] = await Promise.all([
+    const [courses, lessons, tests, deletions] = await Promise.all([
       Course.findAll({
         where: { reviewStatus: "pending" },
+        include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
+        order: [["updatedAt", "DESC"]],
+      }),
+      Course.findAll({
+        where: { deletionRequestStatus: "pending", isDeleted: false },
         include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
         order: [["updatedAt", "DESC"]],
       }),
@@ -32,7 +37,7 @@ const pendingContent = async (_req, res) => {
         order: [["updatedAt", "DESC"]],
       }),
     ]);
-    res.json({ courses, lessons, tests, total: courses.length + lessons.length + tests.length });
+    res.json({ courses, lessons, tests, deletions, total: courses.length + lessons.length + tests.length + deletions.length });
   } catch (error) {
     res.status(500).json({ message: "Не удалось загрузить очередь модерации", error: error.message });
   }
@@ -42,7 +47,7 @@ const reviewContent = async (req, res) => {
   try {
     const { type, id } = req.params;
     const { decision, comment = "" } = req.body || {};
-    const models = { courses: Course, lessons: Lesson, tests: Test };
+    const models = { courses: Course, lessons: Lesson, tests: Test, deletions: Course };
     const Model = models[type];
     if (!Model) return res.status(400).json({ message: "Неизвестный тип материала" });
     if (!["approve", "reject"].includes(decision)) {
@@ -56,6 +61,32 @@ const reviewContent = async (req, res) => {
     if (item.reviewStatus !== "pending") {
       return res.status(409).json({ message: "Материал уже рассмотрен или не ожидает проверки" });
     }
+    if (type === "deletions") {
+      if (item.deletionRequestStatus !== "pending" || item.isDeleted) {
+        return res.status(409).json({ message: "Запрос на удаление уже рассмотрен" });
+      }
+      if (decision === "approve") {
+        await item.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved" });
+        await Notification.create({
+          userId: item.createdById,
+          type: "moderation",
+          title: "Удаление курса одобрено",
+          message: `Администратор одобрил удаление курса «${item.title}». Курс больше не отображается на платформе.`,
+          link: "/teacher",
+        });
+      } else {
+        await item.update({ deletionRequestStatus: "rejected" });
+        await Notification.create({
+          userId: item.createdById,
+          type: "moderation",
+          title: "В удалении курса отказано",
+          message: `Администратор отклонил запрос на удаление курса «${item.title}». Причина: ${String(comment).trim().slice(0, 2000)}`,
+          link: "/teacher",
+        });
+      }
+      return res.json({ message: decision === "approve" ? "Курс удалён с платформы" : "Запрос на удаление отклонён", item });
+    }
+
     await item.update({
       reviewStatus: decision === "approve" ? "approved" : "rejected",
       isPublished: decision === "approve",
