@@ -39,7 +39,7 @@ export default function TeacherDashboard() {
   }, []);
 
   const handleDeleteCourse = async (course) => {
-    const reason = window.prompt(`Укажите причину, по которой вы хотите удалить курс «${course.title}». Эта причина будет передана администратору и студентам после подтверждения:`);
+    const reason = window.prompt(`Укажите причину удаления курса «${course.title}». Для преподавателя запрос будет отправлен администратору; при удалении администратором курс будет снят с платформы сразу. Причину увидят затронутые пользователи:`);
     if (reason === null) return;
     if (!reason.trim()) { setActionError("Для отправки запроса необходимо указать причину удаления."); return; }
     setActionError("");
