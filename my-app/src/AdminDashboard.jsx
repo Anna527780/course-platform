@@ -2,6 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import api from "./api";
 import Breadcrumbs from "./Breadcrumbs";
 import "./AdminDashboard.css";
+import { LessonContent } from "./LessonPage";
+import "./LessonPage.css";
+
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\\/api\\/?$/, "");
+const mediaUrl = (value) => value && value.startsWith("/uploads/") ? API_ORIGIN + value : value;
+const videoEmbedUrl = (url) => {
+  if (!url || url.startsWith("/uploads/")) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes("youtu.be")) return `https://www.youtube-nocookie.com/embed/${parsed.pathname.slice(1)}`;
+    if (parsed.hostname.includes("youtube.com")) { const id = parsed.searchParams.get("v"); return id ? `https://www.youtube-nocookie.com/embed/${id}` : null; }
+    if (parsed.hostname.includes("vimeo.com")) return `https://player.vimeo.com/video/${parsed.pathname.split("/").filter(Boolean).pop()}`;
+  } catch { return null; }
+  return null;
+};
 
 const tabs = [
   { id: "courses", label: "Курсы" },
@@ -155,17 +170,21 @@ export default function AdminDashboard() {
                       <div className="admin-material-details"><button type="button" className="admin-preview-link" onClick={() => setPreviewImage("http://localhost:3000" + item.imageUrl)}>Посмотреть обложку курса</button></div>
                     )}
                     {activeTab === "lessons" && (
-                      <details className="admin-content-preview">
-                        <summary>Просмотреть содержание урока</summary>
-                        <div>{item.textContent || "Текст не добавлен"}</div>
-                      </details>
-                    )}
-                    {activeTab === "lessons" && (
-                      <div className="admin-material-details">
-                        {item.imageUrl && <button type="button" className="admin-preview-link" onClick={() => setPreviewImage("http://localhost:3000" + item.imageUrl)}>Главное изображение</button>}
-                        {item.videoUrl && <a href={item.videoUrl.startsWith("/uploads/") ? "http://localhost:3000" + item.videoUrl : item.videoUrl} target="_blank" rel="noreferrer">Видео или ссылка</a>}
-                        {(item.inlineImages || []).length > 0 && <span>Изображений в тексте: {item.inlineImages.length}</span>}
-                      </div>
+                      <section className="admin-lesson-preview">
+                        {item.imageUrl && <img className="admin-lesson-cover" src={mediaUrl(item.imageUrl)} alt={item.title || "Главное изображение урока"} />}
+                        {item.textContent
+                          ? <LessonContent content={item.textContent} images={item.inlineImages || []} />
+                          : <p className="admin-lesson-no-content">Текст урока не добавлен.</p>}
+                        {item.videoUrl && (
+                          <div className="admin-lesson-video">
+                            {item.videoUrl.startsWith("/uploads/")
+                              ? <video controls src={mediaUrl(item.videoUrl)} />
+                              : videoEmbedUrl(item.videoUrl)
+                                ? <iframe src={videoEmbedUrl(item.videoUrl)} title={"Видео к уроку: " + item.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+                                : <a href={item.videoUrl} target="_blank" rel="noreferrer">Открыть видеоурок</a>}
+                          </div>
+                        )}
+                      </section>
                     )}
                     {activeTab === "tests" && <div className="admin-material-details"><span>{item.passingScore}% для прохождения</span><span>{item.lessonId ? "Тест к уроку" : "Итоговый тест"}</span><span>{item.questions?.length || 0} вопросов</span></div>}
                     {activeTab === "tests" && (item.questions || []).length > 0 && (
