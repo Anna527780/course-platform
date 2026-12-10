@@ -196,8 +196,18 @@ const updateUserRole = async (req, res) => {
       return res.status(404).json({ message: "Пользователь не найден" });
     }
 
+    const previousRole = user.role;
     user.role = role;
     await user.save();
+    if (previousRole !== role) {
+      await Notification.create({
+        userId: user.id,
+        type: "system",
+        title: "Изменена роль аккаунта",
+        message: `Администратор изменил роль вашего аккаунта: ${role === "teacher" ? "преподаватель" : role === "admin" ? "администратор" : "студент"}.`,
+        link: "/profile",
+      });
+    }
 
     res.json({
       message: "Роль пользователя обновлена",
