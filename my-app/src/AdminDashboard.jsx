@@ -23,10 +23,12 @@ const tabs = [
   { id: "lessons", label: "Уроки" },
   { id: "tests", label: "Тесты" },
   { id: "deletions", label: "Удаление курсов" },
+  { id: "lesson-deletions", label: "Удаление уроков" },
+  { id: "test-deletions", label: "Удаление тестов" },
 ];
 
 export default function AdminDashboard() {
-  const [data, setData] = useState({ courses: [], lessons: [], tests: [], deletions: [] });
+  const [data, setData] = useState({ courses: [], lessons: [], tests: [], deletions: [], "lesson-deletions": [], "test-deletions": [] });
   const [activeTab, setActiveTab] = useState("courses");
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState("");
@@ -44,6 +46,8 @@ export default function AdminDashboard() {
         lessons: response.data.lessons || [],
         tests: response.data.tests || [],
         deletions: response.data.deletions || [],
+        "lesson-deletions": response.data.lessonDeletions || [],
+        "test-deletions": response.data.testDeletions || [],
       });
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось загрузить материалы на проверку");
@@ -68,7 +72,7 @@ export default function AdminDashboard() {
   }, [previewImage]);
 
   const total = useMemo(
-    () => data.courses.length + data.lessons.length + data.tests.length + data.deletions.length,
+    () => data.courses.length + data.lessons.length + data.tests.length + data.deletions.length + data["lesson-deletions"].length + data["test-deletions"].length,
     [data],
   );
 
@@ -81,7 +85,7 @@ export default function AdminDashboard() {
         setError("Для отклонения необходимо указать причину.");
         return;
       }
-    } else if (!window.confirm(type === "deletions" ? "Подтвердить удаление курса с платформы? История обучения студентов сохранится." : "Одобрить материал и опубликовать его для студентов?")) {
+    } else if (!window.confirm(["deletions", "lesson-deletions", "test-deletions"].includes(type) ? "Подтвердить удаление материала? История обучения и результаты студентов сохранятся." : "Одобрить материал и опубликовать его для студентов?")) {
       return;
     }
 
@@ -91,7 +95,7 @@ export default function AdminDashboard() {
     setNotice("");
     try {
       await api.patch("/admin/moderation/" + type + "/" + item.id, { decision, comment });
-      setNotice(decision === "approve" ? "Материал одобрен и опубликован." : "Материал отклонён. Преподаватель увидит причину.");
+      setNotice(decision === "approve" ? (["deletions", "lesson-deletions", "test-deletions"].includes(type) ? "Материал удалён. Студенты и преподаватель уведомлены." : "Материал одобрен и опубликован.") : "Запрос отклонён. Преподаватель увидит причину.");
       await load();
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось сохранить решение.");
@@ -109,7 +113,7 @@ export default function AdminDashboard() {
 
   const getDescription = (type, item) => {
     if (type === "courses") return item.description || "Описание не добавлено";
-    if (type === "deletions") return `Причина удаления от преподавателя: ${item.deletionReason || "Не указана"}. После подтверждения курс исчезнет из списка студентов, а история обучения сохранится.`;
+    if (["deletions", "lesson-deletions", "test-deletions"].includes(type)) return `Курс: ${item.course?.title || item.title}. Причина удаления от преподавателя: ${item.deletionReason || "Не указана"}. После подтверждения материал исчезнет из обучения, история результатов сохранится.`;
     if (type === "lessons") return "Курс: " + (item.course?.title || "—") + (item.textContent ? " · " + item.textContent.slice(0, 180) : "");
     return "Курс: " + (item.course?.title || "—") + (item.description ? " · " + item.description : "");
   };
@@ -159,10 +163,10 @@ export default function AdminDashboard() {
                   <article className="admin-review-card" key={key}>
                     <div className="admin-review-top">
                       <div>
-                        <span className="admin-review-type">{activeTab === "deletions" ? "Запрос на удаление" : tabs.find(tab => tab.id === activeTab)?.label.slice(0, -1) || "Материал"}</span>
+                        <span className="admin-review-type">{activeTab.includes("deletions") ? "Запрос на удаление" : tabs.find(tab => tab.id === activeTab)?.label.slice(0, -1) || "Материал"}</span>
                         <h2>{getTitle(activeTab, item)}</h2>
                       </div>
-                      <span className="admin-pending-badge">{activeTab === "deletions" ? "Ожидает решения" : "На модерации"}</span>
+                      <span className="admin-pending-badge">{activeTab.includes("deletions") ? "Ожидает решения" : "На модерации"}</span>
                     </div>
                     <p className="admin-review-description">{getDescription(activeTab, item)}</p>
                     <div className="admin-review-meta">
@@ -202,8 +206,8 @@ export default function AdminDashboard() {
                       </details>
                     )}
                     <div className="admin-review-actions">
-                      <button type="button" className="admin-approve" disabled={busyKey === key} onClick={() => review(activeTab, item, "approve")}>{activeTab === "deletions" ? "Подтвердить удаление" : "Одобрить и опубликовать"}</button>
-                      <button type="button" className="admin-reject" disabled={busyKey === key} onClick={() => review(activeTab, item, "reject")}>{activeTab === "deletions" ? "Отклонить запрос" : "Отклонить"}</button>
+                      <button type="button" className="admin-approve" disabled={busyKey === key} onClick={() => review(activeTab, item, "approve")}>{activeTab.includes("deletions") ? "Подтвердить удаление" : "Одобрить и опубликовать"}</button>
+                      <button type="button" className="admin-reject" disabled={busyKey === key} onClick={() => review(activeTab, item, "reject")}>{activeTab.includes("deletions") ? "Отклонить запрос" : "Отклонить"}</button>
                     </div>
                   </article>
                 );
