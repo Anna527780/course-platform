@@ -21,7 +21,9 @@ module.exports = (sequelize, DataTypes) => {
     isPublished: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     isDeleted: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     reviewStatus: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "approved" },
-    moderationComment: { type: DataTypes.TEXT, allowNull: true }
+    moderationComment: { type: DataTypes.TEXT, allowNull: true },
+    deletionRequestStatus: { type: DataTypes.STRING(20), allowNull: true, defaultValue: null },
+    deletionReason: { type: DataTypes.TEXT, allowNull: true }
   }, { sequelize, modelName: "Lesson", indexes: [{ unique: true, fields: ["courseId", "position"] }] });
 
   return Lesson;
