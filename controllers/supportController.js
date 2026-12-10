@@ -1,6 +1,6 @@
 "use strict";
 const { SupportMessage, User, Notification } = require("../models");
-const { Op, fn, col } = require("sequelize");
+const { fn, col } = require("sequelize");
 
 const myMessages = async (req, res) => {
   try {
