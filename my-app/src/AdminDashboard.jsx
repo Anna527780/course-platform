@@ -5,7 +5,7 @@ import "./AdminDashboard.css";
 import { LessonContent } from "./LessonPage";
 import "./LessonPage.css";
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\\/api\\/?$/, "");
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
 const mediaUrl = (value) => value && value.startsWith("/uploads/") ? API_ORIGIN + value : value;
 const videoEmbedUrl = (url) => {
   if (!url || url.startsWith("/uploads/")) return null;
