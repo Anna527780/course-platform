@@ -53,7 +53,7 @@ export default function TeacherTestsPage() {
     if (!reason.trim()) { setError("Для удаления необходимо указать причину."); return; }
     try {
       const response = await api.delete(`/teacher/courses/${courseId}/tests/${test.id}`, { data: { reason: reason.trim() } });
-      if (localStorage.getItem("userRole") === "admin") setTests(prev => prev.filter(item => item.id !== test.id));
+      if (response.data?.deleted) setTests(prev => prev.filter(item => item.id !== test.id));
       else setTests(prev => prev.map(item => item.id === test.id ? { ...item, deletionRequestStatus: "pending", deletionReason: reason.trim() } : item));
       setNotice(response.data?.message || "Запрос отправлен администратору");
       await load();
