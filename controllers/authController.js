@@ -94,7 +94,7 @@ const login = async (req, res) => {
 const getProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: ["id", "email", "role", "nickname", "bio", "avatar", "createdAt"],
+      attributes: ["id", "email", "role", "nickname", "bio", "avatar", "certificateNameRu", "certificateNameEn", "createdAt"],
     });
 
     if (!user) {
@@ -115,7 +115,7 @@ const getProfile = async (req, res) => {
 
 const updateProfile = async (req, res) => {
   try {
-    const { nickname, bio, avatar } = req.body;
+    const { nickname, bio, avatar, certificateNameRu, certificateNameEn } = req.body;
     const user = await User.findByPk(req.user.id);
 
     if (!user) {
@@ -125,6 +125,8 @@ const updateProfile = async (req, res) => {
     user.nickname = nickname !== undefined ? nickname : user.nickname;
     user.bio = bio !== undefined ? bio : user.bio;
     user.avatar = avatar !== undefined ? avatar : user.avatar;
+    if (certificateNameRu !== undefined) user.certificateNameRu = String(certificateNameRu).trim().slice(0, 160);
+    if (certificateNameEn !== undefined) user.certificateNameEn = String(certificateNameEn).trim().slice(0, 160);
     await user.save();
 
     res.json({
@@ -136,6 +138,8 @@ const updateProfile = async (req, res) => {
         nickname: user.nickname,
         bio: user.bio,
         avatar: user.avatar,
+        certificateNameRu: user.certificateNameRu,
+        certificateNameEn: user.certificateNameEn,
       },
     });
   } catch (error) {
