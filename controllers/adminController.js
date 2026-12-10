@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, User, Question, AnswerOption, Notification } = require("../models");
+const { Course, Lesson, Test, User, Question, AnswerOption, Notification, Enrollment } = require("../models");
 
 const pendingContent = async (_req, res) => {
   try {
@@ -14,7 +14,7 @@ const pendingContent = async (_req, res) => {
         order: [["updatedAt", "DESC"]],
       }),
       Lesson.findAll({
-        where: { reviewStatus: "pending" },
+        where: { reviewStatus: "pending", isDeleted: false },
         include: [{
           model: Course,
           as: "course",
@@ -66,14 +66,27 @@ const reviewContent = async (req, res) => {
         return res.status(409).json({ message: "Запрос на удаление уже рассмотрен" });
       }
       if (decision === "approve") {
+        const enrollments = await Enrollment.findAll({
+          where: { courseId: item.id, status: ["active", "completed"] },
+          attributes: ["userId"],
+        });
         await item.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved" });
-        await Notification.create({
+        const reason = item.deletionReason || "Курс снят с платформы по решению администрации.";
+        const notifications = enrollments.map(({ userId }) => ({
+          userId,
+          type: "course",
+          title: "Курс удалён",
+          message: `Курс «${item.title}» удалён с платформы. Причина: ${reason}`,
+          link: "/my-courses",
+        }));
+        notifications.push({
           userId: item.createdById,
           type: "moderation",
           title: "Удаление курса одобрено",
-          message: `Администратор одобрил удаление курса «${item.title}». Курс больше не отображается на платформе.`,
+          message: `Администратор одобрил удаление курса «${item.title}». Причина: ${reason}`,
           link: "/teacher",
         });
+        await Notification.bulkCreate(notifications);
       } else {
         await item.update({ deletionRequestStatus: "rejected" });
         await Notification.create({
