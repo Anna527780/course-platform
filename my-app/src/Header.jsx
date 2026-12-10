@@ -38,12 +38,15 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
       </div>
       <div style={{ display: "flex", gap: "15px", alignItems: "center", fontSize: "15px" }}>
         {isAuthenticated ? <>
-          <Link to="/profile/notifications" title={unreadCount ? `Непрочитанных уведомлений: ${unreadCount}` : "Уведомления"} aria-label="Уведомления" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, color: "#fff", textDecoration: "none", fontSize: 23 }}>
-            🔔
+          <Link to="/profile/notifications" title={unreadCount ? `Непрочитанных уведомлений: ${unreadCount}` : "Уведомления"} aria-label="Уведомления" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "50%", backgroundColor: "white", color: "#6a1b9a", textDecoration: "none" }}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
+            {unreadCount > 0 && <span style={{ position: "absolute", top: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#ff3b55", border: "2px solid white" }} />}
           </Link>
           <Link to="/profile" title="Профиль" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
             <div style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: "white", display: "flex", justifyContent: "center", alignItems: "center", color: "#6a1b9a", fontWeight: "bold", fontSize: "18px" }}>{userInitial}</div>
-            {unreadCount > 0 && <span style={{ position: "absolute", top: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: "#ff3b55", border: "2px solid #6a1b9a" }} />}
           </Link>
           <span style={{ color: "#e1bee7" }}>|</span>
           <button onClick={onLogout} style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontSize: "15px", textDecoration: "underline", fontWeight: "bold" }}>Выйти</button>
