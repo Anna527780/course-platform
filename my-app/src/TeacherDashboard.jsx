@@ -35,7 +35,7 @@ export default function TeacherDashboard() {
   const handleDeleteCourse = async (course) => {
     if (!window.confirm(`Отправить администратору запрос на удаление курса «${course.title}»? Курс останется доступен до решения администратора.`)) return;
     setActionError("");
-    try { const response = await deleteCourse(course.id); setActionError(""); await loadDashboard(); }
+    try { await deleteCourse(course.id); setActionError(""); await loadDashboard(); }
     catch (err) { setActionError(err.response?.data?.message || "Не удалось удалить курс"); }
   };
 
