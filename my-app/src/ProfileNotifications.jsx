@@ -72,7 +72,7 @@ export default function ProfileNotifications() {
               <div className="account-notification-list">
                 {notifications.map(item => <button type="button" key={item.id} className={"account-notification " + (item.isRead ? "read" : "unread")} onClick={() => openNotification(item)}>
                   <span className="account-notification-icon">{iconFor(item.type)}</span>
-                  <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{item.message}</span>{item.link && <small className="account-notification-action">Перейти к материалу →</small>}</span>
+                  <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{String(item.message || "").replace(/\\[course:\\d+:deleted\\]\\s*/g, "")}</span>{item.link && <small className="account-notification-action">Перейти к материалу →</small>}</span>
                   {!item.isRead && <span className="account-notification-dot" aria-label="Не прочитано" />}
                 </button>)}
               </div>}
