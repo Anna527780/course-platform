@@ -7,8 +7,8 @@ const getDashboard = async (req, res) => {
       where,
       attributes: ["id", "title", "description", "category", "isPublished", "reviewStatus", "moderationComment", "deletionRequestStatus", "createdAt"],
       include: [
-        { model: Lesson, as: "courseLessons", attributes: ["id", "title", "isPublished", "reviewStatus", "moderationComment"] },
-        { model: Test, as: "courseTests", attributes: ["id", "title", "lessonId", "isPublished", "reviewStatus", "moderationComment"] },
+        { model: Lesson, as: "courseLessons", where: { isDeleted: false }, required: false, attributes: ["id", "title", "isPublished", "isDeleted", "reviewStatus", "moderationComment"] },
+        { model: Test, as: "courseTests", where: { isDeleted: false }, required: false, attributes: ["id", "title", "lessonId", "isPublished", "isDeleted", "reviewStatus", "moderationComment"] },
         {
           model: Enrollment,
           as: "enrollments",
@@ -25,8 +25,9 @@ const getDashboard = async (req, res) => {
 
     const courseRows = courses.map((course) => {
       const data = course.toJSON();
-      const lessons = (data.courseLessons || []).filter((lesson) => lesson.isPublished);
-      const tests = data.courseTests || [];
+      const activeLessons = (data.courseLessons || []).filter((lesson) => !lesson.isDeleted);
+      const lessons = activeLessons.filter((lesson) => lesson.isPublished);
+      const tests = (data.courseTests || []).filter((test) => !test.isDeleted);
       const publishedTests = tests.filter((test) => test.isPublished);
       const lessonTests = publishedTests.filter((test) => test.lessonId);
       const finalTests = publishedTests.filter((test) => !test.lessonId);
@@ -70,7 +71,7 @@ const getDashboard = async (req, res) => {
         reviewStatus: data.reviewStatus,
         moderationComment: data.moderationComment,
         deletionRequestStatus: data.deletionRequestStatus,
-        lessonsCount: (data.courseLessons || []).length,
+        lessonsCount: activeLessons.length,
         publishedLessonsCount: lessons.filter((lesson) => lesson.isPublished).length,
         testsCount: tests.length,
         publishedTestsCount: tests.filter((test) => test.isPublished).length,
