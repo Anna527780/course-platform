@@ -212,7 +212,8 @@ const deleteLesson = async (req, res) => {
       attributes: ["id"],
     });
     const linkedTestIds = linkedTests.map((test) => test.id);
-    await lesson.update({ isDeleted: true, isPublished: false });
+    const nextPosition = (Number(await Lesson.max("position", { where: { courseId: course.id } })) || 0) + 1;
+    await lesson.update({ isDeleted: true, isPublished: false, position: nextPosition });
     if (linkedTestIds.length) {
       await Test.update(
         { isDeleted: true, isPublished: false },
