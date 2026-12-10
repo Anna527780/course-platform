@@ -16,6 +16,7 @@ export default function AdminDashboard() {
   const [busyKey, setBusyKey] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [previewImage, setPreviewImage] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -35,6 +36,19 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (!previewImage) return;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setPreviewImage("");
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [previewImage]);
 
   const total = useMemo(
     () => data.courses.length + data.lessons.length + data.tests.length,
@@ -138,7 +152,7 @@ export default function AdminDashboard() {
                       <span>Отправлено: {new Date(item.updatedAt || item.createdAt).toLocaleDateString("ru-RU")}</span>
                     </div>
                     {activeTab === "courses" && item.imageUrl && (
-                      <div className="admin-material-details"><a href={"http://localhost:3000" + item.imageUrl} target="_blank" rel="noreferrer">Посмотреть обложку курса</a></div>
+                      <div className="admin-material-details"><button type="button" className="admin-preview-link" onClick={() => setPreviewImage("http://localhost:3000" + item.imageUrl)}>Посмотреть обложку курса</button></div>
                     )}
                     {activeTab === "lessons" && (
                       <details className="admin-content-preview">
@@ -148,7 +162,7 @@ export default function AdminDashboard() {
                     )}
                     {activeTab === "lessons" && (
                       <div className="admin-material-details">
-                        {item.imageUrl && <a href={"http://localhost:3000" + item.imageUrl} target="_blank" rel="noreferrer">Главное изображение</a>}
+                        {item.imageUrl && <button type="button" className="admin-preview-link" onClick={() => setPreviewImage("http://localhost:3000" + item.imageUrl)}>Главное изображение</button>}
                         {item.videoUrl && <a href={item.videoUrl.startsWith("/uploads/") ? "http://localhost:3000" + item.videoUrl : item.videoUrl} target="_blank" rel="noreferrer">Видео или ссылка</a>}
                         {(item.inlineImages || []).length > 0 && <span>Изображений в тексте: {item.inlineImages.length}</span>}
                       </div>
@@ -175,6 +189,13 @@ export default function AdminDashboard() {
             </div>
           )}
       </div>
+
+      {previewImage && (
+        <div className="admin-image-preview" role="dialog" aria-modal="true" aria-label="Просмотр изображения" onClick={() => setPreviewImage("")}>
+          <button type="button" className="admin-image-preview-close" aria-label="Закрыть просмотр" onClick={() => setPreviewImage("")}>×</button>
+          <img src={previewImage} alt="Обложка курса" onClick={(event) => event.stopPropagation()} />
+        </div>
+      )}
     </main>
   );
 }
