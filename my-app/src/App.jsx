@@ -7,6 +7,10 @@ import Profile from "./Profile";
 import ProfileSecurity from "./ProfileSecurity";
 import ProfileSubscriptions from "./ProfileSubscriptions";
 import ProfileNotifications from "./ProfileNotifications";
+import ProfileCertificates from "./ProfileCertificates";
+import ProfileSupport from "./ProfileSupport";
+import AdminUsersPage from "./AdminUsersPage";
+import AdminSupportPage from "./AdminSupportPage";
 import Header from "./Header";
 import TeacherDashboard from "./TeacherDashboard";
 import TeacherTestsPage from "./TeacherTestsPage";
@@ -61,9 +65,13 @@ function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/security" element={<ProfileSecurity />} />
               <Route path="/profile/notifications" element={<ProfileNotifications />} />
+              <Route path="/profile/certificates" element={userRole === "user" ? <ProfileCertificates /> : <Navigate to="/profile/security" replace />} />
+              <Route path="/profile/support" element={userRole !== "admin" ? <ProfileSupport /> : <Navigate to="/admin/support" replace />} />
               <Route path="/profile/subscriptions" element={userRole === "user" ? <ProfileSubscriptions /> : <Navigate to="/profile/security" replace />} />
               <Route path="/purchase-history" element={!["teacher", "admin"].includes(userRole) ? <PurchaseHistoryPage /> : <Navigate to="/" replace />} />
               <Route path="/admin" element={userRole === "admin" ? <AdminDashboard /> : <Navigate to="/" replace />} />
+              <Route path="/admin/users" element={userRole === "admin" ? <AdminUsersPage /> : <Navigate to="/" replace />} />
+              <Route path="/admin/support" element={userRole === "admin" ? <AdminSupportPage /> : <Navigate to="/" replace />} />
               <Route path="/teacher" element={["teacher", "admin"].includes(userRole) ? <TeacherDashboard /> : <Navigate to="/" replace />} />
               <Route path="/teacher/courses/:courseId/tests" element={["teacher", "admin"].includes(userRole) ? <TeacherTestsPage /> : <Navigate to="/" replace />} />
               <Route path="/teacher/courses/:courseId/edit" element={["teacher", "admin"].includes(userRole) ? <TeacherCourseEditor /> : <Navigate to="/" replace />} />
