@@ -2,7 +2,7 @@ const { Course, Lesson, Test, User, Question, AnswerOption, Notification } = req
 
 const pendingContent = async (_req, res) => {
   try {
-    const [courses, lessons, tests, deletions] = await Promise.all([
+    const [courses, deletions, lessons, tests] = await Promise.all([
       Course.findAll({
         where: { reviewStatus: "pending" },
         include: [{ model: User, as: "creator", attributes: ["id", "email", "nickname"] }],
