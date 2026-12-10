@@ -76,10 +76,10 @@ const reviewContent = async (req, res) => {
           userId,
           type: "course",
           title: "Курс удалён",
-          message: `Курс «${item.title}» удалён с платформы. Причина: ${reason}`,
+          message: `[course:${item.id}:deleted] Курс «${item.title}» удалён с платформы. Причина: ${reason}`,
           link: "/my-courses",
         }));
-        notifications.push({
+        if (item.createdById) notifications.push({
           userId: item.createdById,
           type: "moderation",
           title: "Удаление курса одобрено",
