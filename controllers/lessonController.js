@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
-const { Course, Lesson, Test, Enrollment } = require("../models");
+const { Course, Lesson, Test, Enrollment, Notification } = require("../models");
 
 const uploadsDirectory = path.resolve(__dirname, "../uploads");
 fs.mkdirSync(uploadsDirectory, { recursive: true });
@@ -73,7 +73,7 @@ const getLessons = async (req, res) => {
         isDeleted: false,
         ...(canEdit ? {} : { isPublished: true }),
       },
-      attributes: ["id", "courseId", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position", "isPublished", "reviewStatus", "moderationComment", "createdAt", "updatedAt"],
+      attributes: ["id", "courseId", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position", "isPublished", "reviewStatus", "moderationComment", "deletionRequestStatus", "deletionReason", "createdAt", "updatedAt"],
       order: [["position", "ASC"], ["id", "ASC"]],
     });
 
@@ -203,28 +203,54 @@ const deleteLesson = async (req, res) => {
     }
 
     const lesson = await Lesson.findOne({
-      where: { id: req.params.lessonId, courseId: course.id },
+      where: { id: req.params.lessonId, courseId: course.id, isDeleted: false },
     });
     if (!lesson) return res.status(404).json({ message: "Урок не найден" });
 
+    const reason = String(req.body?.reason || "").trim().slice(0, 2000);
+    if (!reason) return res.status(400).json({ message: "Укажите причину удаления урока" });
+
+    if (req.user.role !== "admin") {
+      if (lesson.deletionRequestStatus === "pending") {
+        return res.status(409).json({ message: "Запрос на удаление этого урока уже отправлен администратору" });
+      }
+      await lesson.update({ deletionRequestStatus: "pending", deletionReason: reason });
+      return res.json({ message: "Запрос на удаление урока отправлен администратору. Урок пока доступен студентам.", lesson });
+    }
+
+    const enrollments = await Enrollment.findAll({
+      where: { courseId: course.id, status: ["active", "completed"] },
+      attributes: ["userId"],
+    });
     const linkedTests = await Test.findAll({
       where: { lessonId: lesson.id, courseId: course.id, isDeleted: false },
-      attributes: ["id"],
     });
-    const linkedTestIds = linkedTests.map((test) => test.id);
-    const nextPosition = (Number(await Lesson.max("position", { where: { courseId: course.id } })) || 0) + 1;
-    await lesson.update({ isDeleted: true, isPublished: false, position: nextPosition });
-    if (linkedTestIds.length) {
+    await lesson.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved", deletionReason: reason });
+    if (linkedTests.length) {
       await Test.update(
-        { isDeleted: true, isPublished: false },
-        { where: { id: linkedTestIds } },
+        { isDeleted: true, isPublished: false, deletionRequestStatus: "approved", deletionReason: reason },
+        { where: { id: linkedTests.map((test) => test.id) } },
       );
     }
+
+    const notifications = enrollments.map(({ userId }) => ({
+      userId,
+      type: "course",
+      title: "Урок удалён",
+      message: `Урок «${lesson.title}» из курса «${course.title}» больше недоступен. Причина: ${reason}${linkedTests.length ? " Вместе с уроком удалён привязанный тест." : ""}`,
+      link: "/my-courses",
+    }));
+    if (course.createdById && course.createdById !== req.user.id) notifications.push({
+      userId: course.createdById,
+      type: "moderation",
+      title: "Урок удалён администратором",
+      message: `Администратор удалил урок «${lesson.title}». Причина: ${reason}`,
+      link: `/courses/${course.id}`,
+    });
+    if (notifications.length) await Notification.bulkCreate(notifications);
     res.json({
-      message: linkedTestIds.length
-        ? "Урок и привязанный к нему тест удалены. История попыток сохранена."
-        : "Урок удалён. История обучения сохранена.",
-      deletedTests: linkedTestIds.length,
+      message: "Урок удалён. История обучения и попытки по тестам сохранены.",
+      deletedTests: linkedTests.length,
     });
   } catch (error) {
     res.status(500).json({ message: "Не удалось удалить урок", error: error.message });
