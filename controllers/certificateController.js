@@ -59,12 +59,15 @@ const issue = async (req, res) => {
     const existing = await Certificate.findOne({ where: { userId: user.id, courseId: course.id } });
     if (existing) return res.status(409).json({ message: "Сертификат по этому курсу уже сформирован", certificate: existing });
 
-    const [lessonCount, passedTestCount, attempts] = await Promise.all([
+    const [lessonCount, attempts] = await Promise.all([
       LessonProgress.count({ where: { enrollmentId: enrollment.id } }),
-      TestAttempt.count({ where: { enrollmentId: enrollment.id, passed: true } }),
-      TestAttempt.findAll({ where: { enrollmentId: enrollment.id, passed: true }, attributes: ["percentage"] }),
+      TestAttempt.findAll({ where: { enrollmentId: enrollment.id, passed: true }, attributes: ["testId", "percentage"] }),
     ]);
-    const finalScore = attempts.length ? Math.round(attempts.reduce((sum, item) => sum + Number(item.percentage || 0), 0) / attempts.length) : 100;
+    const bestByTest = new Map();
+    for (const attempt of attempts) bestByTest.set(attempt.testId, Math.max(bestByTest.get(attempt.testId) || 0, Number(attempt.percentage || 0)));
+    const passedTestCount = bestByTest.size;
+    const scores = [...bestByTest.values()];
+    const finalScore = scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 100;
     const issuedAt = new Date();
     const certificate = await Certificate.create({
       userId: user.id, courseId: course.id, issuedById: req.user.id,
