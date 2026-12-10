@@ -1,0 +1,10 @@
+const express = require("express");
+const router = express.Router();
+const { authenticateToken, isAdmin } = require("../middleware/auth");
+const controller = require("../controllers/certificateController");
+router.use(authenticateToken);
+router.get("/", controller.listMine);
+router.put("/names", controller.saveNames);
+router.get("/admin/all", isAdmin, controller.adminList);
+router.post("/admin/:userId/:courseId/issue", isAdmin, controller.issue);
+module.exports = router;
