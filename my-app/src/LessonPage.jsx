@@ -310,7 +310,9 @@ export default function LessonPage() {
                   </div>}
                 </div>
 
-                {lesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {lesson.moderationComment}</p>}\n                {lesson.deletionRequestStatus === "pending" && <p className="lesson-moderation-comment">Запрос на удаление отправлен администратору. Урок пока не удалён.</p>}\n                {lesson.deletionRequestStatus === "rejected" && <p className="lesson-moderation-comment">Администратор отклонил запрос на удаление. Можно отправить его повторно.</p>}
+                {lesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {lesson.moderationComment}</p>}
+                {lesson.deletionRequestStatus === "pending" && <p className="lesson-moderation-comment">Запрос на удаление отправлен администратору. Урок пока не удалён.</p>}
+                {lesson.deletionRequestStatus === "rejected" && <p className="lesson-moderation-comment">Администратор отклонил запрос на удаление. Можно отправить его повторно.</p>}
                 {lesson.textContent && <LessonContent content={lesson.textContent} images={lesson.inlineImages || []} />}
 
                 {lesson.imageUrl && <img className="lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
