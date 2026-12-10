@@ -234,13 +234,19 @@ export default function LessonPage() {
   }, [loadPage]);
 
   const handleDelete = async (lesson) => {
-    if (!window.confirm(`Удалить урок «${lesson.title}»? Это действие нельзя отменить.`)) return;
+    const reason = window.prompt(`Укажите причину удаления урока «${lesson.title}». Для преподавателя запрос отправится администратору; администратор удаляет материал сразу. Студенты получат уведомление:`);
+    if (reason === null) return;
+    if (!reason.trim()) { setNotice("Для удаления необходимо указать причину."); return; }
     try {
-      await deleteLesson(courseId, lesson.id);
-      setLessons((current) => current.filter((item) => item.id !== lesson.id));
-      setNotice("Урок удалён");
+      const response = await deleteLesson(courseId, lesson.id, reason.trim());
+      if (role === "admin") {
+        setLessons((current) => current.filter((item) => item.id !== lesson.id));
+      } else {
+        setLessons((current) => current.map((item) => item.id === lesson.id ? { ...item, deletionRequestStatus: "pending", deletionReason: reason.trim() } : item));
+      }
+      setNotice(response.data?.message || (role === "admin" ? "Урок удалён" : "Запрос отправлен администратору"));
     } catch (err) {
-      setNotice(err.response?.data?.message || "Не удалось удалить урок");
+      setNotice(err.response?.data?.message || "Не удалось отправить запрос на удаление");
     }
   };
 
@@ -296,15 +302,15 @@ export default function LessonPage() {
                   <div className="lesson-number">{String(lesson.position).padStart(2, "0")}</div>
                   <div className="lesson-card-title">
                     <h2>{lesson.title}</h2>
-                    <span>{lesson.reviewStatus === "pending" ? "На модерации" : lesson.reviewStatus === "rejected" ? "Отклонён" : lesson.isPublished ? "Опубликован" : "Черновик"}</span>
+                    <span>{lesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : lesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : lesson.reviewStatus === "pending" ? "На модерации" : lesson.reviewStatus === "rejected" ? "Отклонён" : lesson.isPublished ? "Опубликован" : "Черновик"}</span>
                   </div>
                   {canManage && <div className="lesson-actions">
                     <button className="lesson-button subtle" onClick={() => openEdit(lesson)}>Изменить</button>
-                    <button className="lesson-button danger" onClick={() => handleDelete(lesson)}>Удалить</button>
+                    <button className="lesson-button danger" disabled={lesson.deletionRequestStatus === "pending"} onClick={() => handleDelete(lesson)}>{lesson.deletionRequestStatus === "pending" ? "Запрос отправлен" : lesson.deletionRequestStatus === "rejected" ? "Повторить запрос" : "Удалить"}</button>
                   </div>}
                 </div>
 
-                {lesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {lesson.moderationComment}</p>}
+                {lesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {lesson.moderationComment}</p>}\n                {lesson.deletionRequestStatus === "pending" && <p className="lesson-moderation-comment">Запрос на удаление отправлен администратору. Урок пока не удалён.</p>}\n                {lesson.deletionRequestStatus === "rejected" && <p className="lesson-moderation-comment">Администратор отклонил запрос на удаление. Можно отправить его повторно.</p>}
                 {lesson.textContent && <LessonContent content={lesson.textContent} images={lesson.inlineImages || []} />}
 
                 {lesson.imageUrl && <img className="lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
