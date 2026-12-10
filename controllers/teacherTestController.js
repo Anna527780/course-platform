@@ -80,7 +80,11 @@ const saveTest = async (req, res) => {
         await transaction.rollback();
         return res.status(404).json({ message: "Тест не найден" });
       }
-      await test.update({ lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: req.user.role === "admin" && isPublished === true, reviewStatus: req.user.role === "admin" ? "approved" : "pending", moderationComment: null }, { transaction });
+      if (test.deletionRequestStatus === "pending") {
+        await transaction.rollback();
+        return res.status(409).json({ message: "Нельзя редактировать тест, пока администратор рассматривает запрос на удаление" });
+      }
+      await test.update({ lessonId, title: title.trim(), description, passingScore: score, maxAttempts: maxAttempts ? Number(maxAttempts) : null, isPublished: req.user.role === "admin" && isPublished === true, reviewStatus: req.user.role === "admin" ? "approved" : "pending", moderationComment: null, deletionRequestStatus: null, deletionReason: null }, { transaction });
       const oldQuestions = await Question.findAll({ where: { testId: test.id }, attributes: ["id"], transaction });
       const ids = oldQuestions.map((item) => item.id);
       if (ids.length) await AnswerOption.destroy({ where: { questionId: ids }, transaction });
