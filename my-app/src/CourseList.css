@@ -205,15 +205,19 @@ body {
 /* --- МОДАЛЬНОЕ ОКНО --- */
 .modal-overlay {
   position: fixed;
-  top: 0;
+  top: 70px;
   left: 0;
   width: 100vw;
-  height: 100vh;
+  height: calc(100vh - 70px);
+  height: calc(100dvh - 70px);
+  box-sizing: border-box;
+  padding: 20px;
   background: rgba(0, 0, 0, 0.4);
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 1000;
+  overflow-y: auto;
+  z-index: 1999;
 }
 
 .modal-content {
@@ -222,10 +226,13 @@ body {
   border-radius: 16px;
   width: 100%;
   max-width: 650px;
-  max-height: 90vh;
+  max-height: calc(100vh - 110px);
+  max-height: calc(100dvh - 110px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
   position: relative;
+  margin: auto;
 }
 
 .modal-close {
@@ -429,3 +436,9 @@ body {
 .course-card-clickable:focus-visible { outline: 3px solid #b99be0; outline-offset: 3px; }
 .course-card-open-label { display:block; margin-top:10px; color:#7652a0; font-size:12px; font-weight:650; }
 .course-card-clickable:hover .course-card-open-label { color:#542b87; }
+
+
+@media (max-width: 600px) {
+  .modal-overlay { padding: 12px; }
+  .modal-content { padding: 28px 20px; border-radius: 12px; max-height: calc(100dvh - 94px); }
+}
