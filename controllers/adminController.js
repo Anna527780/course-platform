@@ -58,7 +58,7 @@ const reviewContent = async (req, res) => {
     }
     const item = await Model.findByPk(id);
     if (!item) return res.status(404).json({ message: "Материал не найден" });
-    if (item.reviewStatus !== "pending") {
+    if (type !== "deletions" && item.reviewStatus !== "pending") {
       return res.status(409).json({ message: "Материал уже рассмотрен или не ожидает проверки" });
     }
     if (type === "deletions") {
