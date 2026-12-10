@@ -5,8 +5,8 @@ import Breadcrumbs from "./Breadcrumbs";
 import ProfileSidebar from "./ProfileSidebar";
 import "./AccountPages.css";
 
-const iconFor = (type) => type === "moderation" ? "✎" : type === "security" ? "🔒" : "●";
-const labelFor = (type) => type === "moderation" ? "Модерация" : type === "security" ? "Безопасность" : "Системное";
+const iconFor = (type) => type === "moderation" ? "✎" : type === "security" ? "⌑" : type === "support" ? "✉" : type === "certificate" ? "★" : "●";
+const labelFor = (type) => type === "moderation" ? "Модерация" : type === "security" ? "Безопасность" : type === "support" ? "Техподдержка" : type === "certificate" ? "Сертификаты" : type === "admin" ? "Сообщение администратора" : "Системное";
 
 export default function ProfileNotifications() {
   const navigate = useNavigate();
