@@ -26,6 +26,7 @@ module.exports = (sequelize, DataTypes) => {
       isPublished: { type: DataTypes.BOOLEAN, defaultValue: false },
       isDeleted: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       deletionRequestStatus: { type: DataTypes.STRING(20), allowNull: true, defaultValue: null },
+      deletionReason: { type: DataTypes.TEXT, allowNull: true },
       reviewStatus: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "approved" },
       moderationComment: { type: DataTypes.TEXT, allowNull: true },
       imageUrl: DataTypes.STRING,
