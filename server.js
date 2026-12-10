@@ -84,7 +84,7 @@ io.on("connection", (socket) => {
     try {
       const id = Number(courseId);
       const course = await Course.findByPk(id);
-      if (!course) return acknowledge({ ok: false, message: "Курс не найден" });
+      if (!course || course.isDeleted) return acknowledge({ ok: false, message: "Курс не найден или удалён" });
 
       const isInstructor = socket.user.role === "admin" ||
         (socket.user.role === "teacher" && course.createdById === socket.user.id);
