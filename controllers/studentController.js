@@ -2,8 +2,9 @@
 
 const {
   Course, Lesson, Test, Question, AnswerOption, Enrollment,
-  LessonProgress, TestAttempt, AttemptAnswer, DemoPurchase,
+  LessonProgress, TestAttempt, AttemptAnswer, DemoPurchase, Notification,
 } = require("../models");
+const { Op } = require("sequelize");
 
 const getEnrollment = (userId, courseId) =>
   Enrollment.findOne({ where: { userId, courseId, status: ["active", "completed"] } });
@@ -54,6 +55,35 @@ const syncEnrollmentCompletion = async (enrollment, summary) => {
 
 const getMyCourses = async (req, res) => {
   try {
+    // Notify learners about courses that had already been removed before deletion notifications were introduced.
+    const removedEnrollments = await Enrollment.findAll({
+      where: { userId: req.user.id, status: ["active", "completed"] },
+      include: [{
+        model: Course,
+        as: "course",
+        where: { isDeleted: true },
+        required: true,
+        attributes: ["id", "title", "deletionReason"],
+      }],
+    });
+    for (const enrollment of removedEnrollments) {
+      const course = enrollment.course;
+      const marker = `[course:${course.id}:deleted]`;
+      const existingNotice = await Notification.findOne({
+        where: { userId: req.user.id, type: "course", message: { [Op.like]: `%${marker}%` } },
+        attributes: ["id"],
+      });
+      if (!existingNotice) {
+        await Notification.create({
+          userId: req.user.id,
+          type: "course",
+          title: "Курс удалён",
+          message: `${marker} Курс «${course.title}» больше недоступен. ${course.deletionReason ? "Причина: " + course.deletionReason : "Причина удаления не была сохранена."}`,
+          link: "/my-courses",
+        });
+      }
+    }
+
     const enrollments = await Enrollment.findAll({
       where: { userId: req.user.id, status: ["active", "completed"], isHidden: req.query.includeHidden === "true" },
       include: [{
