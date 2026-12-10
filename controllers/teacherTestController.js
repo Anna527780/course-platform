@@ -111,7 +111,7 @@ const deleteTest = async (req, res) => {
   try {
     const access = await findManageableCourse(req.params.courseId, req.user);
     if (access.error) return res.status(access.status).json({ message: access.error });
-    const test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id } });
+    const test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id, isDeleted: false } });
     if (!test) return res.status(404).json({ message: "Тест не найден" });
     await test.update({ isDeleted: true, isPublished: false });
     res.json({ message: "Тест удалён из обучения. История попыток сохранена." });
