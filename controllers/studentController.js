@@ -10,9 +10,9 @@ const getEnrollment = (userId, courseId) =>
 
 const getProgressSummary = async (enrollment) => {
   const [lessons, materialRecords, tests, passedAttempts] = await Promise.all([
-    Lesson.findAll({ where: { courseId: enrollment.courseId, isPublished: true }, attributes: ["id"] }),
+    Lesson.findAll({ where: { courseId: enrollment.courseId, isPublished: true, isDeleted: false }, attributes: ["id"] }),
     LessonProgress.findAll({ where: { enrollmentId: enrollment.id }, attributes: ["lessonId"] }),
-    Test.findAll({ where: { courseId: enrollment.courseId, isPublished: true }, attributes: ["id", "lessonId"] }),
+    Test.findAll({ where: { courseId: enrollment.courseId, isPublished: true, isDeleted: false }, attributes: ["id", "lessonId"] }),
     TestAttempt.findAll({ where: { enrollmentId: enrollment.id, passed: true }, attributes: ["testId"] }),
   ]);
   const materialIds = new Set(materialRecords.map((item) => item.lessonId));
@@ -60,6 +60,8 @@ const getMyCourses = async (req, res) => {
         model: Course,
         as: "course",
         attributes: ["id", "title", "description", "category", "level", "price", "duration", "imageUrl"],
+        where: { isDeleted: false },
+        required: true,
       }],
       order: [["enrolledAt", "DESC"]],
     });
@@ -167,9 +169,9 @@ const unhidePaidCourse = async (req, res) => {
 const getStudentCourse = async (req, res) => {
   try {
     const course = await Course.findByPk(req.params.courseId, {
-      attributes: ["id", "title", "description", "category", "level", "price", "duration", "imageUrl", "createdById", "isPublished"],
+      attributes: ["id", "title", "description", "category", "level", "price", "duration", "imageUrl", "createdById", "isPublished", "isDeleted"],
     });
-    if (!course) return res.status(404).json({ message: "Курс не найден" });
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс удалён или больше недоступен" });
 
     const isInstructor = Number(course.createdById) === Number(req.user.id) || req.user.role === "admin";
     if (!course.isPublished && !isInstructor) return res.status(404).json({ message: "Курс ещё не опубликован" });
@@ -246,7 +248,7 @@ const getStudentCourse = async (req, res) => {
 const enrollInCourse = async (req, res) => {
   try {
     const course = await Course.findByPk(req.params.courseId);
-    if (!course || !course.isPublished) return res.status(404).json({ message: "Курс не найден или ещё не опубликован" });
+    if (!course || course.isDeleted || !course.isPublished) return res.status(404).json({ message: "Курс не найден или больше недоступен" });
     const existingEnrollment = await getEnrollment(req.user.id, course.id);
     if (existingEnrollment) {
       if (existingEnrollment.isHidden) await existingEnrollment.update({ isHidden: false });
@@ -283,10 +285,10 @@ const completeLesson = async (req, res) => {
   try {
     const enrollment = await getEnrollment(req.user.id, Number(req.params.courseId));
     if (!enrollment) return res.status(403).json({ message: "Сначала запишитесь на курс" });
-    const course = await Course.findByPk(req.params.courseId, { attributes: ["isPublished"] });
-    if (!course?.isPublished) return res.status(404).json({ message: "Курс ещё не опубликован" });
+    const course = await Course.findByPk(req.params.courseId, { attributes: ["isPublished", "isDeleted"] });
+    if (!course?.isPublished || course.isDeleted) return res.status(404).json({ message: "Курс ещё не опубликован" });
     const lesson = await Lesson.findOne({
-      where: { id: req.params.lessonId, courseId: req.params.courseId, isPublished: true },
+      where: { id: req.params.lessonId, courseId: req.params.courseId, isPublished: true, isDeleted: false },
     });
     if (!lesson) return res.status(404).json({ message: "Опубликованный урок не найден" });
 
@@ -314,7 +316,7 @@ const submitTest = async (req, res) => {
   const transaction = await Test.sequelize.transaction();
   try {
     const test = await Test.findOne({
-      where: { id: req.params.testId, isPublished: true },
+      where: { id: req.params.testId, isPublished: true, isDeleted: false },
       include: [{
         model: Question, as: "questions",
         include: [{ model: AnswerOption, as: "options" }],
@@ -326,8 +328,8 @@ const submitTest = async (req, res) => {
       return res.status(404).json({ message: "Опубликованный тест не найден" });
     }
 
-    const course = await Course.findByPk(test.courseId, { attributes: ["isPublished"] });
-    if (!course?.isPublished) {
+    const course = await Course.findByPk(test.courseId, { attributes: ["isPublished", "isDeleted"] });
+    if (!course?.isPublished || course.isDeleted) {
       await transaction.rollback();
       return res.status(404).json({ message: "Курс ещё не опубликован" });
     }
