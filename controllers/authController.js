@@ -214,5 +214,6 @@ module.exports = {
   login,
   getProfile,
   updateProfile,
+  changePassword,
   updateUserRole,
 };
