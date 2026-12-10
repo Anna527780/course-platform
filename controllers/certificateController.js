@@ -49,6 +49,8 @@ const issue = async (req, res) => {
     const user = await User.findByPk(req.params.userId);
     const course = await Course.findByPk(req.params.courseId);
     if (!user || !course) return res.status(404).json({ message: "Пользователь или курс не найден" });
+    const courseTitleEn = String(req.body.courseTitleEn || "").trim();
+    if (!courseTitleEn || courseTitleEn.length > 255) return res.status(400).json({ message: "Укажите название курса на английском языке" });
     if (!user.certificateNameRu.trim() || !user.certificateNameEn.trim()) {
       return res.status(400).json({ message: "Студент должен заполнить имя и фамилию на русском и английском языках" });
     }
@@ -68,7 +70,7 @@ const issue = async (req, res) => {
       userId: user.id, courseId: course.id, issuedById: req.user.id,
       certificateNumber: "CP-" + issuedAt.getFullYear() + "-" + String(user.id).padStart(5, "0") + "-" + String(course.id).padStart(4, "0"),
       recipientNameRu: user.certificateNameRu, recipientNameEn: user.certificateNameEn,
-      courseTitle: course.title, completedAt: enrollment.completedAt || issuedAt, issuedAt,
+      courseTitle: course.title, courseTitleEn, completedAt: enrollment.completedAt || issuedAt, issuedAt,
       lessonCount, passedTestCount, finalScore,
     });
     const { Notification } = require("../models");
