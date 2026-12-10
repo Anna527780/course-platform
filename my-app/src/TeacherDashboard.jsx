@@ -33,9 +33,9 @@ export default function TeacherDashboard() {
   useEffect(() => { loadDashboard(); }, []);
 
   const handleDeleteCourse = async (course) => {
-    if (!window.confirm(`Удалить курс «${course.title}»? Это действие также удалит связанные учебные материалы.`)) return;
+    if (!window.confirm(`Отправить администратору запрос на удаление курса «${course.title}»? Курс останется доступен до решения администратора.`)) return;
     setActionError("");
-    try { await deleteCourse(course.id); await loadDashboard(); }
+    try { const response = await deleteCourse(course.id); setActionError(""); await loadDashboard(); }
     catch (err) { setActionError(err.response?.data?.message || "Не удалось удалить курс"); }
   };
 
@@ -59,19 +59,22 @@ export default function TeacherDashboard() {
           <Stat label="Средний прогресс" value={`${stats.averageProgress || 0}%`} />
         </section>
 
+        {actionError && <div className="teacher-alert">{actionError}</div>}
         <section className="teacher-section">
           <div className="teacher-section-heading"><div><h2>Мои курсы</h2><p>Содержание и активность по каждому курсу</p></div><Link className="teacher-secondary" to="/">+ Создать курс</Link></div>
           {data.courses.length === 0 ? <div className="teacher-empty"><h3>Пока нет созданных курсов</h3><p>Создайте курс в каталоге, чтобы начать добавлять уроки и тесты.</p><Link to="/">Перейти к курсам</Link></div> :
             <div className="teacher-course-list">{data.courses.map(course => (
               <article className="teacher-course-card" key={course.id}>
                 <div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.reviewStatus === "approved" ? "published" : course.reviewStatus === "pending" ? "pending" : course.reviewStatus === "rejected" ? "rejected" : ""}`}>{course.reviewStatus === "pending" ? "На модерации" : course.reviewStatus === "rejected" ? "Отклонён" : course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>{course.moderationComment && <p className="teacher-moderation-comment">Комментарий модератора: {course.moderationComment}</p>}
+                  {course.deletionRequestStatus === "pending" && <p className="teacher-moderation-comment">Запрос на удаление отправлен администратору. Курс пока не удалён.</p>}
+                  {course.deletionRequestStatus === "rejected" && <p className="teacher-moderation-comment">Администратор отклонил предыдущий запрос на удаление. При необходимости можно отправить его повторно.</p>}
                   <div className="teacher-course-metrics"><span>{course.lessonsCount} уроков</span><span>{course.testsCount} тестов</span><span>{course.studentsCount} студентов</span><span>{course.completedStudentsCount} завершили</span></div>
                 </div>
                 <div className="teacher-course-actions">
                   <Link to={`/courses/${course.id}`}>Уроки</Link>
                   <Link to={`/teacher/courses/${course.id}/tests`}>Тесты</Link>
                   <Link to={`/teacher/courses/${course.id}/edit`}>Изменить курс</Link>
-                  <button type="button" onClick={() => handleDeleteCourse(course)}>Удалить курс</button>
+                  <button type="button" disabled={course.deletionRequestStatus === "pending"} onClick={() => handleDeleteCourse(course)}>{course.deletionRequestStatus === "pending" ? "Запрос отправлен" : course.deletionRequestStatus === "rejected" ? "Повторить запрос" : "Удалить курс"}</button>
                 </div>
                 {course.students.length > 0 && <div className="teacher-progress-list"><h4>Прогресс студентов</h4>{course.students.slice(0, 5).map(student => <div className="teacher-progress-row" key={student.enrollmentId}><div className="teacher-student"><strong>{student.name}</strong><small>{student.email}</small></div><div className="teacher-progress-track"><span style={{ width: `${student.progress}%` }} /></div><b>{student.progress}%</b><small>{student.averageScore === null ? "Нет попыток" : `Тесты: ${student.averageScore}%`}</small></div>)}</div>}
               </article>
