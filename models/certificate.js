@@ -17,6 +17,7 @@ module.exports = (sequelize, DataTypes) => {
     recipientNameRu: { type: DataTypes.STRING(160), allowNull: false },
     recipientNameEn: { type: DataTypes.STRING(160), allowNull: false },
     courseTitle: { type: DataTypes.STRING(255), allowNull: false },
+    courseTitleEn: { type: DataTypes.STRING(255), allowNull: false },
     completedAt: { type: DataTypes.DATE, allowNull: false },
     issuedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     lessonCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
