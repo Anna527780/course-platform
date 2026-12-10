@@ -1,0 +1,83 @@
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "./api";
+import Breadcrumbs from "./Breadcrumbs";
+import ProfileSidebar from "./ProfileSidebar";
+import "./AccountPages.css";
+
+const iconFor = (type) => type === "moderation" ? "✎" : type === "security" ? "🔒" : "●";
+const labelFor = (type) => type === "moderation" ? "Модерация" : type === "security" ? "Безопасность" : "Системное";
+
+export default function ProfileNotifications() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const [profile, response] = await Promise.all([api.get("/auth/profile"), api.get("/notifications")]);
+      setUser(profile.data.user);
+      setNotifications(response.data.notifications || []);
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось загрузить уведомления");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const markAllRead = async () => {
+    setBusy(true);
+    try {
+      await api.patch("/notifications/read-all");
+      setNotifications(current => current.map(item => ({ ...item, isRead: true })));
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось обновить уведомления");
+    } finally { setBusy(false); }
+  };
+
+  const openNotification = async (item) => {
+    if (!item.isRead) {
+      try {
+        await api.patch(`/notifications/${item.id}/read`);
+        setNotifications(current => current.map(n => n.id === item.id ? { ...n, isRead: true } : n));
+      } catch (err) {
+        setError(err.response?.data?.message || "Не удалось отметить уведомление прочитанным");
+        return;
+      }
+    }
+    if (item.link) navigate(item.link);
+  };
+
+  const unread = notifications.filter(item => !item.isRead).length;
+
+  return <main className="account-layout">
+    <div style={{ width: "100%" }}>
+      <Breadcrumbs items={[{ label: "Профиль", to: "/profile" }, { label: "Уведомления" }]} />
+      <div className="account-layout" style={{ margin: "18px 0 0", padding: 0 }}>
+        <ProfileSidebar user={user} />
+        <section className="account-panel">
+          <div className="account-notifications-heading">
+            <div><h1>Уведомления</h1><p className="account-panel-subtitle">Сообщения администратора и важные события вашего аккаунта.</p></div>
+            {unread > 0 && <button className="account-primary" disabled={busy} onClick={markAllRead}>Отметить всё прочитанным</button>}
+          </div>
+          {error && <div className="account-message error">{error}</div>}
+          {loading ? <div className="account-empty">Загружаем уведомления…</div> :
+            notifications.length === 0 ? <div className="account-empty"><h2>Пока нет уведомлений</h2><p>Здесь появятся сообщения администратора и технические уведомления.</p></div> :
+              <div className="account-notification-list">
+                {notifications.map(item => <button type="button" key={item.id} className={"account-notification " + (item.isRead ? "read" : "unread")} onClick={() => openNotification(item)}>
+                  <span className="account-notification-icon">{iconFor(item.type)}</span>
+                  <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{item.message}</span>{item.link && <small className="account-notification-action">Перейти к материалу →</small>}</span>
+                  {!item.isRead && <span className="account-notification-dot" aria-label="Не прочитано" />}
+                </button>)}
+              </div>}
+        </section>
+      </div>
+    </div>
+  </main>;
+}
