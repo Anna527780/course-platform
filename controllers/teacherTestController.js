@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, Question, AnswerOption, TestAttempt } = require("../models");
+const { Course, Lesson, Test, Question, AnswerOption, TestAttempt, Enrollment, Notification } = require("../models");
 
 const findManageableCourse = async (courseId, user) => {
   const course = await Course.findByPk(courseId);
@@ -113,8 +113,39 @@ const deleteTest = async (req, res) => {
     if (access.error) return res.status(access.status).json({ message: access.error });
     const test = await Test.findOne({ where: { id: req.params.testId, courseId: access.course.id, isDeleted: false } });
     if (!test) return res.status(404).json({ message: "Тест не найден" });
-    await test.update({ isDeleted: true, isPublished: false });
-    res.json({ message: "Тест удалён из обучения. История попыток сохранена." });
+
+    const reason = String(req.body?.reason || "").trim().slice(0, 2000);
+    if (!reason) return res.status(400).json({ message: "Укажите причину удаления теста" });
+
+    if (req.user.role !== "admin") {
+      if (test.deletionRequestStatus === "pending") {
+        return res.status(409).json({ message: "Запрос на удаление этого теста уже отправлен администратору" });
+      }
+      await test.update({ deletionRequestStatus: "pending", deletionReason: reason });
+      return res.json({ message: "Запрос на удаление теста отправлен администратору. Тест пока доступен студентам.", test });
+    }
+
+    const enrollments = await Enrollment.findAll({
+      where: { courseId: access.course.id, status: ["active", "completed"] },
+      attributes: ["userId"],
+    });
+    await test.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved", deletionReason: reason });
+    const notifications = enrollments.map(({ userId }) => ({
+      userId,
+      type: "course",
+      title: "Тест удалён",
+      message: `Тест «${test.title}» из курса «${access.course.title}» больше недоступен. Причина: ${reason}`,
+      link: "/my-courses",
+    }));
+    if (access.course.createdById && access.course.createdById !== req.user.id) notifications.push({
+      userId: access.course.createdById,
+      type: "moderation",
+      title: "Тест удалён администратором",
+      message: `Администратор удалил тест «${test.title}». Причина: ${reason}`,
+      link: `/teacher/courses/${access.course.id}/tests`,
+    });
+    if (notifications.length) await Notification.bulkCreate(notifications);
+    res.json({ message: "Тест удалён. История попыток сохранена." });
   } catch (error) {
     res.status(500).json({ message: "Не удалось удалить тест", error: error.message });
   }
