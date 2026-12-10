@@ -30,7 +30,12 @@ export const updateCourse = (id, formData) =>
     headers: { "Content-Type": "multipart/form-data" },
   });
 
-export const deleteCourse = (id, reason) => api.delete(`/courses/${id}`, { data: { reason } });
+export const deleteCourse = (id, reason) => {
+  const deletionReason = reason === undefined ? window.prompt("Укажите причину удаления курса:") : reason;
+  if (deletionReason === null) return Promise.reject(new Error("Удаление отменено"));
+  if (!String(deletionReason || "").trim()) return Promise.reject(new Error("Укажите причину удаления курса"));
+  return api.delete(`/courses/${id}`, { data: { reason: String(deletionReason).trim() } });
+};
 
 export const fetchLessons = (courseId) =>
   api.get(`/courses/${courseId}/lessons`);
