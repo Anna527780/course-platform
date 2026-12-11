@@ -56,7 +56,7 @@ export default function CourseOverviewPage({ userRole }) {
   };
 
   if (loading) return <main className="course-overview-page"><div className="course-overview-state">Загружаем информацию о курсе…</div></main>;
-  if (error && !data) return <main className="course-overview-page"><div className="course-overview-state"><h2>Не удалось открыть курс</h2><p>{error}</p><button onClick={load}>Повторить</button><Link to="/">Вернуться к курсам</Link></div></main>;
+  if (error && !data) return <main className="course-overview-page"><div className="course-overview-state"><h2>Не удалось открыть курс</h2><p>{error}</p><div className="course-error-actions"><button type="button" onClick={load}>Повторить</button><Link to="/">Вернуться к курсам</Link></div></div></main>;
   if (!data) return null;
 
   const { course, lessons = [], enrollment, isInstructor } = data;
