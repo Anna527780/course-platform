@@ -4,12 +4,13 @@ const courseController = require("../controllers/courseController");
 const { upload } = require("../controllers/courseController");
 const {
   authenticateToken,
+  optionalAuthenticateToken,
   isTeacherOrAdmin,
   canManageCourse,
 } = require("../middleware/auth");
 
-router.get("/", authenticateToken, courseController.getAllCourses);
-router.get("/:id", authenticateToken, courseController.getCourseById);
+router.get("/", optionalAuthenticateToken, courseController.getAllCourses);
+router.get("/:id", optionalAuthenticateToken, courseController.getCourseById);
 router.post(
   "/",
   authenticateToken,
