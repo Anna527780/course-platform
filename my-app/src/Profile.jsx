@@ -59,6 +59,7 @@ const Profile = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       setSaved(true);
+      window.dispatchEvent(new Event("profile-updated"));
 
       // Сохраняем имя (ник) в localStorage при успешном сохранении
       if (userData.nickname) {
