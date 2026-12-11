@@ -8,18 +8,18 @@
 .purchase-history-card{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:21px 23px;border:1px solid #e9def5;border-radius:14px;background:#fff}
 .purchase-history-course{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .purchase-history-course h2{margin:0;font-size:17px}
-.purchase-history-course span{padding:4px 8px;border-radius:6px;background:#f1eafa;color:#68439a;font-size:10px;font-weight:700}
+.purchase-history-course span{padding:4px 8px;border-radius:6px;background:#f1eafa;color:var(--brand-primary, #6a1b9a);font-size:10px;font-weight:700}
 .purchase-history-meta{display:grid;gap:6px;margin-top:12px;color:#887d93;font-size:11px}
 .purchase-history-meta strong{color:#51445f;font-weight:600}
 .purchase-history-side{display:grid;justify-items:end;gap:8px;flex-shrink:0}
 .purchase-history-amount{font-size:19px;color:#30243e}
 .purchase-history-status{padding:5px 9px;border-radius:20px;background:#eaf7ef;color:#27834c;font-size:10px;font-weight:700}
-.purchase-history-side a{color:#7145a6;font-size:12px;font-weight:700;text-decoration:none}
+.purchase-history-side a{color:var(--brand-primary, #6a1b9a);font-size:12px;font-weight:700;text-decoration:none}
 .purchase-history-side a:hover{text-decoration:underline}
 .purchase-history-empty,.purchase-history-state{padding:48px 20px;border:1px dashed #dfd0ee;border-radius:15px;background:#fff;text-align:center;color:#82758e}
 .purchase-history-empty h2{margin:0 0 7px;color:#30243e;font-size:20px}
 .purchase-history-empty p{margin:0 0 17px;font-size:13px}
-.purchase-history-empty a{display:inline-block;padding:10px 15px;border-radius:8px;background:#7c3aed;color:#fff;text-decoration:none;font-size:12px;font-weight:700}
+.purchase-history-empty a{display:inline-block;padding:10px 15px;border-radius:8px;background:var(--brand-primary, #6a1b9a);color:#fff;text-decoration:none;font-size:12px;font-weight:700}
 .purchase-history-error{padding:12px;border-radius:9px;background:#fff0f0;color:#a12b2b;font-size:13px}
 .purchase-history-note{margin-top:18px;color:#93879e;font-size:11px;line-height:1.5}
 @media(max-width:650px){.purchase-history-page{padding:24px 13px 50px}.purchase-history-card{align-items:flex-start;flex-direction:column;padding:18px}.purchase-history-side{justify-items:start}.purchase-history-meta{overflow-wrap:anywhere}}
