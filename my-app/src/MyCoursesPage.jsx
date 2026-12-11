@@ -108,7 +108,7 @@ export default function MyCoursesPage() {
                     <div className="my-course-actions">
                       <button onClick={() => navigate(`/learn/${item.course.id}`)}>{item.status === "completed" ? "Просмотреть курс" : "Продолжить обучение"}</button>
                       <Link to={`/course/${item.course.id}`}>Страница курса</Link>
-                      <button className={(item.isPurchased || Number(item.course.price) > 0) ? "my-course-hide" : "my-course-leave"} disabled={actionId === item.course.id} onClick={() => handleCourseAction(item)}>{actionId === item.course.id ? "Сохраняем…" : showHidden ? "Вернуть в мои курсы" : (item.isPurchased || Number(item.course.price) > 0) ? "Скрыть из списка" : "Покинуть курс"}</button>
+                      {(showHidden || item.status !== "completed" || item.isPurchased || Number(item.course.price) > 0) && <button className={(item.isPurchased || Number(item.course.price) > 0) ? "my-course-hide" : "my-course-leave"} disabled={actionId === item.course.id} onClick={() => handleCourseAction(item)}>{actionId === item.course.id ? "Сохраняем…" : showHidden ? "Вернуть в мои курсы" : (item.isPurchased || Number(item.course.price) > 0) ? "Скрыть из списка" : "Покинуть курс"}</button>}
                     </div>
                   </div>
                 </article>
