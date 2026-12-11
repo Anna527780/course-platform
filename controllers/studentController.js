@@ -1,7 +1,7 @@
 "use strict";
 
 const {
-  Course, Lesson, Test, Question, AnswerOption, Enrollment,
+  User, Course, Lesson, Test, Question, AnswerOption, Enrollment,
   LessonProgress, TestAttempt, AttemptAnswer, DemoPurchase, Notification,
 } = require("../models");
 const { Op } = require("sequelize");
