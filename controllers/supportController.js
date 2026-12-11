@@ -1,3 +1,4 @@
+const direct = require("./directMessageController");
 "use strict";
 const { SupportMessage, User, Notification, Course, Enrollment } = require("../models");
 const { fn, col, Op } = require("sequelize");
@@ -155,6 +156,7 @@ const unreadCount = async (req, res) => {
     } else if (role === "admin") {
       count = await SupportMessage.count({ where: { courseId: null, senderRole: "user", isReadByAdmin: false } });
     }
+    if (role !== "admin") count += await direct.unread(req.user.id);
     res.json({ count, courseCounts });
   } catch (error) {
     console.error("Support unread count error:", error);
@@ -228,6 +230,7 @@ const inbox = async (req,res) => {
         return add({userId:e.userId,courseId:c.id},p,c.title,role==="teacher"?"/teacher/courses/"+c.id+"/students/"+e.userId+"/chat":"/learn/"+c.id+"/chat",role==="teacher"?"isReadByTeacher":"isReadByUser",role==="teacher"?"user":"teacher","course-"+c.id+"-"+e.userId);
       }));
     }
+    if (role !== "admin") threads.push(...await direct.threads(id));
     threads.sort((a,b)=>new Date(b.lastMessageAt||0)-new Date(a.lastMessageAt||0));
     res.json({threads});
   }catch(error){console.error("Inbox:",error);res.status(500).json({message:"Не удалось загрузить диалоги"});}
