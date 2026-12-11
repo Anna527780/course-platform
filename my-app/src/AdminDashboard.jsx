@@ -86,7 +86,7 @@ export default function AdminDashboard() {
         setError("Для отклонения необходимо указать причину.");
         return;
       }
-    } else if (!window.confirm(["deletions", "lesson-deletions", "test-deletions"].includes(type) ? "Подтвердить удаление материала? История обучения и результаты студентов сохранятся." : "Одобрить материал и опубликовать его для студентов?")) {
+    } else if (["deletions", "lesson-deletions", "test-deletions"].includes(type) && !window.confirm("Подтвердить удаление материала? История обучения и результаты студентов сохранятся.")) {
       return;
     }
 
