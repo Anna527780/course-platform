@@ -103,7 +103,7 @@ export default function CourseDialogue() {
       ? [{ label: "Кабинет преподавателя", to: "/teacher" }, { label: thread?.course?.title || "Курс", to: back }, { label: "Диалог со студентом" }]
       : [{ label: "Мои курсы", to: "/my-courses" }, { label: thread?.course?.title || "Курс", to: back }, { label: "Преподаватель" }]} />
     <section className="course-dialogue-card">
-      <header className="course-dialogue-header"><Link to={back} className="course-dialogue-back">← Назад</Link><div><span className="course-dialogue-eyebrow">ЛИЧНАЯ ПЕРЕПИСКА ПО КУРСУ</span><h1>{personName}</h1><p>{thread?.course?.title || "Загрузка курса…"}</p></div><span className="course-dialogue-avatar">{personName.slice(0,1).toUpperCase()}</span></header>
+      <header className="course-dialogue-header"><Link to="/messages" className="course-dialogue-back">← Назад</Link><div><span className="course-dialogue-eyebrow">ЛИЧНАЯ ПЕРЕПИСКА ПО КУРСУ</span><h1>{personName}</h1><p>{thread?.course?.title || "Загрузка курса…"}</p></div><span className="course-dialogue-avatar">{personName.slice(0,1).toUpperCase()}</span></header>
       {error && <div className="course-dialogue-error">{error}</div>}
       <div className="course-dialogue-messages">
         {loading ? <div className="course-dialogue-empty">Загружаем переписку…</div> : messages.length === 0
