@@ -5,14 +5,19 @@ import api from "./api";
 const Header = ({ isAuthenticated, userRole, onLogout }) => {
   const [userInitial, setUserInitial] = useState("П");
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const location = useLocation();
 
   const loadUnread = useCallback(async () => {
-    if (!isAuthenticated) { setUnreadCount(0); return; }
+    if (!isAuthenticated) { setUnreadCount(0); setUnreadMessages(0); return; }
     try {
-      const { data } = await api.get("/notifications/unread-count");
-      setUnreadCount(Number(data.count) || 0);
-    } catch { /* Ошибка счётчика не должна блокировать навигацию. */ }
+      const [notifications, messages] = await Promise.all([
+        api.get("/notifications/unread-count"),
+        api.get("/support/unread-count"),
+      ]);
+      setUnreadCount(Number(notifications.data.count) || 0);
+      setUnreadMessages(Number(messages.data.count) || 0);
+    } catch { /* Ошибка счётчиков не должна блокировать навигацию. */ }
   }, [isAuthenticated]);
 
   useEffect(() => {
@@ -38,6 +43,12 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
       </div>
       <div style={{ display: "flex", gap: "15px", alignItems: "center", fontSize: "15px" }}>
         {isAuthenticated ? <>
+          <Link to={userRole === "admin" ? "/admin/support" : userRole === "teacher" ? "/teacher" : "/my-courses"} title={unreadMessages ? `Непрочитанных сообщений: ${unreadMessages}` : "Сообщения"} aria-label="Сообщения" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "50%", backgroundColor: "white", color: "#6a1b9a", textDecoration: "none" }}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" />
+            </svg>
+            {unreadMessages > 0 && <span style={{ position: "absolute", top: -5, right: -5, minWidth: 17, height: 17, padding: "0 3px", borderRadius: 10, background: "#ff3b55", border: "2px solid white", color: "white", fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
+          </Link>
           <Link to="/profile/notifications" title={unreadCount ? `Непрочитанных уведомлений: ${unreadCount}` : "Уведомления"} aria-label="Уведомления" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "50%", backgroundColor: "white", color: "#6a1b9a", textDecoration: "none" }}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
