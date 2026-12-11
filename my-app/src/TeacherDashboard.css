@@ -58,3 +58,5 @@
 .teacher-status.rejected{background:#fff0f0;color:#a33b3b}
 .teacher-moderation-comment{margin:9px 0 0!important;padding:9px 11px;border-left:3px solid #c45b5b;background:#fff6f6;color:#984343!important;font-size:12px!important;line-height:1.5}
 .teacher-moderation-hint{margin:10px 0;padding:11px 13px;border-left:3px solid #9b78c9;background:#f7f2fc;color:#6f5b84;font-size:12px;line-height:1.5}
+
+.teacher-course-actions a{display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;background:#f5effc;color:#7041a7;text-decoration:none}.teacher-course-actions a:hover{background:#ece0fa}
