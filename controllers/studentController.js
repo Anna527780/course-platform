@@ -53,16 +53,15 @@ const syncEnrollmentCompletion = async (enrollment, summary) => {
     const existingCertificate = await Certificate.findOne({ where: { userId: enrollment.userId, courseId: enrollment.courseId } });
     if (!existingCertificate) {
       const { User } = require("../models");
-      const [admins, student, course] = await Promise.all([
-        User.findAll({ where: { role: "admin" }, attributes: ["id"] }),
+      const [student, course] = await Promise.all([
         User.findByPk(enrollment.userId, { attributes: ["email", "nickname"] }),
-        Course.findByPk(enrollment.courseId, { attributes: ["title"] }),
+        Course.findByPk(enrollment.courseId, { attributes: ["id", "title", "createdById"] }),
       ]);
-      if (admins.length) await Notification.bulkCreate(admins.map(admin => ({
-        userId: admin.id, type: "certificate", title: "Студент завершил курс",
-        message: "Студент " + (student?.nickname || student?.email || ("ID " + enrollment.userId)) + " завершил курс «" + (course?.title || "Курс") + "». Проверьте данные имени и сформируйте сертификат.",
-        link: "/admin/users",
-      })));
+      if (course?.createdById) await Notification.create({
+        userId: course.createdById, type: "certificate", title: "Студент завершил курс",
+        message: "Студент " + (student?.nickname || student?.email || ("ID " + enrollment.userId)) + " завершил курс «" + (course.title || "Курс") + "». Проверьте результаты и отправьте запрос администратору на выдачу сертификата.",
+        link: "/teacher/courses/" + course.id + "/students",
+      });
     }
   } else if (!summary.isCourseCompleted && enrollment.status === "completed") {
     await enrollment.update({ status: "active", completedAt: null });
