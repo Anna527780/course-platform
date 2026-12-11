@@ -33,6 +33,10 @@ export default function CourseOverviewPage() {
   useEffect(() => { load(); }, [courseId]);
 
   const enroll = async () => {
+    if (!localStorage.getItem("token")) {
+      navigate("/login", { state: { from: `/course/${courseId}` } });
+      return;
+    }
     setBusy(true);
     setError("");
     try {
