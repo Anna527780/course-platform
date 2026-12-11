@@ -47,9 +47,9 @@ body {
 }
 
 .category-pill.active {
-  background: #8B5CF6;
+  background: var(--brand-primary, #6a1b9a);
   color: white;
-  border-color: #8B5CF6;
+  border-color: var(--brand-primary, #6a1b9a);
 }
 
 /* Поиск */
@@ -89,7 +89,7 @@ body {
 }
 
 .btn-primary {
-  background-color: #8B5CF6;
+  background-color: var(--brand-primary, #6a1b9a);
   color: white;
   border: none;
   padding: 12px 24px;
@@ -101,7 +101,7 @@ body {
 }
 
 .btn-primary:hover {
-  background-color: #7c3aed;
+  background-color: var(--brand-primary, #6a1b9a);
 }
 
 /* Сетка карточек */
@@ -284,7 +284,7 @@ body {
 }
 
 .form-input:focus {
-  border-color: #8B5CF6;
+  border-color: var(--brand-primary, #6a1b9a);
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
 }
 
@@ -328,7 +328,7 @@ body {
 .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #8B5CF6; /* Фиолетовый акцент */
+  color: var(--brand-primary, #6a1b9a); /* Фиолетовый акцент */
 }
 
 .stat-label {
@@ -393,7 +393,7 @@ body {
 }
 .course-action-enroll:hover { background: #deefe3; }
 .course-action-lessons {
-  color: #68439a;
+  color: var(--brand-primary, #6a1b9a);
   background: #f1eafa;
   border-color: #e9def5;
 }
@@ -418,7 +418,7 @@ body {
 }
 .course-manage-button:hover {
   background: #f2edf7;
-  color: #65418f;
+  color: var(--brand-primary, #6a1b9a);
 }
 .course-manage-delete { color: #a66b6b; }
 .course-manage-delete:hover {
@@ -434,8 +434,8 @@ body {
 
 .course-card-clickable { cursor: pointer; }
 .course-card-clickable:focus-visible { outline: 3px solid #b99be0; outline-offset: 3px; }
-.course-card-open-label { display:block; margin-top:10px; color:#7652a0; font-size:12px; font-weight:650; }
-.course-card-clickable:hover .course-card-open-label { color:#542b87; }
+.course-card-open-label { display:block; margin-top:10px; color:var(--brand-primary, #6a1b9a); font-size:12px; font-weight:650; }
+.course-card-clickable:hover .course-card-open-label { color:var(--brand-hover, #531477); }
 
 
 @media (max-width: 600px) {
@@ -534,7 +534,7 @@ body {
 }
 .category-select:hover { border-color: #b99be0; }
 .category-select:focus {
-  border-color: #8b5cf6;
+  border-color: var(--brand-primary, #6a1b9a);
   box-shadow: 0 0 0 3px rgba(139, 92, 246, .12);
 }
 .category-select-chevron {
@@ -545,10 +545,10 @@ body {
   width: 9px;
   height: 9px;
   flex: 0 0 9px;
-  border-right: 1.8px solid #7950ad;
-  border-bottom: 1.8px solid #7950ad;
+  border-right: 1.8px solid var(--brand-primary, #6a1b9a);
+  border-bottom: 1.8px solid var(--brand-primary, #6a1b9a);
   transform: rotate(45deg) translate(-2px, -2px);
-  color: #7145a6;
+  color: var(--brand-primary, #6a1b9a);
   pointer-events: none;
 }
 @media (min-width: 761px) and (max-width: 1024px) {
@@ -599,15 +599,15 @@ body {
 }
 .category-select-trigger:focus-visible {
   outline: none;
-  border-color: #8b5cf6;
+  border-color: var(--brand-primary, #6a1b9a);
   box-shadow: 0 0 0 3px rgba(139, 92, 246, .13);
 }
 .category-select-chevron {
   width: 9px;
   height: 9px;
   flex: 0 0 9px;
-  border-right: 1.8px solid #7950ad;
-  border-bottom: 1.8px solid #7950ad;
+  border-right: 1.8px solid var(--brand-primary, #6a1b9a);
+  border-bottom: 1.8px solid var(--brand-primary, #6a1b9a);
   transform: rotate(45deg) translateY(-2px);
   transition: transform .18s ease;
 }
@@ -649,14 +649,14 @@ body {
 .category-select-option:focus-visible {
   outline: none;
   background: #f7f1fc;
-  color: #6b2da0;
+  color: var(--brand-primary, #6a1b9a);
 }
 .category-select-option.selected {
   background: #f2eafb;
-  color: #6b2da0;
+  color: var(--brand-primary, #6a1b9a);
   font-weight: 650;
 }
-.category-option-check { color: #7b42b5; font-weight: 800; }
+.category-option-check { color: var(--brand-primary, #6a1b9a); font-weight: 800; }
 @keyframes category-menu-in {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -709,3 +709,19 @@ body {
     margin-bottom: 22px;
   }
 }
+
+/* Catalog layout: use available screen width without stretching cards excessively. */
+.main-wrapper { max-width:none; margin:24px 32px; border-radius:0; box-shadow:none; background:transparent; overflow:visible; }
+.main-wrapper .page-container { padding:0; }
+.category-desktop-options .category-pill { border-radius:8px; }
+.search-section { max-width:520px; margin-bottom:24px; }
+.search-input { background:#fff; border:1px solid #ded5e5; border-radius:8px; }
+.search-input:focus { background:#fff; border-color:var(--brand-primary); }
+.stats-container { gap:12px; margin-bottom:24px; }
+.stat-card { background:#fff; border:1px solid #e5dce9; border-radius:8px; }
+.course-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:20px; }
+.course-card { background:#fff; border:1px solid #e5dce9; border-radius:10px; box-sizing:border-box; }
+.course-card:hover { transform:none; border-color:#c7b1d4; }
+.card-tags .tag { background:var(--brand-soft); color:var(--brand-primary); }
+@media(max-width:1024px){.main-wrapper{margin:24px;}}
+@media(max-width:640px){.main-wrapper{margin:16px 12px;}.search-section{max-width:none;}.course-grid{gap:14px;}}
