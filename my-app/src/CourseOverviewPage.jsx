@@ -48,7 +48,7 @@ export default function CourseOverviewPage({ userRole }) {
       setError(err.response?.data?.message || "Не удалось удалить материал");
     } finally { setBusy(false); }
   };
-  const deleteButton = (type, item, label) => <button type="button" disabled={busy} style={{color:"#a12638",background:"#fff",border:"1px solid #e8bdc5",borderRadius:6,padding:"8px 12px",cursor:busy?"default":"pointer",marginLeft:"auto"}} onClick={() => removeMaterial(type,item)}>{label}</button>;
+  const deleteButton = (type, item, label) => <button type="button" disabled={busy} className="course-moderation-delete" onClick={() => removeMaterial(type,item)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>{label}</button>;
 
   const enroll = async () => {
     if (userRole === "teacher") return;
@@ -87,8 +87,8 @@ export default function CourseOverviewPage({ userRole }) {
           {course.imageUrl ? <img src={mediaUrl(course.imageUrl)} alt="" /> : <div className="course-overview-placeholder" />}
           <div className="course-overview-hero-content">
             <span className="course-overview-eyebrow">ОНЛАЙН-КУРС</span>
-            <h1>{course.title}</h1>
-            {userRole === "admin" && deleteButton("deletions", course, "Удалить курс")}
+            <div className="course-overview-title-row"><h1>{course.title}</h1>
+            {userRole === "admin" && deleteButton("deletions", course, "Удалить курс")}</div>
             <div className="course-overview-tags">
               {course.category && <span>{course.category}</span>}
               {course.level && <span>{course.level}</span>}
