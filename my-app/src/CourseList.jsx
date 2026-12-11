@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchCourses, addCourse, fetchProfile } from "./api";
 import "./CourseList.css";
@@ -22,6 +22,8 @@ export default function CourseList() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("Все направления");
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+  const categoryDropdownRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -53,6 +55,23 @@ export default function CourseList() {
     fetchProfile()
       .then((response) => setCanCreate(["teacher", "admin"].includes(response.data.user.role)))
       .catch(() => setCanCreate(false));
+  }, []);
+
+  useEffect(() => {
+    const closeCategoryMenu = (event) => {
+      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(event.target)) {
+        setIsCategoryOpen(false);
+      }
+    };
+    const handleCategoryKey = (event) => {
+      if (event.key === "Escape") setIsCategoryOpen(false);
+    };
+    document.addEventListener("pointerdown", closeCategoryMenu);
+    document.addEventListener("keydown", handleCategoryKey);
+    return () => {
+      document.removeEventListener("pointerdown", closeCategoryMenu);
+      document.removeEventListener("keydown", handleCategoryKey);
+    };
   }, []);
 
   useEffect(() => {
@@ -148,22 +167,41 @@ export default function CourseList() {
 
         <div className="page-container">
           <div className="categories-row">
-            <label className="category-filter-label" htmlFor="course-category">
+            <span className="category-filter-label" id="course-category-label">
               Направление обучения
-            </label>
-            <div className="category-select-wrap">
-              <select
-                id="course-category"
-                className="category-select"
-                value={activeCategory}
-                onChange={(e) => setActiveCategory(e.target.value)}
-                aria-label="Фильтр по направлению обучения"
+            </span>
+            <div className="category-select-wrap" ref={categoryDropdownRef}>
+              <button
+                type="button"
+                className={`category-select-trigger ${isCategoryOpen ? "is-open" : ""}`}
+                aria-labelledby="course-category-label"
+                aria-haspopup="listbox"
+                aria-expanded={isCategoryOpen}
+                onClick={() => setIsCategoryOpen((open) => !open)}
               >
-                {ALL_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-              <span className="category-select-chevron" aria-hidden="true">⌄</span>
+                <span>{activeCategory}</span>
+                <span className="category-select-chevron" aria-hidden="true" />
+              </button>
+              {isCategoryOpen && (
+                <div className="category-select-menu" role="listbox" aria-label="Направления обучения">
+                  {ALL_CATEGORIES.map((cat) => (
+                    <button
+                      type="button"
+                      key={cat}
+                      role="option"
+                      aria-selected={activeCategory === cat}
+                      className={`category-select-option ${activeCategory === cat ? "selected" : ""}`}
+                      onClick={() => {
+                        setActiveCategory(cat);
+                        setIsCategoryOpen(false);
+                      }}
+                    >
+                      <span>{cat}</span>
+                      {activeCategory === cat && <span className="category-option-check" aria-hidden="true">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
