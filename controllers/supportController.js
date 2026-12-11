@@ -64,9 +64,10 @@ const courseStudentMessages = async (req, res) => {
     if (!enrollment) return res.status(403).json({ message: "Переписка доступна только записанным на курс студентам" });
     if (!course.createdById) return res.status(404).json({ message: "У курса пока не указан преподаватель" });
     const messages = await SupportMessage.findAll({ where: { userId: req.user.id, courseId: course.id }, order: [["createdAt", "ASC"]] });
+    const visibleMessages = messages.map(item => ({ ...item.toJSON(), reactions: (item.reactions || []).map(reaction => ({ ...reaction, mine: Number(reaction.userId) === Number(req.user.id) })) }));
     await SupportMessage.update({ isReadByUser: true }, { where: { userId: req.user.id, courseId: course.id, senderRole: "teacher", isReadByUser: false } });
     const teacher = await User.findByPk(course.createdById, { attributes: ["id", "nickname", "email"] });
-    res.json({ course: { id: course.id, title: course.title }, teacher, messages });
+    res.json({ course: { id: course.id, title: course.title }, teacher, messages: visibleMessages });
   } catch (error) { console.error("Course student messages:", error); res.status(500).json({ message: "Не удалось загрузить переписку" }); }
 };
 
@@ -95,8 +96,9 @@ const teacherCourseMessages = async (req, res) => {
     const enrollment = await Enrollment.findOne({ where: { userId: student.id, courseId: course.id, status: ["active", "completed"] } });
     if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
     const messages = await SupportMessage.findAll({ where: { userId: student.id, courseId: course.id }, order: [["createdAt", "ASC"]] });
+    const visibleMessages = messages.map(item => ({ ...item.toJSON(), reactions: (item.reactions || []).map(reaction => ({ ...reaction, mine: Number(reaction.userId) === Number(req.user.id) })) }));
     await SupportMessage.update({ isReadByTeacher: true }, { where: { userId: student.id, courseId: course.id, senderRole: "user", isReadByTeacher: false } });
-    res.json({ course: { id: course.id, title: course.title }, student, messages });
+    res.json({ course: { id: course.id, title: course.title }, student, messages: visibleMessages });
   } catch (error) { console.error("Teacher course messages:", error); res.status(500).json({ message: "Не удалось загрузить переписку" }); }
 };
 
@@ -178,4 +180,38 @@ const toggleTeacherMessagePin = async (req, res) => {
   }
 };
 
-module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount, toggleTeacherMessagePin };
+
+const toggleCourseMessageReaction = async (req, res) => {
+  try {
+    const allowed = ["👍", "❤️", "😂", "👏", "🙏"];
+    const emoji = String(req.body.emoji || "");
+    if (!allowed.includes(emoji)) return res.status(400).json({ message: "Эта реакция недоступна" });
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден" });
+    const isTeacher = req.user.role === "teacher" || req.user.role === "admin";
+    let studentId;
+    if (isTeacher) {
+      if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Нет доступа к курсу" });
+      studentId = Number(req.params.studentId);
+      const enrollment = await Enrollment.findOne({ where: { userId: studentId, courseId: course.id, status: ["active", "completed"] } });
+      if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
+    } else {
+      studentId = Number(req.user.id);
+      const enrollment = await Enrollment.findOne({ where: { userId: studentId, courseId: course.id, status: ["active", "completed"] } });
+      if (!enrollment) return res.status(403).json({ message: "Вы не записаны на этот курс" });
+    }
+    const message = await SupportMessage.findOne({ where: { id: req.params.messageId, userId: studentId, courseId: course.id } });
+    if (!message) return res.status(404).json({ message: "Сообщение не найдено" });
+    const reactions = Array.isArray(message.reactions) ? [...message.reactions] : [];
+    const existing = reactions.findIndex(item => Number(item.userId) === Number(req.user.id) && item.emoji === emoji);
+    if (existing >= 0) reactions.splice(existing, 1);
+    else reactions.push({ userId: Number(req.user.id), emoji });
+    await message.update({ reactions });
+    res.json({ message: { ...message.toJSON(), reactions: reactions.map(item => ({ ...item, mine: Number(item.userId) === Number(req.user.id) })) } });
+  } catch (error) {
+    console.error("Toggle course message reaction:", error);
+    res.status(500).json({ message: "Не удалось сохранить реакцию" });
+  }
+};
+
+module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount, toggleTeacherMessagePin, toggleCourseMessageReaction };
