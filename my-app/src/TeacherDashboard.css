@@ -6,7 +6,7 @@
 .teacher-heading p,.teacher-section-heading p { margin:0; color:#83768f; }
 .teacher-primary,.teacher-secondary { display:inline-flex; align-items:center; justify-content:center; padding:11px 16px; border-radius:10px; background:#7c3aed; color:#fff; text-decoration:none; font-weight:700; font-size:13px; white-space:nowrap; }
 .teacher-secondary { background:#f2eaff; color:#6739a0; }
-.teacher-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-bottom:32px; }
+.teacher-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; margin-bottom:32px; }
 .teacher-stat { display:flex; flex-direction:column; gap:4px; min-height:112px; padding:18px; border:1px solid #eee5f8; border-radius:15px; background:#fff; }
 .teacher-stat-value { color:#8050c8; font-size:30px; font-weight:800; }
 .teacher-stat-label { color:#51465e; font-size:13px; font-weight:700; }
@@ -60,3 +60,12 @@
 .teacher-moderation-hint{margin:10px 0;padding:11px 13px;border-left:3px solid #9b78c9;background:#f7f2fc;color:#6f5b84;font-size:12px;line-height:1.5}
 
 .teacher-course-actions a{display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;background:#f5effc;color:#7041a7;text-decoration:none}.teacher-course-actions a:hover{background:#ece0fa}
+
+.teacher-analytics-section{margin-top:30px}
+.teacher-analytics-table td:nth-child(2){white-space:normal;min-width:220px}
+.teacher-analytics-value{display:flex;align-items:center;gap:10px;min-width:145px}
+.teacher-analytics-value strong{min-width:38px;color:#67419a}
+.teacher-analytics-track{display:block;flex:1;height:7px;overflow:hidden;border-radius:10px;background:#f0eaf6}
+.teacher-analytics-track i{display:block;height:100%;border-radius:10px;background:#9a78c4}
+@media(max-width:900px){.teacher-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.teacher-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-analytics-table{min-width:650px}}
