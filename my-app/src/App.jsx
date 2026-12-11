@@ -83,8 +83,8 @@ function AppContent() {
           <Route path="/" element={<CourseList />} />
           <Route path="/course/:courseId" element={<CourseOverviewPage />} />
 
-          <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <Login onLoginSuccess={handleLoginSuccess} />} />
-          <Route path="/register" element={isAuthenticated ? <Navigate to="/" replace /> : <Login onLoginSuccess={handleLoginSuccess} />} />
+          <Route path="/login" element={<Login onLoginSuccess={handleLoginSuccess} />} />
+          <Route path="/register" element={<Login onLoginSuccess={handleLoginSuccess} />} />
 
           <Route path="/payment/:courseId" element={guard(<DemoPaymentPage />, userRole === "user")} />
           <Route path="/my-courses" element={guard(<MyCoursesPage />, userRole === "user")} />
