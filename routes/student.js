@@ -1,8 +1,10 @@
 "use strict";
 const express = require("express");
 const router = express.Router();
-const { authenticateToken } = require("../middleware/auth");
+const { authenticateToken, optionalAuthenticateToken } = require("../middleware/auth");
 const controller = require("../controllers/studentController");
+
+router.get("/courses/:courseId", optionalAuthenticateToken, controller.getStudentCourse);
 
 router.use(authenticateToken);
 router.get("/my-courses", controller.getMyCourses);
