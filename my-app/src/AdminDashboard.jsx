@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "./api";
+import { Link } from "react-router-dom";
 import Breadcrumbs from "./Breadcrumbs";
 import "./AdminDashboard.css";
 import { LessonContent } from "./LessonPage";
@@ -133,7 +134,7 @@ export default function AdminDashboard() {
             <h1>Модерация материалов</h1>
             <p>Проверяйте публикации и запросы преподавателей.</p>
           </div>
-          <div className="admin-pending-count"><strong>{total}</strong><span>ожидают проверки</span><div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><a className="admin-preview-link" href="/admin/users">Пользователи</a><a className="admin-preview-link" href="/admin/support">Техподдержка</a></div></div>
+          <div className="admin-pending-count"><strong>{total}</strong><span>ожидают проверки</span><div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><Link className="admin-preview-link" to="/admin/users">Пользователи</Link><Link className="admin-preview-link" to="/admin/support">Техподдержка</Link></div></div>
         </div>
 
         <div className="admin-tabs" role="tablist" aria-label="Тип материалов">
