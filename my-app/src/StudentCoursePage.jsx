@@ -90,7 +90,7 @@ export default function StudentCoursePage() {
     </section>
 
     {error && <div className="student-alert">{error}</div>}
-    {enrollment && <div className="student-chat-toggle"><button className="student-secondary" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Скрыть чат курса" : "Открыть чат курса"}</button></div>}
+    {enrollment && <div className="student-chat-toggle"><Link className="student-secondary" to={`/learn/${courseId}/chat`}>Написать преподавателю</Link><button className="student-secondary" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Скрыть чат курса" : "Открыть чат курса"}</button></div>}
 
     {!enrollment ? <section className="student-enroll-card"><div className="student-enroll-icon">✦</div><h2>Начните обучение</h2><p>Запишитесь на курс, чтобы открыть уроки, проходить тесты и отслеживать личный прогресс.</p><button className="student-primary" onClick={enroll} disabled={busy}>{busy ? "Записываем…" : "Записаться на курс"}</button></section> :
       <>
