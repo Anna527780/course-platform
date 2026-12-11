@@ -14,6 +14,8 @@ export default function CourseDialogue() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [pinningId, setPinningId] = useState(null);
+  const [contextMenu, setContextMenu] = useState(null);
+  const [reactionBusy, setReactionBusy] = useState(false);
   const messagesEndRef = useRef(null);
 
   const endpoint = isTeacher
@@ -64,7 +66,17 @@ export default function CourseDialogue() {
     }
   };
 
+  useEffect(() => {
+    const close = () => setContextMenu(null);
+    const escape = event => { if (event.key === "Escape") close(); };
+    window.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("keydown", escape);
+    return () => { window.removeEventListener("click", close); window.removeEventListener("scroll", close, true); window.removeEventListener("keydown", escape); };
+  }, []);
+
   const togglePin = async (message) => {
+    setContextMenu(null);
     setPinningId(message.id);
     setError("");
     try {
@@ -75,6 +87,27 @@ export default function CourseDialogue() {
     } finally {
       setPinningId(null);
     }
+  };
+
+  const toggleReaction = async (message, emoji) => {
+    setReactionBusy(true);
+    setContextMenu(null);
+    setError("");
+    try {
+      const url = isTeacher
+        ? `/support/teacher/courses/${courseId}/students/${studentId}/messages/${message.id}/reactions`
+        : `/support/courses/${courseId}/messages/${message.id}/reactions`;
+      const { data } = await api.patch(url, { emoji });
+      setMessages(current => current.map(item => item.id === message.id ? data.message : item));
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось сохранить реакцию");
+    } finally { setReactionBusy(false); }
+  };
+
+  const openMessageMenu = (event, message) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ message, x: Math.min(event.clientX, window.innerWidth - 230), y: Math.min(event.clientY, window.innerHeight - 190) });
   };
 
   const back = isTeacher ? `/teacher/courses/${courseId}/students` : `/learn/${courseId}`;
@@ -92,16 +125,21 @@ export default function CourseDialogue() {
           ? <div className="course-dialogue-empty"><strong>Начните диалог</strong><span>Задайте вопрос по курсу или отправьте преподавателю сообщение.</span></div>
           : messages.map(message => {
             const mine = isTeacher ? message.senderRole === "teacher" : message.senderRole === "user";
-            return <article key={message.id} className={`course-dialogue-message ${mine ? "mine" : "theirs"}`}>
+            return <article key={message.id} onContextMenu={event => openMessageMenu(event, message)} className={`course-dialogue-message ${mine ? "mine" : "theirs"} ${message.isPinned ? "is-pinned" : ""}`} title="Щёлкните правой кнопкой, чтобы открыть действия">
               <span>{mine ? "Вы" : isTeacher ? "Студент" : "Преподаватель"}</span>
-              {message.isPinned && <strong className="course-dialogue-pinned-label">📌 Важное сообщение</strong>}
+              {message.isPinned && <span className="course-dialogue-pin-indicator" title="Закреплено">📌</span>}
               <p>{message.message}</p>
-              {isTeacher && mine && <button type="button" className="course-dialogue-pin" disabled={pinningId === message.id} onClick={() => togglePin(message)}>{pinningId === message.id ? "Сохраняем…" : message.isPinned ? "Открепить" : "Закрепить"}</button>}
+              {Array.isArray(message.reactions) && message.reactions.length > 0 && <div className="course-dialogue-reactions">{["👍","❤️","😂","👏","🙏"].map(emoji => { const group = message.reactions.filter(item => item.emoji === emoji); return group.length ? <button type="button" key={emoji} className={group.some(item => item.mine) ? "active" : ""} disabled={reactionBusy} onClick={() => toggleReaction(message, emoji)}>{emoji}<span>{group.length}</span></button> : null; })}</div>}
               <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
             </article>;
           })}
         <div ref={messagesEndRef} />
       </div>
+      {contextMenu && <div className="course-dialogue-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={event => event.stopPropagation()}>
+        <div className="course-dialogue-context-title">Реакция</div>
+        <div className="course-dialogue-context-emojis">{["👍","❤️","😂","👏","🙏"].map(emoji => <button type="button" key={emoji} disabled={reactionBusy} onClick={() => toggleReaction(contextMenu.message, emoji)}>{emoji}</button>)}</div>
+        {isTeacher && contextMenu.message.senderRole === "teacher" && <button type="button" className="course-dialogue-context-action" disabled={pinningId === contextMenu.message.id} onClick={() => togglePin(contextMenu.message)}>{contextMenu.message.isPinned ? "Открепить сообщение" : "📌 Закрепить сообщение"}</button>}
+      </div>}
       <form className="course-dialogue-compose" onSubmit={send}>
         <textarea value={text} onChange={event => setText(event.target.value)} maxLength={4000} rows={3} placeholder="Напишите сообщение…" />
         <div><small>{text.length}/4000</small><button className="course-dialogue-send" disabled={sending || !text.trim()}>{sending ? "Отправляем…" : "Отправить сообщение"}</button></div>
