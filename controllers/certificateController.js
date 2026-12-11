@@ -86,6 +86,10 @@ const issue = async (req, res) => {
     });
     res.status(201).json({ message: "Сертификат сформирован и отправлен студенту", certificate });
   } catch (error) {
+    if (error.name === "SequelizeUniqueConstraintError") {
+      const existing = await Certificate.findOne({ where: { userId: req.params.userId, courseId: req.params.courseId } });
+      if (existing) return res.status(409).json({ message: "Сертификат по этому курсу уже сформирован", certificate: existing });
+    }
     console.error("Issue certificate error:", error);
     res.status(500).json({ message: "Не удалось сформировать сертификат" });
   }
