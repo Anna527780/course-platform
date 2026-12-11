@@ -12,7 +12,7 @@
 .demo-payment-method:hover{border-color:#cdb6e5}
 .demo-payment-method.selected{border-color:#8b5bd0;background:#faf7ff}
 .demo-payment-radio{display:grid;place-items:center;width:19px;height:19px;flex:0 0 19px;border:1px solid #cfc3da;border-radius:50%;color:#fff;font-size:12px}
-.selected .demo-payment-radio{border-color:#7841b5;background:#7841b5}
+.selected .demo-payment-radio{border-color:var(--brand-primary, #6a1b9a);background:var(--brand-primary, #6a1b9a)}
 .demo-payment-method-copy{display:grid;gap:4px}
 .demo-payment-method-copy strong{font-size:14px}
 .demo-payment-method-copy small{color:#887d93;font-size:12px}
@@ -21,8 +21,8 @@
 .demo-payment-method-detail p{margin:6px 0 0;color:#776b84;font-size:12px;line-height:1.6}
 .demo-payment-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}
 .demo-payment-back{color:#75509c;text-decoration:none;font-size:13px;font-weight:650}
-.demo-payment-confirm{border:0;border-radius:9px;padding:12px 16px;background:#7c3aed;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.demo-payment-confirm:hover{background:#6d31d0}
+.demo-payment-confirm{border:0;border-radius:9px;padding:12px 16px;background:var(--brand-primary, #6a1b9a);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.demo-payment-confirm:hover{background:var(--brand-hover, #531477)}
 .demo-payment-confirm:disabled{opacity:.6;cursor:wait}
 .demo-payment-course{display:flex;gap:12px;align-items:center;padding-bottom:17px;border-bottom:1px solid #f0eaf5}
 .demo-payment-course img,.demo-payment-course-placeholder{width:76px;height:62px;flex:0 0 76px;object-fit:cover;border-radius:9px}
@@ -35,10 +35,10 @@
 .demo-payment-total{border-top:1px solid #f0eaf5;color:#30243e;font-size:14px;font-weight:700}
 .demo-payment-total strong{font-size:19px}
 .demo-payment-notice{margin-top:8px;padding:13px;border-radius:10px;background:#f2ecfa}
-.demo-payment-notice strong{color:#68439a;font-size:12px}
+.demo-payment-notice strong{color:var(--brand-primary, #6a1b9a);font-size:12px}
 .demo-payment-notice p{margin:6px 0 0;color:#776b84;font-size:11px;line-height:1.55}
 .demo-payment-error{margin-top:14px;padding:11px;border-radius:8px;background:#fff0f0;color:#a12b2b;font-size:12px}
 .demo-payment-state{max-width:650px;margin:50px auto;text-align:center;color:#82758e}
 .demo-payment-state h2{color:#30243e}
-.demo-payment-state a{color:#7441b8}
+.demo-payment-state a{color:var(--brand-primary, #6a1b9a)}
 @media(max-width:760px){.demo-payment-page{padding:24px 13px 50px}.demo-payment-layout{grid-template-columns:1fr}.demo-payment-order{order:-1}.demo-payment-actions{align-items:stretch;flex-direction:column-reverse}.demo-payment-confirm{width:100%}.demo-payment-back{text-align:center}}
