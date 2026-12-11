@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
 import Breadcrumbs from "./Breadcrumbs";
@@ -13,6 +13,7 @@ export default function CourseDialogue() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const messagesEndRef = useRef(null);
 
   const endpoint = isTeacher
     ? `/support/teacher/courses/${courseId}/students/${studentId}/messages`
@@ -39,6 +40,10 @@ export default function CourseDialogue() {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, messages[messages.length - 1]?.id, loading]);
 
   const send = async (event) => {
     event.preventDefault();
@@ -76,9 +81,10 @@ export default function CourseDialogue() {
             return <article key={message.id} className={`course-dialogue-message ${mine ? "mine" : "theirs"}`}>
               <span>{mine ? "Вы" : isTeacher ? "Студент" : "Преподаватель"}</span>
               <p>{message.message}</p>
-              <time>{new Date(message.createdAt).toLocaleString("ru-RU")}</time>
+              <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
             </article>;
           })}
+        <div ref={messagesEndRef} />
       </div>
       <form className="course-dialogue-compose" onSubmit={send}>
         <textarea value={text} onChange={event => setText(event.target.value)} maxLength={4000} rows={3} placeholder="Напишите сообщение…" />
