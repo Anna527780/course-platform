@@ -167,41 +167,57 @@ export default function CourseList() {
 
         <div className="page-container">
           <div className="categories-row">
-            <span className="category-filter-label" id="course-category-label">
-              Направление обучения
-            </span>
-            <div className="category-select-wrap" ref={categoryDropdownRef}>
-              <button
-                type="button"
-                className={`category-select-trigger ${isCategoryOpen ? "is-open" : ""}`}
-                aria-labelledby="course-category-label"
-                aria-haspopup="listbox"
-                aria-expanded={isCategoryOpen}
-                onClick={() => setIsCategoryOpen((open) => !open)}
-              >
-                <span>{activeCategory}</span>
-                <span className="category-select-chevron" aria-hidden="true" />
-              </button>
-              {isCategoryOpen && (
-                <div className="category-select-menu" role="listbox" aria-label="Направления обучения">
-                  {ALL_CATEGORIES.map((cat) => (
-                    <button
-                      type="button"
-                      key={cat}
-                      role="option"
-                      aria-selected={activeCategory === cat}
-                      className={`category-select-option ${activeCategory === cat ? "selected" : ""}`}
-                      onClick={() => {
-                        setActiveCategory(cat);
-                        setIsCategoryOpen(false);
-                      }}
-                    >
-                      <span>{cat}</span>
-                      {activeCategory === cat && <span className="category-option-check" aria-hidden="true">✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="category-desktop-options" aria-label="Направления обучения">
+              {ALL_CATEGORIES.map((cat) => (
+                <button
+                  type="button"
+                  key={cat}
+                  className={`category-pill ${activeCategory === cat ? "active" : ""}`}
+                  aria-pressed={activeCategory === cat}
+                  onClick={() => setActiveCategory(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="category-mobile-dropdown">
+              <span className="category-filter-label" id="course-category-label">
+                Направление обучения
+              </span>
+              <div className="category-select-wrap" ref={categoryDropdownRef}>
+                <button
+                  type="button"
+                  className={`category-select-trigger ${isCategoryOpen ? "is-open" : ""}`}
+                  aria-labelledby="course-category-label"
+                  aria-haspopup="listbox"
+                  aria-expanded={isCategoryOpen}
+                  onClick={() => setIsCategoryOpen((open) => !open)}
+                >
+                  <span>{activeCategory}</span>
+                  <span className="category-select-chevron" aria-hidden="true" />
+                </button>
+                {isCategoryOpen && (
+                  <div className="category-select-menu" role="listbox" aria-label="Направления обучения">
+                    {ALL_CATEGORIES.map((cat) => (
+                      <button
+                        type="button"
+                        key={cat}
+                        role="option"
+                        aria-selected={activeCategory === cat}
+                        className={`category-select-option ${activeCategory === cat ? "selected" : ""}`}
+                        onClick={() => {
+                          setActiveCategory(cat);
+                          setIsCategoryOpen(false);
+                        }}
+                      >
+                        <span>{cat}</span>
+                        {activeCategory === cat && <span className="category-option-check" aria-hidden="true">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
