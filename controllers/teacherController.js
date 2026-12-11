@@ -45,8 +45,14 @@ const getDashboard = async (req, res) => {
         const completedFinalTests = finalTests.filter((test) => passedTestIds.has(test.id)).length;
         const totalUnits = lessons.length + finalTests.length;
         const progress = totalUnits ? Math.round(((completedLessons + completedFinalTests) / totalUnits) * 100) : 0;
-        const averageScore = attempts.length
-          ? Math.round(attempts.reduce((sum, attempt) => sum + Number(attempt.percentage || 0), 0) / attempts.length)
+        // Match the student course page: average the best passed score for each test.
+        const bestScoresByTest = new Map();
+        for (const attempt of attempts.filter((item) => item.passed)) {
+          bestScoresByTest.set(attempt.testId, Math.max(bestScoresByTest.get(attempt.testId) || 0, Number(attempt.percentage || 0)));
+        }
+        const bestScores = [...bestScoresByTest.values()];
+        const averageScore = bestScores.length
+          ? Math.round(bestScores.reduce((sum, score) => sum + score, 0) / bestScores.length)
           : null;
         return {
           enrollmentId: enrollment.id,
@@ -65,6 +71,30 @@ const getDashboard = async (req, res) => {
             .filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0] || enrollment.enrolledAt,
         };
       });
+      const courseAverageScores = students.filter((student) => student.averageScore !== null).map((student) => student.averageScore);
+      const averageTestScore = courseAverageScores.length
+        ? Math.round(courseAverageScores.reduce((sum, score) => sum + score, 0) / courseAverageScores.length)
+        : null;
+      const lessonCompletion = lessons.map((lesson) => {
+        const requiredTests = lessonTests.filter((test) => test.lessonId === lesson.id);
+        const notCompleted = enrollments.filter((enrollment) => {
+          const materialCompleted = (enrollment.lessonProgress || []).some((item) => item.lessonId === lesson.id);
+          const attempts = (enrollment.testAttempts || []).filter((attempt) =>
+            attempt.completedAt && attempt.passed && requiredTests.some((test) => test.id === attempt.testId)
+          );
+          const passedTestIds = new Set(attempts.map((attempt) => attempt.testId));
+          return !materialCompleted || !requiredTests.every((test) => passedTestIds.has(test.id));
+        }).length;
+        return {
+          lessonId: lesson.id,
+          title: lesson.title,
+          studentsNotCompleted: notCompleted,
+          studentsCount: enrollments.length,
+          notCompletedPercent: enrollments.length ? Math.round((notCompleted / enrollments.length) * 100) : 0,
+        };
+      }).filter((lesson) => lesson.studentsCount > 0)
+        .sort((a, b) => b.notCompletedPercent - a.notCompletedPercent || b.studentsNotCompleted - a.studentsNotCompleted)
+        .slice(0, 5);
       return {
         id: data.id,
         title: data.title,
@@ -80,6 +110,8 @@ const getDashboard = async (req, res) => {
         publishedTestsCount: tests.filter((test) => test.isPublished).length,
         studentsCount: students.length,
         completedStudentsCount: students.filter((student) => student.status === "completed").length,
+        averageTestScore,
+        mostUncompletedLessons: lessonCompletion,
         students,
       };
     });
@@ -92,6 +124,17 @@ const getDashboard = async (req, res) => {
     const averageProgress = totalEnrollments
       ? Math.round(allStudents.reduce((sum, student) => sum + student.progress, 0) / totalEnrollments)
       : 0;
+    const studentTestAverages = allStudents.filter((student) => student.averageScore !== null).map((student) => student.averageScore);
+    const averageTestScore = studentTestAverages.length
+      ? Math.round(studentTestAverages.reduce((sum, score) => sum + score, 0) / studentTestAverages.length)
+      : null;
+    const mostUncompletedLessons = courseRows.flatMap((course) =>
+      course.mostUncompletedLessons.map((lesson) => ({
+        ...lesson,
+        courseId: course.id,
+        courseTitle: course.title,
+      }))
+    ).sort((a, b) => b.notCompletedPercent - a.notCompletedPercent || b.studentsNotCompleted - a.studentsNotCompleted).slice(0, 5);
 
     res.json({
       stats: {
@@ -101,7 +144,9 @@ const getDashboard = async (req, res) => {
         students: uniqueStudents,
         enrollments: totalEnrollments,
         averageProgress,
+        averageTestScore,
       },
+      mostUncompletedLessons,
       courses: courseRows,
       students: allStudents.sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity)),
     });
