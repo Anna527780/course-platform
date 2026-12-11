@@ -23,6 +23,7 @@ module.exports = (sequelize, DataTypes) => {
       lessons: DataTypes.INTEGER,
       // Legacy field retained for compatibility. Personal progress is stored in LessonProgress.
       progress: DataTypes.INTEGER,
+      contentStatus: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "in_progress", validate: { isIn: [["in_progress", "complete"]] } },
       isPublished: { type: DataTypes.BOOLEAN, defaultValue: false },
       isDeleted: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       deletionRequestStatus: { type: DataTypes.STRING(20), allowNull: true, defaultValue: null },
