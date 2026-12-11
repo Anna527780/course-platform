@@ -49,6 +49,7 @@ const issue = async (req, res) => {
     const user = await User.findByPk(req.params.userId);
     const course = await Course.findByPk(req.params.courseId);
     if (!user || !course) return res.status(404).json({ message: "Пользователь или курс не найден" });
+    if (course.isDeleted) return res.status(409).json({ message: "Нельзя сформировать сертификат за удалённый курс" });
     const courseTitleEn = String(req.body.courseTitleEn || "").trim();
     if (!courseTitleEn || courseTitleEn.length > 255) return res.status(400).json({ message: "Укажите название курса на английском языке" });
     if (!user.certificateNameRu.trim() || !user.certificateNameEn.trim()) {
