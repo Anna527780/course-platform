@@ -76,7 +76,7 @@ export default function CourseOverviewPage({ userRole }) {
               {course.level && <span>{course.level}</span>}
             </div>
             <p>{course.description || "Описание курса пока не добавлено."}</p>
-            {data.teacher && <div className="course-teacher-person"><Avatar src={data.teacher.avatar}/><span>Преподаватель: <strong>{data.teacher.nickname || "Преподаватель курса"}</strong></span></div>}
+            {data.teacher && <div className="course-teacher-person"><Avatar src={data.teacher.avatar}/><span>Преподаватель: <strong>{data.teacher.nickname?.trim() || data.teacher.email || "Преподаватель курса"}</strong></span></div>}
             <div className="course-overview-facts">
               <span>{course.duration || "Продолжительность не указана"}</span>
               <strong>{!course.price || Number(course.price) === 0 ? "Бесплатно" : `${course.price} руб.`}</strong>
