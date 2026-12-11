@@ -90,6 +90,7 @@ function AppContent() {
           <Route path="/payment/:courseId" element={guard(<DemoPaymentPage />, userRole === "user")} />
           <Route path="/my-courses" element={guard(<MyCoursesPage />, userRole === "user")} />
           <Route path="/courses/:courseId" element={guard(<LessonPage />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/courses/:courseId/lessons/:lessonId" element={guard(<LessonPage />, ["teacher", "admin"].includes(userRole))} />
           <Route path="/learn/:courseId" element={guard(<StudentCoursePage />, userRole === "user")} />
           <Route path="/learn/:courseId/chat" element={guard(<CourseDialogue />, userRole === "user")} />
           <Route path="/learn/:courseId/lessons/:lessonId" element={guard(<StudentLessonPage />, userRole === "user")} />
