@@ -58,3 +58,10 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 
 #root :is(.account-layout,.profile-page) { max-width:1250px !important; width:auto; margin-inline:auto; padding-inline:24px; box-sizing:border-box; }
 @media(max-width:760px){#root :is(.account-layout,.profile-page){padding-inline:14px;}}
+
+.teacher-person,.course-teacher-person{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
+.teacher-course-intro,.student-course-intro{display:flex;align-items:flex-start;gap:20px;min-width:0}
+.teacher-course-main,.student-course-intro>div{min-width:0;flex:1}
+.teacher-course-cover,.student-course-cover{width:160px;aspect-ratio:16/10;object-fit:cover;border-radius:8px;flex-shrink:0}
+.course-teacher-person{margin:16px 0;font-size:15px}
+@media(max-width:640px){.teacher-course-intro,.student-course-intro{flex-direction:column;gap:12px}.teacher-course-cover,.student-course-cover{width:100%;max-width:280px}.teacher-person{gap:8px}}
