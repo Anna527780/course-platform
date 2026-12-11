@@ -13,7 +13,7 @@
 .account-field label{font-size:13px;color:#51445f;font-weight:600}
 .account-field input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dfd0ee;border-radius:7px;background:#fff;color:#30243e;font:inherit;outline:none}
 .account-field input:focus{border-color:#9560ca;box-shadow:0 0 0 3px rgba(149,96,202,.1)}
-.account-primary{justify-self:start;border:0;border-radius:7px;padding:12px 20px;background:#6a1b9a;color:white;font-weight:700;cursor:pointer}
+.account-primary{justify-self:start;border:0;border-radius:7px;padding:12px 20px;background:var(--brand-primary, #6a1b9a);color:white;font-weight:700;cursor:pointer}
 .account-primary:disabled{opacity:.6;cursor:wait}
 .account-message{max-width:520px;padding:11px 13px;border-radius:8px;font-size:13px;line-height:1.5}
 .account-message.error{background:#fff0f0;color:#a33b3b}
@@ -26,10 +26,10 @@
 .account-purchase-side{display:grid;justify-items:end;gap:7px;flex-shrink:0}
 .account-paid{font-size:13px;font-weight:700;color:#30243e}
 .account-access{font-size:11px;color:#27834c;font-weight:700}
-.account-purchase a{color:#7145a6;text-decoration:none;font-size:12px;font-weight:700}
+.account-purchase a{color:var(--brand-primary, #6a1b9a);text-decoration:none;font-size:12px;font-weight:700}
 .account-empty{padding:35px 20px;border:1px dashed #dfd0ee;border-radius:12px;text-align:center;color:#887d93}
 .account-empty h2{margin:0 0 8px;color:#30243e;font-size:19px}
-.account-empty a{display:inline-block;margin-top:10px;color:#7145a6;font-weight:700;text-decoration:none}
+.account-empty a{display:inline-block;margin-top:10px;color:var(--brand-primary, #6a1b9a);font-weight:700;text-decoration:none}
 @media(max-width:760px){.account-layout{flex-direction:column;margin:24px auto;padding:0 14px}.account-sidebar{width:auto;flex:initial;align-self:stretch}.account-sidebar-nav{flex-direction:row;flex-wrap:wrap}.account-panel{width:auto;padding:22px}.account-purchase{align-items:flex-start;flex-direction:column}.account-purchase-side{justify-items:start}}
 
 
@@ -39,17 +39,17 @@
 .account-notification{position:relative;display:flex;gap:14px;align-items:flex-start;width:100%;padding:17px 18px;border:1px solid #e9def5;border-radius:11px;background:#fff;color:#51445f;text-align:left;font:inherit;line-height:1.55;cursor:pointer}
 .account-notification:hover{border-color:#c9afe8;background:#fdfbff}
 .account-notification.unread{background:#fbf7ff;border-color:#d9c3f0}
-.account-notification-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#f0e7fb;color:#7041a5;font-size:18px}
+.account-notification-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#f0e7fb;color:var(--brand-primary, #6a1b9a);font-size:18px}
 .account-notification-body{display:grid;gap:7px;min-width:0;font-size:13px}
 .account-notification-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 14px}
 .account-notification-top strong{color:#30243e;font-size:14px}
 .account-notification-top small{color:#9689a2;font-size:11px}
-.account-notification-action{color:#7145a6;font-weight:700}
+.account-notification-action{color:var(--brand-primary, #6a1b9a);font-weight:700}
 .account-notification-dot{flex:0 0 9px;width:9px;height:9px;margin:5px 0 0 auto;border-radius:50%;background:#ef334b}
 @media(max-width:760px){.account-notifications-heading{flex-direction:column}.account-notifications-heading .account-primary{justify-self:start}.account-notification{padding:14px}}
 
 
-.account-secondary{border:1px solid #dfd0ee;border-radius:7px;background:#f7f1fd;color:#6a1b9a;padding:9px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.account-secondary{border:1px solid #dfd0ee;border-radius:7px;background:#f7f1fd;color:var(--brand-primary, #6a1b9a);padding:9px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .account-secondary:disabled{opacity:.55;cursor:wait}
 .account-certificate-list{display:grid;gap:18px}
 .account-certificate{border:1px solid #e9def5;border-radius:12px;padding:18px}
@@ -64,7 +64,7 @@
 .support-chat{border:1px solid #e9def5;border-radius:11px;overflow:hidden}
 .support-chat-messages{min-height:300px;max-height:540px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;background:#fcfaff}
 .support-message{max-width:78%;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.5}
-.support-message>span{font-size:11px;font-weight:700;color:#7041a5}
+.support-message>span{font-size:11px;font-weight:700;color:var(--brand-primary, #6a1b9a)}
 .support-message p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#30243e}
 .support-message small{display:block;color:#9689a2;font-size:10px}
 .support-from-user{align-self:flex-end;background:#efe5fb}
@@ -86,7 +86,7 @@
 .admin-user-enrollment{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee5f8}
 .admin-user-enrollment>span:first-child{display:grid;gap:4px}
 .admin-user-enrollment small{color:#887d93;font-size:11px}
-.account-secondary-link{color:#7145a6;font-size:12px;font-weight:700;text-decoration:none;margin-left:8px}
+.account-secondary-link{color:var(--brand-primary, #6a1b9a);font-size:12px;font-weight:700;text-decoration:none;margin-left:8px}
 .admin-support-layout{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:16px}
 .admin-support-threads{display:grid;align-content:start;gap:6px}
 .admin-support-threads button{position:relative;display:grid;gap:4px;padding:12px;border:1px solid #e9def5;border-radius:8px;background:#fff;text-align:left;color:#30243e;cursor:pointer}
