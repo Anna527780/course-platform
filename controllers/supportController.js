@@ -1,6 +1,6 @@
 "use strict";
 const { SupportMessage, User, Notification, Course, Enrollment } = require("../models");
-const { fn, col } = require("sequelize");
+const { fn, col, Op } = require("sequelize");
 
 const myMessages = async (req, res) => {
   try {
@@ -117,4 +117,41 @@ const sendTeacherCourseMessage = async (req, res) => {
   } catch (error) { console.error("Send teacher course message:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
 };
 
-module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage };
+
+const unreadCount = async (req, res) => {
+  try {
+    const role = req.user.role;
+    let count = 0;
+    let courseCounts = {};
+    if (role === "user") {
+      const [supportUnread, courseRows] = await Promise.all([
+        SupportMessage.count({ where: { userId: req.user.id, courseId: null, senderRole: "admin", isReadByUser: false } }),
+        SupportMessage.findAll({
+          attributes: ["courseId", [fn("COUNT", col("id")), "unread"]],
+          where: { userId: req.user.id, courseId: { [Op.ne]: null }, senderRole: "teacher", isReadByUser: false },
+          group: ["courseId"], raw: true,
+        }),
+      ]);
+      courseCounts = Object.fromEntries(courseRows.map(row => [row.courseId, Number(row.unread)]));
+      count = supportUnread + Object.values(courseCounts).reduce((sum, value) => sum + value, 0);
+    } else if (role === "teacher") {
+      const [supportUnread, courses] = await Promise.all([
+        SupportMessage.count({ where: { userId: req.user.id, courseId: null, senderRole: "admin", isReadByUser: false } }),
+        Course.findAll({ where: { createdById: req.user.id }, attributes: ["id"], raw: true }),
+      ]);
+      const courseIds = courses.map(course => course.id);
+      const courseUnread = courseIds.length ? await SupportMessage.count({
+        where: { courseId: { [Op.in]: courseIds }, senderRole: "user", isReadByTeacher: false },
+      }) : 0;
+      count = supportUnread + courseUnread;
+    } else if (role === "admin") {
+      count = await SupportMessage.count({ where: { courseId: null, senderRole: "user", isReadByAdmin: false } });
+    }
+    res.json({ count, courseCounts });
+  } catch (error) {
+    console.error("Support unread count error:", error);
+    res.status(500).json({ message: "Не удалось загрузить счётчик непрочитанных сообщений" });
+  }
+};
+
+module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount };
