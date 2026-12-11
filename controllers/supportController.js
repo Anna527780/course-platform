@@ -79,8 +79,11 @@ const sendCourseStudentMessage = async (req, res) => {
     if (!enrollment) return res.status(403).json({ message: "Вы не записаны на этот курс" });
     if (!course.createdById) return res.status(404).json({ message: "У курса пока не указан преподаватель" });
     const message = String(req.body.message || "").trim();
-    if (!message || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
-    const saved = await SupportMessage.create({ userId: req.user.id, courseId: course.id, senderId: req.user.id, senderRole: "user", message, isReadByUser: true, isReadByAdmin: true, isReadByTeacher: false });
+    if ((!message && !req.file && !req.body.sticker) || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
+    const sticker = ["👍","❤️","😂","👏","🙏","🎉","😊","🔥","💡","✅","🚀","😎"].includes(req.body.sticker) ? req.body.sticker : null;
+    if (req.body.sticker && !sticker) return res.status(400).json({message:"Недоступный стикер"});
+    const attachment = req.file ? {name:req.file.originalname, data:req.file.buffer.toString("base64"), mime: /\.png$/i.test(req.file.originalname) ? "image/png" : /\.jpe?g$/i.test(req.file.originalname) ? "image/jpeg" : /\.webp$/i.test(req.file.originalname) ? "image/webp" : /\.gif$/i.test(req.file.originalname) ? "image/gif" : "application/octet-stream"} : null;
+    const saved = await SupportMessage.create({ attachment, sticker, userId: req.user.id, courseId: course.id, senderId: req.user.id, senderRole: "user", message, isReadByUser: true, isReadByAdmin: true, isReadByTeacher: false });
     await Notification.create({ userId: course.createdById, type: "teacher", title: "Новое сообщение от студента", message: "Студент " + (req.user.email || "курса") + " написал вам по курсу «" + course.title + "».", link: "/teacher/courses/" + course.id + "/students/" + req.user.id + "/chat" });
     res.status(201).json({ message: saved });
   } catch (error) { console.error("Send course student message:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
@@ -112,8 +115,11 @@ const sendTeacherCourseMessage = async (req, res) => {
     const enrollment = await Enrollment.findOne({ where: { userId: student.id, courseId: course.id, status: ["active", "completed"] } });
     if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
     const message = String(req.body.message || "").trim();
-    if (!message || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
-    const saved = await SupportMessage.create({ userId: student.id, courseId: course.id, senderId: req.user.id, senderRole: "teacher", message, isReadByUser: false, isReadByAdmin: true, isReadByTeacher: true });
+    if ((!message && !req.file && !req.body.sticker) || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
+    const sticker = ["👍","❤️","😂","👏","🙏","🎉","😊","🔥","💡","✅","🚀","😎"].includes(req.body.sticker) ? req.body.sticker : null;
+    if (req.body.sticker && !sticker) return res.status(400).json({message:"Недоступный стикер"});
+    const attachment = req.file ? {name:req.file.originalname, data:req.file.buffer.toString("base64"), mime: /\.png$/i.test(req.file.originalname) ? "image/png" : /\.jpe?g$/i.test(req.file.originalname) ? "image/jpeg" : /\.webp$/i.test(req.file.originalname) ? "image/webp" : /\.gif$/i.test(req.file.originalname) ? "image/gif" : "application/octet-stream"} : null;
+    const saved = await SupportMessage.create({ attachment, sticker, userId: student.id, courseId: course.id, senderId: req.user.id, senderRole: "teacher", message, isReadByUser: false, isReadByAdmin: true, isReadByTeacher: true });
     await Notification.create({ userId: student.id, type: "teacher", title: "Сообщение от преподавателя", message: "Преподаватель ответил вам по курсу «" + course.title + "».", link: "/learn/" + course.id + "/chat" });
     res.status(201).json({ message: saved });
   } catch (error) { console.error("Send teacher course message:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
@@ -201,7 +207,7 @@ const inbox = async (req,res) => {
         SupportMessage.findOne({where,order:[["createdAt","DESC"],["id","DESC"]]}),
         SupportMessage.count({where:{...where,senderRole,[readField]:false}})
       ]);
-      threads.push({key,person,title,url,personRole: key.startsWith("course-") ? (role==="user"?"Преподаватель":"Студент") : "",unreadCount,lastMessage:last?.message||"",lastMessageAt:last?.createdAt||null});
+      threads.push({key,person,title,url,personRole: key.startsWith("course-") ? (role==="user"?"Преподаватель":"Студент") : "",unreadCount,lastMessage:last?.sticker?"Стикер":last?.attachment?"Вложение":last?.message||"",lastMessageAt:last?.createdAt||null});
     };
     const attrs=["id","nickname","email","avatar"];
     if(role==="admin"){
