@@ -78,7 +78,7 @@ export default function StudentCoursePage() {
   if (error && !data) return <main className="student-course-page"><div className="student-state student-error"><h2>Не удалось открыть курс</h2><p>{error}</p><button onClick={load}>Повторить</button><Link to="/">К списку курсов</Link></div></main>;
   if (!data) return null;
 
-  const { course, enrollment, lessons, tests, attempts, progress } = data;
+  const { course, enrollment, lessons, tests, attempts, progress, completedAt, averageTestScore, certificateIssued } = data;
   const attemptsFor = (testId) => attempts.filter(attempt => attempt.testId === testId);
   const completedCount = lessons.filter(lesson => lesson.completed).length;
 
@@ -90,6 +90,11 @@ export default function StudentCoursePage() {
     </section>
 
     {error && <div className="student-alert">{error}</div>}
+    {enrollment?.status === "completed" && <section className="student-completion-summary">
+      <div><span>КУРС ЗАВЕРШЁН</span><strong>{completedAt ? new Date(completedAt).toLocaleDateString("ru-RU") : "Дата не указана"}</strong><small>Дата завершения обучения</small></div>
+      <div><span>ИТОГОВЫЙ РЕЗУЛЬТАТ</span><strong>{averageTestScore === null ? "—" : averageTestScore + "%"}</strong><small>Средний результат успешно сданных тестов</small></div>
+      <div className="student-completion-certificate">{certificateIssued ? <Link to="/profile/certificates">Открыть сертификаты</Link> : <span>Сертификат будет доступен после оформления администратором</span>}</div>
+    </section>}
     {enrollment && <div className="student-chat-toggle"><Link className="student-secondary" to={`/learn/${courseId}/chat`}>Написать преподавателю</Link><button className="student-secondary" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Скрыть чат курса" : "Открыть чат курса"}</button></div>}
 
     {!enrollment ? <section className="student-enroll-card"><div className="student-enroll-icon">✦</div><h2>Начните обучение</h2><p>Запишитесь на курс, чтобы открыть уроки, проходить тесты и отслеживать личный прогресс.</p><button className="student-primary" onClick={enroll} disabled={busy}>{busy ? "Записываем…" : "Записаться на курс"}</button></section> :
