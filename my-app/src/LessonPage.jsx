@@ -514,8 +514,12 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
 
   const addInlineImage = (file) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setFormError("Выберите файл изображения");
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setFormError("Поддерживаются изображения JPG, PNG, WEBP и GIF.");
+      return;
+    }
+    if (inlineImages.length >= 10) {
+      setFormError("Можно добавить не более 10 изображений в текст урока.");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
@@ -544,6 +548,14 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
     setFormError("");
     if (!title.trim()) {
       setFormError("Введите название урока");
+      return;
+    }
+    if (image && (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(image.type) || image.size > 10 * 1024 * 1024)) {
+      setFormError("Главное изображение должно быть JPG, PNG, WEBP или GIF размером не более 10 МБ.");
+      return;
+    }
+    if (video && (!["video/mp4", "video/webm", "video/ogg"].includes(video.type) || video.size > 100 * 1024 * 1024)) {
+      setFormError("Видео должно быть MP4, WEBM или OGG размером не более 100 МБ.");
       return;
     }
     if (!textContent.trim() && !image && !video && !videoUrl.trim() && !initialData?.imageUrl && !initialData?.videoUrl && inlineImages.length === 0) {
