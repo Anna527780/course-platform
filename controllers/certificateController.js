@@ -56,6 +56,7 @@ const issue = async (req, res) => {
     }
     const enrollment = await Enrollment.findOne({ where: { userId: user.id, courseId: course.id, status: "completed" } });
     if (!enrollment) return res.status(409).json({ message: "Курс ещё не завершён студентом" });
+    if (!enrollment.certificateRequestedAt) return res.status(409).json({ message: "Сначала преподаватель должен отправить запрос на выдачу сертификата" });
     const existing = await Certificate.findOne({ where: { userId: user.id, courseId: course.id } });
     if (existing) return res.status(409).json({ message: "Сертификат по этому курсу уже сформирован", certificate: existing });
 
@@ -76,6 +77,7 @@ const issue = async (req, res) => {
       courseTitle: course.title, courseTitleEn, completedAt: enrollment.completedAt || issuedAt, issuedAt,
       lessonCount, passedTestCount, finalScore,
     });
+    await enrollment.update({ certificateRequestedAt: null });
     const { Notification } = require("../models");
     await Notification.create({
       userId: user.id, type: "certificate", title: "Сертификат готов",
