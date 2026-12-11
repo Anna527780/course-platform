@@ -9,6 +9,7 @@ import ProfileSubscriptions from "./ProfileSubscriptions";
 import ProfileNotifications from "./ProfileNotifications";
 import ProfileCertificates from "./ProfileCertificates";
 import ProfileSupport from "./ProfileSupport";
+import MessagesPage from "./MessagesPage";
 import AdminUsersPage from "./AdminUsersPage";
 import AdminSupportPage from "./AdminSupportPage";
 import Header from "./Header";
@@ -98,7 +99,10 @@ function AppContent() {
           <Route path="/profile/security" element={guard(<ProfileSecurity />)} />
           <Route path="/profile/notifications" element={guard(<ProfileNotifications />)} />
           <Route path="/profile/certificates" element={guard(<ProfileCertificates />, userRole === "user")} />
-          <Route path="/profile/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
+          <Route path="/messages" element={guard(<MessagesPage />)} />
+          <Route path="/messages/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
+          <Route path="/messages/support/:userId" element={guard(<AdminSupportPage />, userRole === "admin")} />
+          <Route path="/profile/support" element={<Navigate to="/messages/support" replace />} />
           <Route path="/profile/subscriptions" element={guard(<ProfileSubscriptions />, userRole === "user")} />
           <Route path="/purchase-history" element={guard(<PurchaseHistoryPage />, userRole === "user")} />
           <Route path="/admin" element={guard(<AdminDashboard />, userRole === "admin")} />
