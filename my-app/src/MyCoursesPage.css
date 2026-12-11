@@ -8,3 +8,5 @@
 .my-courses-tabs button.active{border-color:#7c3aed;background:#f4edff;color:#7145a6}
 .my-course-actions .my-course-hide{padding:0;background:transparent;color:#7145a6}
 .my-course-actions .my-course-hide:hover{text-decoration:underline}
+
+.my-course-learning-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;color:#82758e;font-size:11px}.my-course-learning-meta strong{color:#67419a}.my-course-certificate-status{margin-top:10px;font-size:11px;color:#82758e}.my-course-certificate-status a{color:#7145a6;font-weight:800;text-decoration:none}.my-course-certificate-status a:hover{text-decoration:underline}
