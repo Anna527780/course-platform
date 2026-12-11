@@ -81,7 +81,7 @@ export default function StudentCoursePage() {
   };
 
   if (loading) return <main className="student-course-page"><div className="student-state">Загружаем курс…</div></main>;
-  if (error && !data) return <main className="student-course-page"><div className="student-state student-error"><h2>Не удалось открыть курс</h2><p>{error}</p><button onClick={load}>Повторить</button><Link to="/">К списку курсов</Link></div></main>;
+  if (error && !data) return <main className="student-course-page"><div className="student-state student-error"><h2>Не удалось открыть курс</h2><p>{error}</p><div className="course-error-actions"><button type="button" onClick={load}>Повторить</button><Link to="/">К списку курсов</Link></div></div></main>;
   if (!data) return null;
 
   const { course, enrollment, lessons, tests, attempts, progress, completedAt, averageTestScore, certificateIssued } = data;
