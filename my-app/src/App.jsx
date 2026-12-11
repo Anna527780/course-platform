@@ -13,6 +13,7 @@ import AdminUsersPage from "./AdminUsersPage";
 import AdminSupportPage from "./AdminSupportPage";
 import Header from "./Header";
 import TeacherDashboard from "./TeacherDashboard";
+import TeacherCourseStudents from "./TeacherCourseStudents";
 import TeacherTestsPage from "./TeacherTestsPage";
 import StudentCoursePage from "./StudentCoursePage";
 import StudentLessonPage from "./StudentLessonPage";
@@ -73,6 +74,7 @@ function App() {
               <Route path="/admin/users" element={userRole === "admin" ? <AdminUsersPage /> : <Navigate to="/" replace />} />
               <Route path="/admin/support" element={userRole === "admin" ? <AdminSupportPage /> : <Navigate to="/" replace />} />
               <Route path="/teacher" element={["teacher", "admin"].includes(userRole) ? <TeacherDashboard /> : <Navigate to="/" replace />} />
+              <Route path="/teacher/courses/:courseId/students" element={["teacher", "admin"].includes(userRole) ? <TeacherCourseStudents /> : <Navigate to="/" replace />} />
               <Route path="/teacher/courses/:courseId/tests" element={["teacher", "admin"].includes(userRole) ? <TeacherTestsPage /> : <Navigate to="/" replace />} />
               <Route path="/teacher/courses/:courseId/edit" element={["teacher", "admin"].includes(userRole) ? <TeacherCourseEditor /> : <Navigate to="/" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
