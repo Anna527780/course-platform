@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { login, registerUser } from "./api";
 import "./Login.css";
@@ -8,6 +8,14 @@ function Login({ onLoginSuccess }) {
   const navigate = useNavigate();
   
   const [mode, setMode] = useState(location.pathname === "/register" ? "register" : "login");
+
+  // Keep the form mode in sync when navigating between /login and /register.
+  useEffect(() => {
+    setMode(location.pathname === "/register" ? "register" : "login");
+    setError("");
+    setSuccess("");
+    setPassword("");
+  }, [location.pathname]);
 
  
   const [email, setEmail] = useState("");
