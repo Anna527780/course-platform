@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { Link, useLocation } from "react-router-dom";
 
 export default function ProfileSidebar({ user }) {
@@ -10,7 +11,7 @@ export default function ProfileSidebar({ user }) {
   const role = user?.role === "admin" ? "Администратор" : user?.role === "teacher" ? "Преподаватель" : "Студент";
   return <aside className="account-sidebar">
     <div className="account-sidebar-user">
-      <img src={user?.avatar || "https://cdn-icons-png.flaticon.com/512/149/149071.png"} alt="" />
+      <Avatar src={user?.avatar} size={100} />
       <h3>{user?.nickname || "Пользователь"}</h3>
       <p>{role}</p>
     </div>
