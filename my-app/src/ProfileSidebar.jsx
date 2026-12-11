@@ -19,6 +19,7 @@ export default function ProfileSidebar({ user }) {
       <Link to="/profile" style={linkStyle("/profile")}>Профиль</Link>
       <Link to="/profile/security" style={linkStyle("/profile/security")}>Безопасность</Link>
       <Link to="/profile/notifications" style={linkStyle("/profile/notifications")}>Уведомления</Link>
+      {user?.role === "admin" && <Link to="/admin/users" style={linkStyle("/admin/users")}>Пользователи</Link>}
       {user?.role === "user" && <Link to="/profile/subscriptions" style={linkStyle("/profile/subscriptions")}>Подписки и покупки</Link>}
       {user?.role === "user" && <Link to="/profile/certificates" style={linkStyle("/profile/certificates")}>Сертификаты</Link>}
       {user?.role === "user" && <Link to="/my-courses" style={{...linkStyle("/my-courses"), color:"#6a1b9a"}}>Мои курсы</Link>}
