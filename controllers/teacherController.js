@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, Enrollment, User, LessonProgress, TestAttempt, Notification, Certificate } = require("../models");
+const { Course, Lesson, Test, Enrollment, User, LessonProgress, TestAttempt, Notification, Certificate, SupportMessage } = require("../models");
 
 const getDashboard = async (req, res) => {
   try {
@@ -128,6 +128,12 @@ const getCourseStudents = async (req, res) => {
       Certificate.findAll({ where: { courseId: course.id }, attributes: ["id", "userId", "certificateNumber", "issuedAt"] }),
     ]);
     const lessonTests = tests.filter(test => test.lessonId), finalTests = tests.filter(test => !test.lessonId);
+    const unreadRows = await SupportMessage.findAll({
+      attributes: ["userId", [require("sequelize").fn("COUNT", require("sequelize").col("id")), "unread"]],
+      where: { courseId: course.id, senderRole: "user", isReadByTeacher: false },
+      group: ["userId"], raw: true,
+    });
+    const unreadByStudent = new Map(unreadRows.map(row => [Number(row.userId), Number(row.unread)]));
     const students = enrollments.map(enrollment => {
       const materialIds = new Set((enrollment.lessonProgress || []).map(item => item.lessonId));
       const attempts = (enrollment.testAttempts || []).filter(item => item.completedAt && tests.some(test => test.id === item.testId));
@@ -147,6 +153,7 @@ const getCourseStudents = async (req, res) => {
         attemptsCount: attempts.length, averageScore: scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : null,
         lastActivity: [...(enrollment.lessonProgress || []).map(item => item.completedAt), ...attempts.map(item => item.completedAt)].filter(Boolean).sort((a,b) => new Date(b)-new Date(a))[0] || enrollment.enrolledAt,
         certificateRequestedAt: enrollment.certificateRequestedAt, certificate: certificate || null,
+        unreadMessages: unreadByStudent.get(Number(enrollment.userId)) || 0,
       };
     });
     res.json({ course: { id: course.id, title: course.title }, students });
