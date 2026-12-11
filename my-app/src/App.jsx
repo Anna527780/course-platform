@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Login from "./Login";
 import CourseList from "./CourseList";
 import LessonPage, { LessonEditorPage } from "./LessonPage";
@@ -26,17 +26,36 @@ import PurchaseHistoryPage from "./PurchaseHistoryPage";
 import AdminDashboard from "./AdminDashboard";
 import { fetchProfile } from "./api";
 
-function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+function AppContent() {
+  const location = useLocation();
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem("token")));
+  const [authChecked, setAuthChecked] = useState(false);
   const [userRole, setUserRole] = useState("");
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (token) {
-      setIsAuthenticated(true);
-      fetchProfile().then((response) => setUserRole(response.data.user.role)).catch(() => setUserRole(""));
+    if (!token) {
+      setIsAuthenticated(false);
+      setAuthChecked(true);
+      return;
     }
-  }, [isAuthenticated]);
+    fetchProfile()
+      .then((response) => {
+        setUserRole(response.data.user.role);
+        setIsAuthenticated(true);
+      })
+      .catch(() => {
+        localStorage.removeItem("token");
+        setUserRole("");
+        setIsAuthenticated(false);
+      })
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  const handleLoginSuccess = (user) => {
+    setUserRole(user?.role || "");
+    setIsAuthenticated(true);
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -46,47 +65,57 @@ function App() {
     setIsAuthenticated(false);
   };
 
+  const guard = (element, allowed = true) => {
+    if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return allowed ? element : <Navigate to="/" replace />;
+  };
+
+  if (!authChecked) {
+    return <div style={{ minHeight: "100vh", background: "#f8f6fc" }} />;
+  }
+
   return (
-    <BrowserRouter>
-      <div style={{ backgroundColor: "#f8f6fc", minHeight: "100vh" }}>
-        <Header isAuthenticated={isAuthenticated} userRole={userRole} onLogout={handleLogout} />
-        <div style={{ paddingTop: "70px" }}>
-          {!isAuthenticated ? (
-            <Login onLoginSuccess={() => setIsAuthenticated(true)} />
-          ) : (
-            <Routes>
-              <Route path="/" element={<CourseList />} />
-              <Route path="/course/:courseId" element={<CourseOverviewPage />} />
-              <Route path="/payment/:courseId" element={<DemoPaymentPage />} />
-              <Route path="/my-courses" element={!["teacher", "admin"].includes(userRole) ? <MyCoursesPage /> : <Navigate to="/" replace />} />
-              <Route path="/courses/:courseId" element={<LessonPage />} />
-              <Route path="/learn/:courseId" element={<StudentCoursePage />} />
-              <Route path="/learn/:courseId/chat" element={userRole === "user" ? <CourseDialogue /> : <Navigate to="/" replace />} />
-              <Route path="/learn/:courseId/lessons/:lessonId" element={<StudentLessonPage />} />
-              <Route path="/courses/:courseId/lessons/new" element={<LessonEditorPage />} />
-              <Route path="/courses/:courseId/lessons/:lessonId/edit" element={<LessonEditorPage />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/profile/security" element={<ProfileSecurity />} />
-              <Route path="/profile/notifications" element={<ProfileNotifications />} />
-              <Route path="/profile/certificates" element={userRole === "user" ? <ProfileCertificates /> : <Navigate to="/profile/security" replace />} />
-              <Route path="/profile/support" element={userRole !== "admin" ? <ProfileSupport /> : <Navigate to="/admin/support" replace />} />
-              <Route path="/profile/subscriptions" element={userRole === "user" ? <ProfileSubscriptions /> : <Navigate to="/profile/security" replace />} />
-              <Route path="/purchase-history" element={!["teacher", "admin"].includes(userRole) ? <PurchaseHistoryPage /> : <Navigate to="/" replace />} />
-              <Route path="/admin" element={userRole === "admin" ? <AdminDashboard /> : <Navigate to="/" replace />} />
-              <Route path="/admin/users" element={userRole === "admin" ? <AdminUsersPage /> : <Navigate to="/" replace />} />
-              <Route path="/admin/support" element={userRole === "admin" ? <AdminSupportPage /> : <Navigate to="/" replace />} />
-              <Route path="/teacher" element={["teacher", "admin"].includes(userRole) ? <TeacherDashboard /> : <Navigate to="/" replace />} />
-              <Route path="/teacher/courses/:courseId/students" element={["teacher", "admin"].includes(userRole) ? <TeacherCourseStudents /> : <Navigate to="/" replace />} />
-              <Route path="/teacher/courses/:courseId/students/:studentId/chat" element={["teacher", "admin"].includes(userRole) ? <CourseDialogue /> : <Navigate to="/" replace />} />
-              <Route path="/teacher/courses/:courseId/tests" element={["teacher", "admin"].includes(userRole) ? <TeacherTestsPage /> : <Navigate to="/" replace />} />
-              <Route path="/teacher/courses/:courseId/edit" element={["teacher", "admin"].includes(userRole) ? <TeacherCourseEditor /> : <Navigate to="/" replace />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          )}
-        </div>
+    <div style={{ backgroundColor: "#f8f6fc", minHeight: "100vh" }}>
+      <Header isAuthenticated={isAuthenticated} userRole={userRole} onLogout={handleLogout} />
+      <div style={{ paddingTop: "70px" }}>
+        <Routes>
+          {/* Каталог и описание опубликованных курсов доступны без регистрации. */}
+          <Route path="/" element={<CourseList />} />
+          <Route path="/course/:courseId" element={<CourseOverviewPage />} />
+
+          <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <Login onLoginSuccess={handleLoginSuccess} />} />
+          <Route path="/register" element={isAuthenticated ? <Navigate to="/" replace /> : <Login onLoginSuccess={handleLoginSuccess} />} />
+
+          <Route path="/payment/:courseId" element={guard(<DemoPaymentPage />, userRole === "user")} />
+          <Route path="/my-courses" element={guard(<MyCoursesPage />, userRole === "user")} />
+          <Route path="/courses/:courseId" element={guard(<LessonPage />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/learn/:courseId" element={guard(<StudentCoursePage />, userRole === "user")} />
+          <Route path="/learn/:courseId/chat" element={guard(<CourseDialogue />, userRole === "user")} />
+          <Route path="/learn/:courseId/lessons/:lessonId" element={guard(<StudentLessonPage />, userRole === "user")} />
+          <Route path="/courses/:courseId/lessons/new" element={guard(<LessonEditorPage />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/courses/:courseId/lessons/:lessonId/edit" element={guard(<LessonEditorPage />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/profile" element={guard(<Profile />)} />
+          <Route path="/profile/security" element={guard(<ProfileSecurity />)} />
+          <Route path="/profile/notifications" element={guard(<ProfileNotifications />)} />
+          <Route path="/profile/certificates" element={guard(<ProfileCertificates />, userRole === "user")} />
+          <Route path="/profile/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
+          <Route path="/profile/subscriptions" element={guard(<ProfileSubscriptions />, userRole === "user")} />
+          <Route path="/purchase-history" element={guard(<PurchaseHistoryPage />, userRole === "user")} />
+          <Route path="/admin" element={guard(<AdminDashboard />, userRole === "admin")} />
+          <Route path="/admin/users" element={guard(<AdminUsersPage />, userRole === "admin")} />
+          <Route path="/admin/support" element={guard(<AdminSupportPage />, userRole === "admin")} />
+          <Route path="/teacher" element={guard(<TeacherDashboard />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/teacher/courses/:courseId/students" element={guard(<TeacherCourseStudents />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/teacher/courses/:courseId/students/:studentId/chat" element={guard(<CourseDialogue />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/teacher/courses/:courseId/tests" element={guard(<TeacherTestsPage />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="/teacher/courses/:courseId/edit" element={guard(<TeacherCourseEditor />, ["teacher", "admin"].includes(userRole))} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </div>
-    </BrowserRouter>
+    </div>
   );
 }
 
-export default App;
+export default function App() {
+  return <BrowserRouter><AppContent /></BrowserRouter>;
+}
