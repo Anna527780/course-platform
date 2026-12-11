@@ -197,7 +197,7 @@ function CodeExample({ language, code }) {
 }
 
 export default function LessonPage() {
-  const { courseId } = useParams();
+  const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
   const [course, setCourse] = useState(null);
   const [lessons, setLessons] = useState([]);
@@ -270,69 +270,94 @@ export default function LessonPage() {
     );
   }
 
+  const activeLesson = lessonId ? lessons.find((item) => String(item.id) === String(lessonId)) : null;
+
   return (
     <main className="lesson-page">
       <div className="lesson-topline">
-        <Breadcrumbs items={[{ label: "Кабинет преподавателя", to: "/teacher" }, { label: course?.title || "Курс", to: `/course/${courseId}` }, { label: "Учебные материалы" }]} />
-        {canManage && <button className="lesson-button primary" onClick={openCreate}>+ Добавить урок</button>}
+        <Breadcrumbs items={[
+          { label: "Кабинет преподавателя", to: "/teacher" },
+          { label: course?.title || "Курс", to: `/course/${courseId}` },
+          ...(activeLesson ? [{ label: "Учебные материалы", to: `/courses/${courseId}` }, { label: activeLesson.title }] : [{ label: "Учебные материалы" }]),
+        ]} />
+        {canManage && !lessonId && <button className="lesson-button primary" onClick={openCreate}>+ Добавить урок</button>}
+        {lessonId && <button className="lesson-button subtle" onClick={() => navigate(`/courses/${courseId}`)}>← Все уроки</button>}
       </div>
 
-      <section className="lesson-heading">
-        <span className="lesson-eyebrow">УЧЕБНАЯ ПРОГРАММА</span>
-        <h1>{course?.title || "Курс"}</h1>
-        <p>{lessons.length ? `${lessons.length} ${lessons.length === 1 ? "урок" : lessons.length < 5 ? "урока" : "уроков"} в программе` : "Учебные материалы пока не добавлены"}</p>
-      </section>
-
-      {notice && <div className="lesson-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Закрыть уведомление">×</button></div>}
-
-      {lessons.length === 0 ? (
-        <section className="lesson-empty">
-          <div className="lesson-empty-icon">▤</div>
-          <h2>Здесь скоро появятся уроки</h2>
-          <p>{canManage ? "Добавьте первый урок: текст, изображения или видео." : "Преподаватель ещё не опубликовал учебные материалы."}</p>
-          {canManage && <button className="lesson-button primary" onClick={openCreate}>Создать первый урок</button>}
-        </section>
+      {lessonId ? (
+        activeLesson ? (
+          <>
+            <section className="lesson-detail-heading">
+              <span className="lesson-eyebrow">УРОК {String(activeLesson.position).padStart(2, "0")}</span>
+              <h1>{activeLesson.title}</h1>
+              <span className="lesson-detail-status">{activeLesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : activeLesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : activeLesson.reviewStatus === "pending" ? "На модерации" : activeLesson.reviewStatus === "rejected" ? "Отклонён" : activeLesson.isPublished ? "Опубликован" : "Черновик"}</span>
+            </section>
+            {activeLesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {activeLesson.moderationComment}</p>}
+            {activeLesson.deletionRequestStatus === "pending" && <p className="lesson-moderation-comment">Запрос на удаление отправлен администратору. Урок пока не удалён.</p>}
+            <article className="lesson-detail-card">
+              {activeLesson.imageUrl && <img className="lesson-detail-image" src={mediaUrl(activeLesson.imageUrl)} alt={activeLesson.title} />}
+              {activeLesson.textContent && <LessonContent content={activeLesson.textContent} images={activeLesson.inlineImages || []} />}
+              {activeLesson.videoUrl && <div className="lesson-video">
+                {getVideoEmbedUrl(activeLesson.videoUrl) ? (
+                  <iframe src={getVideoEmbedUrl(activeLesson.videoUrl)} title={`Видео: ${activeLesson.title}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+                ) : (
+                  <video controls preload="metadata" src={mediaUrl(activeLesson.videoUrl)}>Ваш браузер не поддерживает воспроизведение видео.</video>
+                )}
+              </div>}
+            </article>
+            {canManage && <div className="lesson-detail-actions">
+              <button className="lesson-button subtle" onClick={() => openEdit(activeLesson)}>Изменить урок</button>
+              <button className="lesson-button danger" disabled={activeLesson.deletionRequestStatus === "pending"} onClick={() => handleDelete(activeLesson)}>Удалить урок</button>
+            </div>}
+          </>
+        ) : (
+          <div className="lesson-state"><h2>Урок не найден</h2><button className="lesson-button primary" onClick={() => navigate(`/courses/${courseId}`)}>Вернуться к программе</button></div>
+        )
       ) : (
-        <section className="lesson-list">
-          {lessons.map((lesson) => {
-            const embedUrl = getVideoEmbedUrl(lesson.videoUrl);
-            return (
-              <article className="lesson-card" key={lesson.id}>
-                <div className="lesson-card-header">
-                  <div className="lesson-number">{String(lesson.position).padStart(2, "0")}</div>
-                  <div className="lesson-card-title">
-                    <h2>{lesson.title}</h2>
-                    <span>{lesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : lesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : lesson.reviewStatus === "pending" ? "На модерации" : lesson.reviewStatus === "rejected" ? "Отклонён" : lesson.isPublished ? "Опубликован" : "Черновик"}</span>
-                  </div>
+        <>
+          <section className="lesson-heading">
+            <span className="lesson-eyebrow">УЧЕБНАЯ ПРОГРАММА</span>
+            <h1>{course?.title || "Курс"}</h1>
+            <p>{lessons.length ? `${lessons.length} ${lessons.length === 1 ? "урок" : lessons.length < 5 ? "урока" : "уроков"} в программе` : "Учебные материалы пока не добавлены"}</p>
+          </section>
+
+          {notice && <div className="lesson-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Закрыть уведомление">×</button></div>}
+
+          {lessons.length === 0 ? (
+            <section className="lesson-empty">
+              <div className="lesson-empty-icon">▤</div>
+              <h2>Здесь скоро появятся уроки</h2>
+              <p>{canManage ? "Добавьте первый урок: текст, изображения или видео." : "Преподаватель ещё не опубликовал учебные материалы."}</p>
+              {canManage && <button className="lesson-button primary" onClick={openCreate}>Создать первый урок</button>}
+            </section>
+          ) : (
+            <section className="lesson-list">
+              {lessons.map((lesson) => (
+                <article className="lesson-card lesson-card-compact" key={lesson.id}>
+                  <Link className="lesson-card-main" to={`/courses/${courseId}/lessons/${lesson.id}`}>
+                    <div className="lesson-card-thumbnail">
+                      {lesson.imageUrl ? <img src={mediaUrl(lesson.imageUrl)} alt="" /> : <div className="lesson-card-thumbnail-placeholder">▧</div>}
+                    </div>
+                    <div className="lesson-number">{String(lesson.position).padStart(2, "0")}</div>
+                    <div className="lesson-card-title">
+                      <h2>{lesson.title}</h2>
+                      <span>{lesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : lesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : lesson.reviewStatus === "pending" ? "На модерации" : lesson.reviewStatus === "rejected" ? "Отклонён" : lesson.isPublished ? "Опубликован" : "Черновик"}</span>
+                    </div>
+                    <span className="lesson-card-open">Открыть урок →</span>
+                  </Link>
                   {canManage && <div className="lesson-actions">
                     <button className="lesson-button subtle" disabled={lesson.deletionRequestStatus === "pending"} onClick={() => openEdit(lesson)}>Изменить</button>
                     <button className="lesson-button danger" disabled={lesson.deletionRequestStatus === "pending"} onClick={() => handleDelete(lesson)}>{lesson.deletionRequestStatus === "pending" ? "Запрос отправлен" : lesson.deletionRequestStatus === "rejected" ? "Повторить запрос" : "Удалить"}</button>
                   </div>}
-                </div>
-
-                {lesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {lesson.moderationComment}</p>}
-                {lesson.deletionRequestStatus === "pending" && <p className="lesson-moderation-comment">Запрос на удаление отправлен администратору. Урок пока не удалён.</p>}
-                {lesson.deletionRequestStatus === "rejected" && <p className="lesson-moderation-comment">Администратор отклонил запрос на удаление. Можно отправить его повторно.</p>}
-                {lesson.imageUrl && <img className="lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
-
-                {lesson.textContent && <LessonContent content={lesson.textContent} images={lesson.inlineImages || []} />}
-
-                {lesson.videoUrl && <div className="lesson-video">
-                  {embedUrl ? (
-                    <iframe src={embedUrl} title={`Видео: ${lesson.title}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-                  ) : (
-                    <video controls preload="metadata" src={mediaUrl(lesson.videoUrl)}>Ваш браузер не поддерживает воспроизведение видео.</video>
-                  )}
-                </div>}
-              </article>
-            );
-          })}
-        </section>
+                </article>
+              ))}
+            </section>
+          )}
+        </>
       )}
-
-
     </main>
   );
+}
 }
 
 export function LessonEditorPage() {
