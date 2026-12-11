@@ -51,7 +51,7 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
           <span style={{ color: "#e1bee7" }}>|</span>
           <button onClick={onLogout} style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontSize: "15px", textDecoration: "underline", fontWeight: "bold" }}>Выйти</button>
         </> : <>
-          <span style={{ cursor: "pointer" }}>Войти</span><span style={{ color: "#e1bee7" }}>|</span><span style={{ cursor: "pointer" }}>Регистрация</span>
+          <Link to="/login" style={{ color: "white", textDecoration: "none" }}>Войти</Link><span style={{ color: "#e1bee7" }}>|</span><Link to="/register" style={{ color: "white", textDecoration: "none" }}>Регистрация</Link>
         </>}
       </div>
     </header>
