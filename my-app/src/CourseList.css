@@ -669,3 +669,43 @@ body {
   .category-select-trigger, .category-select-chevron, .category-select-option { transition: none; }
   .category-select-menu { animation: none; }
 }
+
+
+/* Category filters: chips on tablet/desktop, compact dropdown on phones only */
+.category-desktop-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.category-desktop-options .category-pill {
+  width: auto;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 20px;
+}
+.category-mobile-dropdown { display: none; }
+@media (min-width: 641px) {
+  .categories-row {
+    display: block;
+    max-width: none;
+    margin-bottom: 30px;
+  }
+  .category-desktop-options { display: flex; }
+  .category-mobile-dropdown { display: none !important; }
+}
+@media (max-width: 640px) {
+  .category-desktop-options { display: none !important; }
+  .category-mobile-dropdown {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+  }
+  .categories-row {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin-bottom: 22px;
+  }
+}
