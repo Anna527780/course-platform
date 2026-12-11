@@ -5,7 +5,7 @@ const getDashboard = async (req, res) => {
     const where = req.user.role === "admin" ? { isDeleted: false } : { createdById: req.user.id, isDeleted: false };
     const courses = await Course.findAll({
       where,
-      attributes: ["id", "title", "description", "category", "isPublished", "reviewStatus", "moderationComment", "deletionRequestStatus", "createdAt"],
+      attributes: ["id", "title", "description", "category", "imageUrl", "isPublished", "reviewStatus", "moderationComment", "deletionRequestStatus", "createdAt"],
       include: [
         { model: Lesson, as: "courseLessons", where: { isDeleted: false }, required: false, attributes: ["id", "title", "isPublished", "isDeleted", "reviewStatus", "moderationComment"] },
         { model: Test, as: "courseTests", where: { isDeleted: false }, required: false, attributes: ["id", "title", "lessonId", "isPublished", "isDeleted", "reviewStatus", "moderationComment"] },
@@ -16,7 +16,7 @@ const getDashboard = async (req, res) => {
           required: false,
           attributes: ["id", "status", "enrolledAt", "completedAt"],
           include: [
-            { model: User, as: "student", attributes: ["id", "email", "nickname"] },
+            { model: User, as: "student", attributes: ["id", "email", "nickname", "avatar"] },
             { model: LessonProgress, as: "lessonProgress", attributes: ["id", "lessonId", "completedAt"] },
             { model: TestAttempt, as: "testAttempts", attributes: ["id", "testId", "percentage", "passed", "completedAt"] },
           ],
@@ -58,7 +58,7 @@ const getDashboard = async (req, res) => {
           enrollmentId: enrollment.id,
           studentId: enrollment.student?.id,
           name: enrollment.student?.nickname || enrollment.student?.email || "Студент",
-          email: enrollment.student?.email || "",
+          email: enrollment.student?.email || "", avatar: enrollment.student?.avatar || "",
           status: totalUnits > 0 && progress === 100 ? "completed" : "active",
           enrolledAt: enrollment.enrolledAt,
           progress,
@@ -100,6 +100,7 @@ const getDashboard = async (req, res) => {
         title: data.title,
         description: data.description,
         category: data.category,
+        imageUrl: data.imageUrl,
         isPublished: data.isPublished,
         reviewStatus: data.reviewStatus,
         moderationComment: data.moderationComment,
@@ -166,7 +167,7 @@ const getCourseStudents = async (req, res) => {
       Lesson.findAll({ where: { courseId: course.id, isPublished: true, isDeleted: false }, attributes: ["id"] }),
       Test.findAll({ where: { courseId: course.id, isPublished: true, isDeleted: false }, attributes: ["id", "lessonId", "title"] }),
       Enrollment.findAll({ where: { courseId: course.id, status: ["active", "completed"] }, include: [
-        { model: User, as: "student", attributes: ["id", "email", "nickname"] },
+        { model: User, as: "student", attributes: ["id", "email", "nickname", "avatar"] },
         { model: LessonProgress, as: "lessonProgress", attributes: ["lessonId", "completedAt"] },
         { model: TestAttempt, as: "testAttempts", attributes: ["id", "testId", "percentage", "passed", "completedAt"] },
       ], order: [["enrolledAt", "DESC"]] }),
@@ -192,7 +193,7 @@ const getCourseStudents = async (req, res) => {
       const scores = [...scoresByTest.values()], certificate = certificates.find(item => item.userId === enrollment.userId);
       return {
         enrollmentId: enrollment.id, studentId: enrollment.student?.id,
-        name: enrollment.student?.nickname || enrollment.student?.email || "Студент", email: enrollment.student?.email || "",
+        name: enrollment.student?.nickname || enrollment.student?.email || "Студент", email: enrollment.student?.email || "", avatar: enrollment.student?.avatar || "",
         enrolledAt: enrollment.enrolledAt, status: progress === 100 && totalUnits > 0 ? "completed" : "active",
         progress, completedLessons, totalLessons: lessons.length, passedTests: passedTestIds.size, totalTests: tests.length,
         attemptsCount: attempts.length, averageScore: scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : null,
@@ -224,7 +225,7 @@ const requestCertificate = async (req, res) => {
     const course = await Course.findByPk(req.params.courseId);
     if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден" });
     if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Запросить сертификат можно только для собственного курса" });
-    const enrollment = await Enrollment.findOne({ where: { courseId: course.id, userId: req.params.studentId, status: "completed" }, include: [{ model: User, as: "student", attributes: ["id", "email", "nickname"] }] });
+    const enrollment = await Enrollment.findOne({ where: { courseId: course.id, userId: req.params.studentId, status: "completed" }, include: [{ model: User, as: "student", attributes: ["id", "email", "nickname", "avatar"] }] });
     if (!enrollment) return res.status(409).json({ message: "Студент ещё не завершил курс" });
     const existing = await Certificate.findOne({ where: { userId: enrollment.userId, courseId: course.id } });
     if (existing) return res.status(409).json({ message: "Сертификат по этому курсу уже выдан" });
