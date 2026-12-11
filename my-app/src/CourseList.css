@@ -496,3 +496,68 @@ body {
   .categories-row { gap: 8px; }
   .category-pill { font-size: 12px; padding-inline: 6px; }
 }
+
+
+/* Unified category dropdown matching the Course Platform visual style */
+.categories-row {
+  display: grid;
+  gap: 9px;
+  max-width: 420px;
+  margin-bottom: 30px;
+}
+.category-filter-label {
+  color: #51445f;
+  font-size: 13px;
+  font-weight: 650;
+}
+.category-select-wrap {
+  position: relative;
+  width: 100%;
+}
+.category-select {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 12px 44px 12px 15px;
+  border: 1px solid #dfd0ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #30243e;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.category-select:hover { border-color: #b99be0; }
+.category-select:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .12);
+}
+.category-select-chevron {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-58%);
+  color: #7145a6;
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+}
+@media (min-width: 761px) and (max-width: 1024px) {
+  .categories-row { display: grid; grid-template-columns: minmax(0, 420px); }
+}
+@media (max-width: 760px) {
+  .categories-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: none;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .category-select { min-height: 48px; font-size: 14px; }
+}
