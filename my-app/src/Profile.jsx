@@ -138,7 +138,7 @@ const Profile = () => {
             }}
           />
           <h3 style={{ margin: 0 }}>{userData.nickname || "Пользователь"}</h3>
-          <p style={{ color: "#888", fontSize: "14px", margin: "5px 0" }}>
+          <p style={{ color: "#888", fontSize: "16px", margin: "5px 0" }}>
             {userData.role === "admin" ? "Администратор" : userData.role === "teacher" ? "Преподаватель" : "Студент"}
           </p>
         </div>
@@ -205,7 +205,7 @@ const Profile = () => {
               <label
                 style={{
                   display: "block",
-                  fontSize: "14px",
+                  fontSize: "16px",
                   marginBottom: "5px",
                   color: "#555",
                 }}
@@ -231,7 +231,7 @@ const Profile = () => {
               <label
                 style={{
                   display: "block",
-                  fontSize: "14px",
+                  fontSize: "16px",
                   marginBottom: "5px",
                   color: "#555",
                 }}
@@ -258,7 +258,7 @@ const Profile = () => {
               <label
                 style={{
                   display: "block",
-                  fontSize: "14px",
+                  fontSize: "16px",
                   marginBottom: "5px",
                   color: "#555",
                 }}
@@ -285,7 +285,7 @@ const Profile = () => {
               <label
                 style={{
                   display: "block",
-                  fontSize: "14px",
+                  fontSize: "16px",
                   marginBottom: "5px",
                   color: "#555",
                 }}
