@@ -10,7 +10,7 @@ export default function TeacherCourseEditor() {
   const { courseId } = useParams();
   const navigate = useNavigate();
   const [course, setCourse] = useState(null);
-  const [form, setForm] = useState({ title: "", description: "", category: "", level: "Начальный", price: "0", duration: "" });
+  const [form, setForm] = useState({ title: "", description: "", category: "", level: "Начальный", price: "0", duration: "", contentStatus: "in_progress" });
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -21,7 +21,7 @@ export default function TeacherCourseEditor() {
     api.get(`/courses/${courseId}`).then(({ data }) => {
       if (!active) return;
       setCourse(data);
-      setForm({ title: data.title || "", description: data.description || "", category: data.category || "", level: data.level || "Начальный", price: String(data.price ?? 0), duration: data.duration || "" });
+      setForm({ title: data.title || "", description: data.description || "", category: data.category || "", level: data.level || "Начальный", price: String(data.price ?? 0), duration: data.duration || "", contentStatus: data.contentStatus || "in_progress" });
     }).catch((err) => {
       if (active) setError(err.response?.data?.message || "Не удалось загрузить курс");
     }).finally(() => { if (active) setLoading(false); });
@@ -69,6 +69,7 @@ export default function TeacherCourseEditor() {
           <label>Название курса<input required minLength={3} maxLength={150} value={form.title} onChange={(e) => change("title", e.target.value)} /></label>
           <label>Категория<select required value={form.category} onChange={(e) => change("category", e.target.value)}><option value="">Выберите категорию</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label>Уровень<select value={form.level} onChange={(e) => change("level", e.target.value)}><option>Начальный</option><option>Средний</option><option>Продвинутый</option></select></label>
+          <label>Готовность курса<select value={form.contentStatus} onChange={e=>change("contentStatus", e.target.value)}><option value="in_progress">Курс в разработке</option><option value="complete">Курс завершён</option></select></label>
           <label>Цена (руб.)<input type="number" min="0" value={form.price} onChange={(e) => change("price", e.target.value)} /></label>
           <label>Продолжительность<input value={form.duration} onChange={(e) => change("duration", e.target.value)} placeholder="Например, 12 часов" /></label>
           <label>Описание<textarea rows="5" value={form.description} onChange={(e) => change("description", e.target.value)} /></label>
