@@ -34,7 +34,7 @@ const adminList = async (_req, res) => {
     const certificates = await Certificate.findAll({
       include: [
         { model: User, as: "student", attributes: ["id", "email", "nickname", "avatar"] },
-        { model: Course, as: "course", attributes: ["id", "title"] },
+        { model: Course, as: "course", attributes: ["id", "title", "isDeleted"], required: false },
       ],
       order: [["issuedAt", "DESC"]],
     });
