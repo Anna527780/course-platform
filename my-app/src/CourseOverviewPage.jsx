@@ -8,7 +8,7 @@ import Breadcrumbs from "./Breadcrumbs";
 const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
 const mediaUrl = (value) => value?.startsWith("/uploads/") ? `${API_ORIGIN}${value}` : value;
 
-export default function CourseOverviewPage() {
+export default function CourseOverviewPage({ userRole }) {
   const { courseId } = useParams();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -33,6 +33,7 @@ export default function CourseOverviewPage() {
   useEffect(() => { load(); }, [courseId]);
 
   const enroll = async () => {
+    if (userRole === "teacher") return;
     if (!localStorage.getItem("token")) {
       navigate("/login", { state: { from: `/course/${courseId}` } });
       return;
@@ -58,7 +59,7 @@ export default function CourseOverviewPage() {
   if (!data) return null;
 
   const { course, lessons = [], enrollment, isInstructor } = data;
-  const canOpenChat = Boolean(isInstructor || enrollment);
+  const canOpenChat = Boolean(isInstructor || (userRole !== "teacher" && enrollment));
 
   return (
     <main className="course-overview-page">
@@ -109,6 +110,11 @@ export default function CourseOverviewPage() {
                 <button onClick={() => navigate(`/courses/${course.id}`)}>Управлять уроками</button>
                 <button className="course-overview-chat-button" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Скрыть чат" : "Открыть чат курса"}</button>
               </div>
+            </>
+          ) : userRole === "teacher" ? (
+            <>
+              <div><h2>Информация о курсе</h2><p>Запись и оплата курсов доступны только студентам.</p></div>
+              <button className="course-overview-unavailable" disabled>{Number(course.price) > 0 ? "Перейти к оплате" : "Записаться и начать обучение"}</button>
             </>
           ) : enrollment ? (
             <>
