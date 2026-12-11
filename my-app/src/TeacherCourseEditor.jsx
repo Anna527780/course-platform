@@ -64,7 +64,7 @@ export default function TeacherCourseEditor() {
           <label>Цена (руб.)<input type="number" min="0" value={form.price} onChange={(e) => change("price", e.target.value)} /></label>
           <label>Продолжительность<input value={form.duration} onChange={(e) => change("duration", e.target.value)} placeholder="Например, 12 часов" /></label>
           <label>Описание<textarea rows="5" value={form.description} onChange={(e) => change("description", e.target.value)} /></label>
-          <label>Обложка курса<input type="file" accept="image/*" onChange={(e) => setImage(e.target.files?.[0] || null)} /></label>
+          <label>Обложка курса<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => { setImage(e.target.files?.[0] || null); setError(""); }} /></label>
           {course.imageUrl && !image && <small>Текущая обложка сохранится, если не выбрать новую.</small>}
           {error && <div className="teacher-course-editor-error">{error}</div>}
           <div className="teacher-course-editor-actions"><button type="button" className="teacher-course-editor-cancel" onClick={() => navigate("/teacher")}>Отмена</button><button type="submit" disabled={saving}>{saving ? "Сохраняем…" : "Сохранить изменения"}</button></div>
