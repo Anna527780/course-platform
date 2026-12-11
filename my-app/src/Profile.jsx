@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -122,11 +123,7 @@ const Profile = () => {
             marginBottom: "20px",
           }}
         >
-          <img
-            src={
-              userData.avatar ||
-              "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-            }
+          <Avatar src={userData.avatar} size={100}
             alt="Avatar"
             style={{
               width: "100px",
