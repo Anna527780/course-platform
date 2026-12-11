@@ -81,7 +81,7 @@ function AppContent() {
         <Routes>
           {/* Каталог и описание опубликованных курсов доступны без регистрации. */}
           <Route path="/" element={<CourseList />} />
-          <Route path="/course/:courseId" element={<CourseOverviewPage />} />
+          <Route path="/course/:courseId" element={<CourseOverviewPage userRole={userRole} />} />
 
           <Route path="/login" element={<Login onLoginSuccess={handleLoginSuccess} />} />
           <Route path="/register" element={<Login onLoginSuccess={handleLoginSuccess} />} />
