@@ -34,13 +34,10 @@
 }
 
 .login-left h1 {
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   font-size: 48px;
-  font-weight: 800;
-  letter-spacing: -1.2px;
-  line-height: 1.12;
   color: #4a2c7a;
-  margin: 0 0 20px;
+  margin-bottom: 20px;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 .login-left p {
