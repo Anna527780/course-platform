@@ -601,7 +601,7 @@ function LessonForm({ initialData, nextPosition, onClose, onSave }) {
                 <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("- ", "Пункт списка")}>• Список</button>
                 <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("1. ", "Первый шаг")}>1. Нумерация</button>
                 <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => prefixLines("> Определение: ", "Объяснение термина")}>Определение</button>
-                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("\n```python\n", "\n```\n", 'print("Hello, World!")')}>Код Python</button>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapSelection("\n```\n", "\n```\n", "Вставьте фрагмент кода")}>Код</button>
                 <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={removeFormatting}>Обычный текст</button>
                 <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }} onClick={() => inlineImageInputRef.current?.click()}>+ Изображение в тексте</button>
               </div>
