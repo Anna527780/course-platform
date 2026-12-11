@@ -114,10 +114,28 @@ const getMyCourses = async (req, res) => {
     const result = await Promise.all(enrollments.filter((item) => item.course).map(async (enrollment) => {
       const summary = await getProgressSummary(enrollment);
       await syncEnrollmentCompletion(enrollment, summary);
-      const purchase = await DemoPurchase.findOne({
-        where: { userId: req.user.id, courseId: enrollment.courseId },
-        attributes: ["id"],
-      });
+      const [purchase, testAttempts, certificate] = await Promise.all([
+        DemoPurchase.findOne({
+          where: { userId: req.user.id, courseId: enrollment.courseId },
+          attributes: ["id"],
+        }),
+        TestAttempt.findAll({
+          where: { enrollmentId: enrollment.id, completedAt: { [Op.ne]: null } },
+          attributes: ["testId", "percentage"],
+        }),
+        Certificate.findOne({
+          where: { userId: req.user.id, courseId: enrollment.courseId },
+          attributes: ["id", "certificateNumber", "issuedAt"],
+        }),
+      ]);
+      const bestScores = new Map();
+      for (const attempt of testAttempts) {
+        bestScores.set(attempt.testId, Math.max(bestScores.get(attempt.testId) || 0, Number(attempt.percentage || 0)));
+      }
+      const scores = [...bestScores.values()];
+      const averageTestScore = scores.length
+        ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length)
+        : null;
       return {
         enrollmentId: enrollment.id,
         isPurchased: Boolean(purchase),
@@ -127,6 +145,11 @@ const getMyCourses = async (req, res) => {
         progress: summary.progress,
         completedLessons: summary.completedLessons.size,
         totalLessons: summary.totalLessons,
+        averageTestScore,
+        testsCompleted: scores.length,
+        certificateIssued: Boolean(certificate),
+        certificateNumber: certificate?.certificateNumber || null,
+        certificateIssuedAt: certificate?.issuedAt || null,
         course: enrollment.course,
       };
     }));
