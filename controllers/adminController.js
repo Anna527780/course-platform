@@ -156,7 +156,8 @@ const listUsers = async (req, res) => {
       order: [["createdAt", "DESC"]],
     });
     const certificates = await Certificate.findAll({ attributes: ["id", "userId", "courseId", "certificateNumber"] });
-    res.json({ users: users.map(user => ({ ...user.toJSON(), certificates: certificates.filter(item => item.userId === user.id) })) });
+    const courses = await Course.findAll({ where: { isDeleted: false }, attributes: ["id","title","createdById","isPublished","reviewStatus"] });
+    res.json({ users: users.map(user => ({ ...user.toJSON(), createdCourses: courses.filter(c => c.createdById === user.id), certificates: certificates.filter(item => item.userId === user.id) })) });
   } catch (error) {
     res.status(500).json({ message: "Не удалось загрузить пользователей", error: error.message });
   }
