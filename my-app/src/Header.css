@@ -1,13 +1,13 @@
-.site-header{position:fixed;z-index:2000;top:0;left:0;right:0;height:70px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 30px;background:#6a1b9a;color:#fff;box-shadow:0 2px 15px rgba(106,27,154,.25)}
+.site-header{position:fixed;z-index:2000;top:0;left:0;right:0;height:70px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 30px;background:var(--brand-primary, #6a1b9a);color:#fff;box-shadow:0 2px 15px rgba(106,27,154,.25)}
 .site-header-brand-nav,.site-header-actions{display:flex;align-items:center;min-width:0}
 .site-header-brand-nav{gap:clamp(14px,2vw,30px)}
 .site-header-actions{gap:15px;flex-shrink:0;font-size:15px}
 .site-header-logo{display:block;width:120px;height:45px;object-fit:contain;filter:brightness(0) invert(1)}
 .site-header-link,.site-header-auth-link{color:#fff;text-decoration:none;font-weight:600;white-space:nowrap}
 .site-header-link:hover,.site-header-auth-link:hover,.site-header-logout:hover{text-decoration:underline}
-.site-header-icon{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#fff;color:#6a1b9a;text-decoration:none}
+.site-header-icon{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#fff;color:var(--brand-primary, #6a1b9a);text-decoration:none}
 .site-header-profile{display:flex;align-items:center;justify-content:center;text-decoration:none}
-.site-header-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:#6a1b9a;font-size:18px;font-weight:800}
+.site-header-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--brand-primary, #6a1b9a);font-size:18px;font-weight:800}
 .site-header-divider{color:#e1bee7}
 .site-header-logout{padding:0;border:0;background:transparent;color:#fff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;white-space:nowrap}
 @media(max-width:760px){.site-header{padding:0 16px;gap:10px}.site-header-brand-nav{gap:13px}.site-header-logo{width:96px;height:38px}.site-header-link{font-size:12px}.site-header-actions{gap:8px;font-size:13px}.site-header-icon,.site-header-avatar{width:32px;height:32px;flex-basis:32px}.site-header-icon svg{width:17px;height:17px}}
