@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
@@ -16,7 +17,7 @@ export default function TeacherCourseStudents() {
  {error&&<div className="teacher-alert">{error}</div>}{notice&&<div className="teacher-student-notice">{notice}</div>}
  {data.students.length===0?<div className="teacher-empty"><h3>Пока нет студентов</h3><p>Здесь появятся пользователи, записавшиеся на курс.</p></div>:
  <div className="teacher-students-list">{data.students.map(student=><article className="teacher-student-card" key={student.enrollmentId}>
- <div className="teacher-student-card-head"><div><h2>{student.name}</h2><p>{student.email}</p></div><span className={"teacher-status "+(student.status==="completed"?"published":"")}>{student.status==="completed"?"Курс завершён":"Обучается"}</span></div>
+ <div className="teacher-student-card-head"><div className="teacher-person"><Avatar src={student.avatar} size={48}/><div><h2>{student.name}</h2>{student.email !== student.name && <p>{student.email}</p>}</div></div><span className={"teacher-status "+(student.status==="completed"?"published":"")}>{student.status==="completed"?"Курс завершён":"Обучается"}</span></div>
  <div className="teacher-student-metrics"><div><strong>{student.progress}%</strong><span>Общий прогресс</span></div><div><strong>{student.completedLessons}/{student.totalLessons}</strong><span>Уроков завершено</span></div><div><strong>{student.passedTests}/{student.totalTests}</strong><span>Тестов сдано</span></div><div><strong>{student.averageScore===null?"—":student.averageScore+"%"}</strong><span>Средний результат</span></div><div><strong>{student.attemptsCount}</strong><span>Попыток тестов</span></div></div>
  <div className="teacher-student-progress"><span style={{width:student.progress+"%"}}/></div><div className="teacher-student-actions">
  <Link className="teacher-secondary" to={`/teacher/courses/${courseId}/students/${student.studentId}/chat`}>Открыть диалог{student.unreadMessages>0&&<span className="teacher-unread-badge">{student.unreadMessages>99?"99+":student.unreadMessages}</span>}</Link>
