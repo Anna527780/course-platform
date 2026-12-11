@@ -538,13 +538,17 @@ body {
   box-shadow: 0 0 0 3px rgba(139, 92, 246, .12);
 }
 .category-select-chevron {
-  position: absolute;
-  top: 50%;
-  right: 16px;
-  transform: translateY(-58%);
+  position: static;
+  top: auto;
+  right: auto;
+  display: block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-right: 1.8px solid #7950ad;
+  border-bottom: 1.8px solid #7950ad;
+  transform: rotate(45deg) translate(-2px, -2px);
   color: #7145a6;
-  font-size: 22px;
-  line-height: 1;
   pointer-events: none;
 }
 @media (min-width: 761px) and (max-width: 1024px) {
