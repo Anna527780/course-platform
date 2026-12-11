@@ -725,3 +725,6 @@ body {
 .card-tags .tag { background:var(--brand-soft); color:var(--brand-primary); }
 @media(max-width:1024px){.main-wrapper{margin:24px;}}
 @media(max-width:640px){.main-wrapper{margin:16px 12px;}.search-section{max-width:none;}.course-grid{gap:14px;}}
+
+.course-content-status { font-size: 13px; color: #625d68; margin: 8px 0; font-weight: 500; }
+.course-content-status.complete { color: #28734b; }
