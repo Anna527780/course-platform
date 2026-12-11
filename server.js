@@ -44,9 +44,13 @@ app.use("/api/support", supportRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err.stack || err);
+  if (err.name === "MulterError" && err.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({ message: "Файл слишком большой. Проверьте допустимый размер и попробуйте ещё раз." });
+  }
   if (
     err.name === "MulterError" ||
-    err.message?.startsWith("Разрешена загрузка только")
+    err.message?.startsWith("Разрешена загрузка только") ||
+    err.message?.startsWith("Для обложки курса")
   ) {
     return res.status(400).json({ message: err.message });
   }
