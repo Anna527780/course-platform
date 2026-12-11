@@ -6,6 +6,8 @@ import ProfileSidebar from "./ProfileSidebar";
 import { certificateSvg, downloadCertificate } from "./certificateExport";
 import "./AccountPages.css";
 
+const DeletedCourseLabel = () => <span style={{display:"inline-block",marginLeft:8,padding:"3px 8px",borderRadius:4,background:"#e9e7eb",color:"#625d68",fontSize:12,fontWeight:500}}>Курс удалён</span>;
+
 const previewUrl = (certificate, language) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(certificateSvg(certificate, language));
 
 export default function ProfileCertificates() {
@@ -24,7 +26,7 @@ export default function ProfileCertificates() {
   const visibleCertificates = certificates.filter(c => !isAdmin || [c.recipientNameRu,c.recipientNameEn,c.certificateNumber,c.courseTitle,c.student?.email].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const groups = Array.from(visibleCertificates.reduce((map, c) => {
     const key = c.courseId;
-    if (!map.has(key)) map.set(key, { id: key, title: c.courseTitle, certificates: [] });
+    if (!map.has(key)) map.set(key, { id: key, title: c.courseTitle, deleted: !c.course || c.course.isDeleted === true, certificates: [] });
     map.get(key).certificates.push(c);
     return map;
   }, new Map()).values());
@@ -73,9 +75,9 @@ export default function ProfileCertificates() {
           {isAdmin&&<input className="admin-user-search" value={search} onChange={e=>{setSearch(e.target.value);setSelectedCourse(null);}} placeholder="Поиск по имени, email, курсу или номеру"/>}
           <h2 style={{fontSize:20,margin:"32px 0 14px"}}>{isAdmin?"Всего выдано: "+certificates.length:"Мои сертификаты"}</h2>
           {isAdmin ? <div style={{display:"grid",gap:12}}>
-            {selectedCourse===null ? (groups.length ? groups.map(g=><button key={g.id} type="button" className="account-secondary" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,textAlign:"left",padding:"16px",width:"100%",whiteSpace:"normal"}} onClick={()=>setSelectedCourse(g.id)}><span><strong style={{display:"block",fontSize:16}}>{g.title}</strong><small style={{display:"block",marginTop:6,fontWeight:400}}>Выдано сертификатов: {g.certificates.length}</small></span><span aria-hidden="true">›</span></button>) : <p>Сертификаты не найдены.</p>) : <>
+            {selectedCourse===null ? (groups.length ? groups.map(g=><button key={g.id} type="button" className="account-secondary" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,textAlign:"left",padding:"16px",width:"100%",whiteSpace:"normal"}} onClick={()=>setSelectedCourse(g.id)}><span><strong style={{display:"block",fontSize:16}}>{g.title}{g.deleted&&<DeletedCourseLabel/>}</strong><small style={{display:"block",marginTop:6,fontWeight:400}}>Выдано сертификатов: {g.certificates.length}</small></span><span aria-hidden="true">›</span></button>) : <p>Сертификаты не найдены.</p>) : <>
               <button type="button" className="account-secondary" style={{justifySelf:"start"}} onClick={()=>setSelectedCourse(null)}>← Все курсы</button>
-              <h3>{activeGroup?.title}</h3>
+              <h3>{activeGroup?.title}{activeGroup?.deleted&&<DeletedCourseLabel/>}</h3>
               {(activeGroup?.certificates||[]).map(c=><article key={c.id} className="account-certificate" style={{padding:16}}>
                 <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
                   <Avatar src={c.student?.avatar} size={44}/>
