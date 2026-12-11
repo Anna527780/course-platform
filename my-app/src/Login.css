@@ -89,7 +89,7 @@
 }
 
 .login-form > .login-input:focus {
-  border-color: #8b5cf6;
+  border-color: var(--brand-primary, #6a1b9a);
   background: #fff;
   box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.10);
 }
@@ -133,14 +133,14 @@
 }
 
 .login-role-select:focus {
-  border-color: #8b5cf6;
+  border-color: var(--brand-primary, #6a1b9a);
   background-color: #fff;
   box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.10);
 }
 
 /* Кнопка — оставлена без изменений */
 .login-btn {
-  background: #9b7edb;
+  background: var(--brand-primary, #6a1b9a);
   color: white;
   border: none;
   padding: 15px;
@@ -152,7 +152,7 @@
 }
 
 .login-btn:hover {
-  background: #8362c4;
+  background: var(--brand-hover, #531477);
 }
 
 .login-btn:disabled {
