@@ -36,6 +36,18 @@ const upload = multer({
   { name: "video", maxCount: 1 },
 ]);
 
+const validateUploadedFiles = (req, res, next) => {
+  const files = Object.values(req.files || {}).flat();
+  const oversizedImage = files.find((file) =>
+    ["image", "inlineImages"].includes(file.fieldname) && file.size > 10 * 1024 * 1024
+  );
+  if (!oversizedImage) return next();
+
+  Promise.all(files.map((file) => fs.promises.unlink(file.path).catch(() => {})))
+    .then(() => res.status(413).json({ message: "Размер каждого изображения не должен превышать 10 МБ." }))
+    .catch(next);
+};
+
 const parseBoolean = (value, fallback = false) => {
   if (value === undefined) return fallback;
   return value === true || value === "true";
@@ -260,4 +272,4 @@ const deleteLesson = async (req, res) => {
   }
 };
 
-module.exports = { upload, getLessons, createLesson, updateLesson, deleteLesson };
+module.exports = { upload, validateUploadedFiles, getLessons, createLesson, updateLesson, deleteLesson };
