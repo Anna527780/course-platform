@@ -12,7 +12,6 @@ router.get("/purchase-history", controller.getPurchaseHistory);
 router.delete("/courses/:courseId/leave", controller.leaveCourse);
 router.post("/courses/:courseId/hide", controller.hidePaidCourse);
 router.post("/courses/:courseId/unhide", controller.unhidePaidCourse);
-router.get("/courses/:courseId", controller.getStudentCourse);
 router.post("/courses/:courseId/enroll", controller.enrollInCourse);
 router.post("/courses/:courseId/lessons/:lessonId/complete", controller.completeLesson);
 router.post("/tests/:testId/submit", controller.submitTest);
