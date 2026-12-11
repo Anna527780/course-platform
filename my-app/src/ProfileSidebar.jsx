@@ -24,6 +24,7 @@ export default function ProfileSidebar({ user }) {
       {user?.role === "user" && <Link to="/profile/subscriptions" style={linkStyle("/profile/subscriptions")}>Подписки и покупки</Link>}
       {user?.role === "user" && <Link to="/profile/certificates" style={linkStyle("/profile/certificates")}>Сертификаты</Link>}
       {user?.role === "user" && <Link to="/my-courses" style={{...linkStyle("/my-courses"), color:"#6a1b9a"}}>Мои курсы</Link>}
+      {user && user.role !== "admin" && <Link to="/profile/support" style={linkStyle("/profile/support")}>Техподдержка</Link>}
     </nav>
   </aside>;
 }
