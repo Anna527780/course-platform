@@ -173,7 +173,7 @@ const toggleTeacherMessagePin = async (req, res) => {
     });
     if (!message) return res.status(404).json({ message: "Сообщение преподавателя не найдено" });
     await message.update({ isPinned: !message.isPinned });
-    res.json({ message });
+    res.json({ message: { ...message.toJSON(), reactions: (message.reactions || []).map(item => ({ ...item, mine: Number(item.userId) === Number(req.user.id) })) } });
   } catch (error) {
     console.error("Toggle teacher message pin:", error);
     res.status(500).json({ message: "Не удалось изменить закрепление сообщения" });
