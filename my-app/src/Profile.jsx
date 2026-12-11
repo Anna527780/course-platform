@@ -89,6 +89,7 @@ const Profile = () => {
 
   return (
     <div
+      className="profile-page"
       style={{
         display: "flex",
         gap: "30px",
@@ -99,6 +100,7 @@ const Profile = () => {
     >
       {/* ЛЕВОЕ МЕНЮ */}
       <div
+        className="profile-sidebar"
         style={{
           width: "250px",
           backgroundColor: "white",
@@ -109,6 +111,7 @@ const Profile = () => {
         }}
       >
         <div
+          className="profile-sidebar-user"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -140,6 +143,7 @@ const Profile = () => {
         </div>
 
         <ul
+          className="profile-nav"
           style={{
             listStyle: "none",
             padding: 0,
@@ -166,6 +170,7 @@ const Profile = () => {
 
       {/* ПРАВАЯ ЧАСТЬ */}
       <div
+        className="profile-main"
         style={{
           flex: 1,
           backgroundColor: "white",
