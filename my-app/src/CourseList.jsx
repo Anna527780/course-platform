@@ -275,6 +275,7 @@ function CourseModal({ initialData, onClose, onSave }) {
     initialData?.description || "",
   );
   const [image, setImage] = useState(null);
+  const [fileError, setFileError] = useState("");
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -287,6 +288,8 @@ function CourseModal({ initialData, onClose, onSave }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
+    if (image && !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(image.type)) { setFileError("Выберите изображение JPG, PNG, WEBP или GIF."); return; }
+    if (image && image.size > 5 * 1024 * 1024) { setFileError("Размер обложки не должен превышать 5 МБ."); return; }
 
     const formData = new FormData();
     formData.append("title", title.trim());
@@ -396,7 +399,7 @@ function CourseModal({ initialData, onClose, onSave }) {
               accept="image/*"
               id="file-upload"
               style={{ display: "none" }}
-              onChange={(e) => setImage(e.target.files[0])}
+              onChange={(e) => { setImage(e.target.files?.[0] || null); setFileError(""); }}
             />
 
             <div
@@ -425,6 +428,7 @@ function CourseModal({ initialData, onClose, onSave }) {
             </div>
           </div>
 
+          {fileError && <p role="alert" style={{ color: "#b42318", fontSize: "13px", margin: "8px 0" }}>{fileError}</p>}
           <div className="modal-actions">
             <button type="submit" className="btn-primary">
               {initialData ? "Сохранить изменения" : "Сохранить курс"}
