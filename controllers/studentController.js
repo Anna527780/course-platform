@@ -292,7 +292,7 @@ const getStudentCourse = async (req, res) => {
       ? Math.round(passedScores.reduce((sum, value) => sum + value, 0) / passedScores.length)
       : null;
 
-    const teacher = await User.findByPk(course.createdById, { attributes: ['id', 'nickname', 'avatar'] });
+    const teacher = await User.findByPk(course.createdById, { attributes: ['id', 'nickname', 'avatar', 'email'] });
     res.json({
       course,
       teacher,
