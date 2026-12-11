@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Login from "./Login";
 import CourseList from "./CourseList";
 import LessonPage, { LessonEditorPage } from "./LessonPage";
@@ -29,6 +29,7 @@ import { fetchProfile } from "./api";
 
 function AppContent() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem("token")));
   const [authChecked, setAuthChecked] = useState(false);
   const [userRole, setUserRole] = useState("");
@@ -64,6 +65,7 @@ function AppContent() {
     localStorage.removeItem("userEmail");
     setUserRole("");
     setIsAuthenticated(false);
+    navigate("/", { replace: true });
   };
 
   const guard = (element, allowed = true) => {
@@ -77,12 +79,12 @@ function AppContent() {
 
   return (
     <div style={{ backgroundColor: "#f8f6fc", minHeight: "100vh" }}>
-      <Header isAuthenticated={isAuthenticated} userRole={userRole} onLogout={handleLogout} />
+      <Header key={isAuthenticated ? "authenticated" : "guest"} isAuthenticated={isAuthenticated} userRole={userRole} onLogout={handleLogout} />
       <div style={{ paddingTop: "70px" }}>
         <Routes>
           {/* Каталог и описание опубликованных курсов доступны без регистрации. */}
-          <Route path="/" element={<CourseList />} />
-          <Route path="/course/:courseId" element={<CourseOverviewPage userRole={userRole} />} />
+          <Route path="/" element={<CourseList key={isAuthenticated ? "authenticated" : "guest"} />} />
+          <Route path="/course/:courseId" element={<CourseOverviewPage key={isAuthenticated ? "authenticated" : "guest"} userRole={userRole} />} />
 
           <Route path="/login" element={<Login onLoginSuccess={handleLoginSuccess} />} />
           <Route path="/register" element={<Login onLoginSuccess={handleLoginSuccess} />} />
