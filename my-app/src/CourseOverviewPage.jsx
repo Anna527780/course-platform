@@ -33,6 +33,23 @@ export default function CourseOverviewPage({ userRole }) {
 
   useEffect(() => { load(); }, [courseId]);
 
+  const removeMaterial = async (type, item) => {
+    const reason = window.prompt("Укажите причину удаления материала «" + item.title + "». Она будет отправлена преподавателю.");
+    if (reason === null) return;
+    if (!reason.trim()) { setError("Укажите причину удаления."); return; }
+    if (!window.confirm("Удалить «" + item.title + "»?" + (type === "lesson-deletions" ? " Связанные тесты также будут удалены." : ""))) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.patch("/admin/moderation/" + type + "/" + item.id, { decision: "approve", direct: true, comment: reason });
+      if (type === "deletions") navigate("/");
+      else await load();
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось удалить материал");
+    } finally { setBusy(false); }
+  };
+  const deleteButton = (type, item, label) => <button type="button" disabled={busy} style={{color:"#a12638",background:"#fff",border:"1px solid #e8bdc5",borderRadius:6,padding:"8px 12px",cursor:busy?"default":"pointer",marginLeft:"auto"}} onClick={() => removeMaterial(type,item)}>{label}</button>;
+
   const enroll = async () => {
     if (userRole === "teacher") return;
     if (!localStorage.getItem("token")) {
@@ -59,7 +76,7 @@ export default function CourseOverviewPage({ userRole }) {
   if (error && !data) return <main className="course-overview-page"><div className="course-overview-state"><h2>Не удалось открыть курс</h2><p>{error}</p><div className="course-error-actions"><button type="button" onClick={load}>Повторить</button><Link to="/">Вернуться к курсам</Link></div></div></main>;
   if (!data) return null;
 
-  const { course, lessons = [], enrollment, isInstructor } = data;
+  const { course, lessons = [], tests = [], enrollment, isInstructor } = data;
   const canOpenChat = Boolean(isInstructor || (userRole !== "teacher" && enrollment));
 
   return (
@@ -71,6 +88,7 @@ export default function CourseOverviewPage({ userRole }) {
           <div className="course-overview-hero-content">
             <span className="course-overview-eyebrow">ОНЛАЙН-КУРС</span>
             <h1>{course.title}</h1>
+            {userRole === "admin" && deleteButton("deletions", course, "Удалить курс")}
             <div className="course-overview-tags">
               {course.category && <span>{course.category}</span>}
               {course.level && <span>{course.level}</span>}
@@ -97,14 +115,15 @@ export default function CourseOverviewPage({ userRole }) {
                 <li key={lesson.id}>
                   <span className="course-overview-lesson-number">{String(index + 1).padStart(2, "0")}</span>
                   <span>{lesson.title}</span>
-                  {canOpenChat && <small>Доступен участникам</small>}
+                  {userRole === "admin" ? deleteButton("lesson-deletions", lesson, "Удалить урок") : canOpenChat && <small>Доступен участникам</small>}
                 </li>
               ))}
             </ol>
           ) : <div className="course-overview-empty">Преподаватель пока не опубликовал уроки.</div>}
         </section>
 
-        <section className="course-overview-enroll">
+        {userRole === "admin" && <section className="course-overview-section"><h2>Тесты курса</h2>{tests.length ? <ol className="course-overview-lessons">{tests.map(test => <li key={test.id}><span>{test.title}</span>{deleteButton("test-deletions", test, "Удалить тест")}</li>)}</ol> : <p>Тестов нет.</p>}</section>}
+        {userRole !== "admin" && <section className="course-overview-enroll">
           {isInstructor ? (
             <>
               <div><h2>Вы преподаватель этого курса</h2><p>Управляйте учебными материалами и общайтесь со студентами.</p></div>
@@ -132,7 +151,7 @@ export default function CourseOverviewPage({ userRole }) {
               <button disabled={busy} onClick={enroll}>{busy ? "Подготавливаем…" : Number(course.price) > 0 ? "Перейти к оплате" : "Записаться и начать обучение"}</button>
             </>
           )}
-        </section>
+        </section>}
       </div>
       {canOpenChat && chatOpen && <Chat key={course.id} courseId={course.id} courseTitle={course.title} userEmail="" onClose={() => setChatOpen(false)} />}
     </main>
