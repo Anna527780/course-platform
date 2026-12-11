@@ -32,6 +32,14 @@ export default function TeacherCourseEditor() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (image && !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(image.type)) {
+      setError("Выберите изображение JPG, PNG, WEBP или GIF.");
+      return;
+    }
+    if (image && image.size > 5 * 1024 * 1024) {
+      setError("Размер обложки не должен превышать 5 МБ.");
+      return;
+    }
     setSaving(true);
     setError("");
     const body = new FormData();
