@@ -102,7 +102,7 @@ function AppContent() {
           <Route path="/messages" element={guard(<MessagesPage />)} />
           <Route path="/messages/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
           <Route path="/messages/support/:userId" element={guard(<AdminSupportPage />, userRole === "admin")} />
-          <Route path="/profile/support" element={<Navigate to="/messages/support" replace />} />
+          <Route path="/profile/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
           <Route path="/profile/subscriptions" element={guard(<ProfileSubscriptions />, userRole === "user")} />
           <Route path="/purchase-history" element={guard(<PurchaseHistoryPage />, userRole === "user")} />
           <Route path="/admin" element={guard(<AdminDashboard />, userRole === "admin")} />
