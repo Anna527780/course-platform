@@ -14,6 +14,7 @@ export default function MyCoursesPage() {
   const [error, setError] = useState("");
   const [actionId, setActionId] = useState(null);
   const [showHidden, setShowHidden] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
 
   const loadCourses = async () => {
     setLoading(true);
@@ -30,8 +31,11 @@ export default function MyCoursesPage() {
 
   useEffect(() => { loadCourses(); }, [showHidden]);
 
+  const visibleCourses = showCompleted ? courses.filter(item => item.status === "completed") : courses;
+
   const handleCourseAction = async (item) => {
     const paid = (item.isPurchased || Number(item.course.price) > 0);
+    if (!showHidden && item.status === "completed" && !paid) return;
     const courseId = item.course.id;
     const prompt = showHidden
       ? "Вернуть курс «" + item.course.title + "» в список «Мои курсы»?"
@@ -59,26 +63,27 @@ export default function MyCoursesPage() {
         <Breadcrumbs items={[{ label: "Главная", to: "/" }, { label: "Мои курсы" }]} />
         <div className="my-courses-heading">
           <div><span className="my-courses-eyebrow">ВАШЕ ОБУЧЕНИЕ</span><h1>Мои курсы</h1><p>Курсы, на которые вы записались, и ваш прогресс обучения.</p></div>
-          <span className="my-courses-count">{courses.length} {courses.length === 1 ? "курс" : courses.length < 5 ? "курса" : "курсов"}</span>
+          <span className="my-courses-count">{visibleCourses.length} {visibleCourses.length === 1 ? "курс" : visibleCourses.length < 5 ? "курса" : "курсов"}</span>
         </div>
 
         <div className="my-courses-tabs" role="tablist" aria-label="Список курсов">
-          <button type="button" className={!showHidden ? "active" : ""} onClick={() => setShowHidden(false)}>Мои курсы</button>
-          <button type="button" className={showHidden ? "active" : ""} onClick={() => setShowHidden(true)}>Скрытые курсы</button>
+          <button type="button" className={!showHidden && !showCompleted ? "active" : ""} onClick={() => {setShowHidden(false);setShowCompleted(false);}}>Мои курсы</button>
+          <button type="button" className={!showHidden && showCompleted ? "active" : ""} onClick={() => {setShowHidden(false);setShowCompleted(true);}}>Завершённые</button>
+          <button type="button" className={showHidden ? "active" : ""} onClick={() => {setShowHidden(true);setShowCompleted(false);}}>Скрытые курсы</button>
         </div>
 
         {error && <div className="my-courses-error">{error}</div>}
         {loading ? <div className="my-courses-state">Загружаем ваши курсы…</div> :
-          courses.length === 0 ? (
+          visibleCourses.length === 0 ? (
             <section className="my-courses-empty">
               <div className="my-courses-empty-icon">▤</div>
-              <h2>{showHidden ? "Скрытых курсов пока нет" : "Вы пока не записаны на курсы"}</h2>
-              <p>{showHidden ? "Приобретённые курсы, которые вы скрыли, будут отображаться здесь." : "Выберите интересующий курс в каталоге и начните обучение."}</p>
-              {!showHidden && <Link to="/">Перейти в каталог</Link>}
+              <h2>{showHidden ? "Скрытых курсов пока нет" : showCompleted ? "Завершённых курсов пока нет" : "Вы пока не записаны на курсы"}</h2>
+              <p>{showHidden ? "Приобретённые курсы, которые вы скрыли, будут отображаться здесь." : showCompleted ? "Завершённые курсы и результаты обучения появятся здесь." : "Выберите интересующий курс в каталоге и начните обучение."}</p>
+              {!showHidden && !showCompleted && <Link to="/">Перейти в каталог</Link>}
             </section>
           ) : (
             <section className="my-courses-list">
-              {courses.map((item) => (
+              {visibleCourses.map((item) => (
                 <article className="my-course-card" key={item.enrollmentId}>
                   <div className="my-course-image">
                     {item.course.imageUrl ? <img src={mediaUrl(item.course.imageUrl)} alt="" /> : <div className="my-course-image-placeholder" />}
@@ -92,8 +97,16 @@ export default function MyCoursesPage() {
                     <p>{item.course.description || "Описание курса пока не добавлено."}</p>
                     <div className="my-course-progress-label"><span>Прогресс обучения</span><strong>{item.progress}%</strong></div>
                     <div className="my-course-progress"><span style={{ width: `${item.progress}%` }} /></div>
+                    <div className="my-course-learning-meta">
+                      <span>Записан: {item.enrolledAt ? new Date(item.enrolledAt).toLocaleDateString("ru-RU") : "—"}</span>
+                      {item.status === "completed" && <span>Завершён: {item.completedAt ? new Date(item.completedAt).toLocaleDateString("ru-RU") : "Дата не указана"}</span>}
+                      {item.testsCompleted > 0 && <span>Средний результат тестов: <strong>{item.averageTestScore}%</strong></span>}
+                    </div>
+                    {item.status === "completed" && <div className="my-course-certificate-status">
+                      {item.certificateIssued ? <Link to="/profile/certificates">Сертификат выдан · Скачать в личном кабинете</Link> : <span>Курс завершён · Сертификат оформляется администратором</span>}
+                    </div>}
                     <div className="my-course-actions">
-                      <button onClick={() => navigate(`/learn/${item.course.id}`)}>Продолжить обучение</button>
+                      <button onClick={() => navigate(`/learn/${item.course.id}`)}>{item.status === "completed" ? "Просмотреть курс" : "Продолжить обучение"}</button>
                       <Link to={`/course/${item.course.id}`}>Страница курса</Link>
                       <button className={(item.isPurchased || Number(item.course.price) > 0) ? "my-course-hide" : "my-course-leave"} disabled={actionId === item.course.id} onClick={() => handleCourseAction(item)}>{actionId === item.course.id ? "Сохраняем…" : showHidden ? "Вернуть в мои курсы" : (item.isPurchased || Number(item.course.price) > 0) ? "Скрыть из списка" : "Покинуть курс"}</button>
                     </div>
