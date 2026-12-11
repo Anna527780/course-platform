@@ -198,7 +198,7 @@ const Profile = () => {
               display: "flex",
               flexDirection: "column",
               gap: "15px",
-              maxWidth: "500px",
+              maxWidth: "650px",
             }}
           >
             <div>
