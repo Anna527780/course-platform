@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, registerUser } from "./api";
 import "./Login.css";
 
 function Login({ onLoginSuccess }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState(location.pathname === "/register" ? "register" : "login");
 
  
   const [email, setEmail] = useState("");
@@ -26,7 +29,8 @@ function Login({ onLoginSuccess }) {
       if (mode === "login") {
         const response = await login(email, password);
         localStorage.setItem("token", response.data.token);
-        onLoginSuccess();
+        onLoginSuccess(response.data.user);
+        navigate(location.state?.from || "/", { replace: true });
       } else {
       
         await registerUser(email, password, selectedRole);
