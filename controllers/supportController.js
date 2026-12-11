@@ -154,4 +154,28 @@ const unreadCount = async (req, res) => {
   }
 };
 
-module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount };
+
+const toggleTeacherMessagePin = async (req, res) => {
+  try {
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден" });
+    if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) {
+      return res.status(403).json({ message: "Закреплять сообщения может только преподаватель этого курса" });
+    }
+    const student = await User.findByPk(req.params.studentId);
+    if (!student) return res.status(404).json({ message: "Студент не найден" });
+    const enrollment = await Enrollment.findOne({ where: { userId: student.id, courseId: course.id, status: ["active", "completed"] } });
+    if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
+    const message = await SupportMessage.findOne({
+      where: { id: req.params.messageId, userId: student.id, courseId: course.id, senderRole: "teacher", senderId: req.user.id },
+    });
+    if (!message) return res.status(404).json({ message: "Сообщение преподавателя не найдено" });
+    await message.update({ isPinned: !message.isPinned });
+    res.json({ message });
+  } catch (error) {
+    console.error("Toggle teacher message pin:", error);
+    res.status(500).json({ message: "Не удалось изменить закрепление сообщения" });
+  }
+};
+
+module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount, toggleTeacherMessagePin };
