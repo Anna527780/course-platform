@@ -246,7 +246,7 @@ const getStudentCourse = async (req, res) => {
     const enrollment = req.user?.role === "user" ? await getEnrollment(req.user.id, course.id) : null;
     const canAccessMaterials = Boolean(enrollment || isInstructor);
     const lessons = await Lesson.findAll({
-      where: { courseId: course.id, isPublished: true, isDeleted: false },
+      where: { courseId: course.id, ...(req.user?.role === "admin" ? {} : { isPublished: true }), isDeleted: false },
       attributes: canAccessMaterials
         ? ["id", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position"]
         : ["id", "title", "position"],
@@ -260,9 +260,9 @@ const getStudentCourse = async (req, res) => {
     if (enrollment) await syncEnrollmentCompletion(enrollment, summary);
     const materialIds = new Set(lessonProgress.map((item) => item.lessonId));
 
-    const tests = enrollment
+    const tests = (enrollment || req.user?.role === "admin")
       ? await Test.findAll({
-          where: { courseId: course.id, isPublished: true, isDeleted: false },
+          where: { courseId: course.id, ...(req.user?.role === "admin" ? {} : { isPublished: true }), isDeleted: false },
           attributes: ["id", "lessonId", "title", "description", "passingScore", "maxAttempts"],
           include: [{
             model: Question, as: "questions",
