@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "react-router-dom";
 import api from "./api";
+import Avatar from "./Avatar";
 import "./Header.css";
 
 const Header = ({ isAuthenticated, userRole, onLogout }) => {
-  const [userInitial, setUserInitial] = useState("П");
+  const [userAvatar, setUserAvatar] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const location = useLocation();
@@ -22,9 +23,19 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    const savedName = localStorage.getItem("userName");
-    if (savedName) setUserInitial(savedName.charAt(0).toUpperCase());
-  }, []);
+    let active = true;
+    setUserAvatar("");
+    if (!isAuthenticated) return;
+    const loadAvatar = async () => {
+      try {
+        const { data } = await api.get("/auth/profile");
+        if (active) setUserAvatar(data.user?.avatar || "");
+      } catch { if (active) setUserAvatar(""); }
+    };
+    loadAvatar();
+    window.addEventListener("profile-updated", loadAvatar);
+    return () => { active = false; window.removeEventListener("profile-updated", loadAvatar); };
+  }, [isAuthenticated, userRole]);
 
   useEffect(() => {
     loadUnread();
@@ -58,7 +69,7 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
             {unreadCount > 0 && <span style={{ position: "absolute", top: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#ff3b55", border: "2px solid white" }} />}
           </Link>
           <Link to="/profile" title="Профиль" className="site-header-profile">
-            <div className="site-header-avatar">{userInitial}</div>
+            <div className="site-header-avatar"><Avatar src={userAvatar} size={36} style={{width:"100%",height:"100%"}} alt="Профиль" /></div>
           </Link>
           <span className="site-header-divider">|</span>
           <button onClick={onLogout} className="site-header-logout">Выйти</button>
