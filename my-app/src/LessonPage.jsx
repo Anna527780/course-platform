@@ -358,7 +358,6 @@ export default function LessonPage() {
     </main>
   );
 }
-}
 
 export function LessonEditorPage() {
   const { courseId, lessonId } = useParams();
