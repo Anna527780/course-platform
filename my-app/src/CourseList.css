@@ -739,3 +739,86 @@ body {
 .course-grid .course-content-status { min-height: 20px; line-height: 20px; }
 .course-grid .card-meta { min-height: 20px; }
 .course-grid .card-footer { margin-top: auto; }
+
+ 
+/* Course creation modal: keep actions visible on short screens. */
+.modal-overlay {
+  inset: 70px 0 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.modal-content {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 730px);
+  height: min(780px, calc(100dvh - 100px));
+  max-height: calc(100dvh - 100px);
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 28px 40px 20px;
+  overflow: hidden;
+}
+
+.modal-content > h2 {
+  flex: 0 0 auto;
+  padding-right: 34px;
+}
+
+.modal-content > .modal-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 5px;
+  scrollbar-gutter: stable;
+}
+
+.modal-form .modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin-top: 12px;
+  padding: 14px 0 2px;
+  background: #fff;
+  border-top: 1px solid #eee6f5;
+}
+
+.modal-form .modal-actions .btn-primary {
+  width: 100%;
+  min-height: 48px;
+}
+
+@media (max-height: 760px) {
+  .modal-content {
+    height: calc(100dvh - 88px);
+    max-height: calc(100dvh - 88px);
+    padding-top: 20px;
+    padding-bottom: 14px;
+  }
+  .modal-content .form-group { margin-bottom: 16px; }
+  .modal-content .form-textarea { min-height: 78px; }
+}
+
+@media (max-width: 600px) {
+  .modal-overlay {
+    inset: 62px 0 0;
+    padding: 8px;
+  }
+  .modal-content {
+    width: 100%;
+    height: calc(100dvh - 78px);
+    max-height: calc(100dvh - 78px);
+    padding: 22px 18px 14px;
+  }
+}
