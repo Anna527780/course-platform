@@ -3,7 +3,8 @@ import api from "./api";
 import "./AvatarEditor.css";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import ProfileSidebar from "./ProfileSidebar";
+import Breadcrumbs from "./Breadcrumbs";
 import "./AccountPages.css";
 
 function AvatarEditor({ value, onChange }) {
@@ -168,95 +169,11 @@ const Profile = () => {
     );
 
   return (
-    <div
-      className="profile-page"
-      style={{
-        display: "flex",
-        gap: "30px",
-        maxWidth: "1200px",
-        margin: "40px auto",
-        padding: "0 20px",
-      }}
-    >
-      {/* ЛЕВОЕ МЕНЮ */}
-      <div
-        className="profile-sidebar"
-        style={{
-          width: "250px",
-          backgroundColor: "white",
-          borderRadius: "10px",
-          padding: "20px",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
-          height: "fit-content",
-        }}
-      >
-        <div
-          className="profile-sidebar-user"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            borderBottom: "1px solid #eee",
-            paddingBottom: "20px",
-            marginBottom: "20px",
-          }}
-        >
-          <Avatar src={userData.avatar} size={100}
-            alt="Avatar"
-            style={{
-              width: "100px",
-              height: "100px",
-              borderRadius: "50%",
-              objectFit: "cover",
-              marginBottom: "15px",
-              backgroundColor: "#eee",
-            }}
-          />
-          <h3 style={{ margin: 0 }}>{userData.nickname || "Пользователь"}</h3>
-          <p style={{ color: "#888", fontSize: "16px", margin: "5px 0" }}>
-            {userData.role === "admin" ? "Администратор" : userData.role === "teacher" ? "Преподаватель" : "Студент"}
-          </p>
-        </div>
-
-        <ul
-          className="profile-nav"
-          style={{
-            listStyle: "none",
-            padding: 0,
-            margin: 0,
-            display: "flex",
-            flexDirection: "column",
-            gap: "15px",
-            color: "#555",
-          }}
-        >
-          <li
-            style={{ fontWeight: "bold", color: "#6a1b9a", cursor: "pointer" }}
-          >
-            Профиль
-          </li>
-          {userData.role !== "teacher" && userData.role !== "admin" && <li><Link to="/my-courses" style={{ color: "#6a1b9a", textDecoration: "none" }}>Мои курсы</Link></li>}
-          <li><Link to="/profile/security" style={{ color: "#51445f", textDecoration: "none" }}>Безопасность</Link></li>
-          <li><Link to="/profile/notifications" style={{ color: "#51445f", textDecoration: "none" }}>Уведомления</Link></li>
-          {userData.role === "user" && <li><Link to="/profile/subscriptions" style={{ color: "#6a1b9a", textDecoration: "none", fontWeight: 600 }}>Подписки и покупки</Link></li>}
-          {userData.role === "user" && <li><Link to="/profile/certificates" style={{ color: "#51445f", textDecoration: "none" }}>Сертификаты</Link></li>}
-          {userData.role === "admin" && <li><Link to="/profile/certificates" style={{color:"#51445f",textDecoration:"none"}}>Выданные сертификаты</Link></li>}
-          {userData.role === "admin" && <li><Link to="/admin/users" style={{color:"#51445f",textDecoration:"none"}}>Пользователи</Link></li>}
-          {userData.role !== "admin" && <li><Link to="/profile/support" style={{ color: "#51445f", textDecoration: "none" }}>Техподдержка</Link></li>}
-        </ul>
-      </div>
-
-      {/* ПРАВАЯ ЧАСТЬ */}
-      <div
-        className="profile-main"
-        style={{
-          flex: 1,
-          backgroundColor: "white",
-          borderRadius: "10px",
-          padding: "30px",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
-        }}
-      >
+    <main className="account-layout"><div style={{width:"100%"}}>
+      <Breadcrumbs items={[{label:"Профиль"},{label:"Основные сведения"}]}/>
+      <div className="account-layout" style={{margin:"18px 0 0",padding:0}}>
+      <ProfileSidebar user={userData}/>
+      <section className="account-panel">
         <h2
           style={{
             marginTop: 0,
@@ -378,9 +295,8 @@ const Profile = () => {
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </div></div></main>
   );
 };
-
 export default Profile;
