@@ -8,8 +8,8 @@ const { authenticateToken } = require("../middleware/auth");
 
 router.use(authenticateToken);
 router.get("/", lessonController.getLessons);
-router.post("/", lessonController.upload, lessonController.createLesson);
-router.put("/:lessonId", lessonController.upload, lessonController.updateLesson);
+router.post("/", lessonController.upload, lessonController.validateUploadedFiles, lessonController.createLesson);
+router.put("/:lessonId", lessonController.upload, lessonController.validateUploadedFiles, lessonController.updateLesson);
 router.delete("/:lessonId", lessonController.deleteLesson);
 
 module.exports = router;
