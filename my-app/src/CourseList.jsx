@@ -148,15 +148,23 @@ export default function CourseList() {
 
         <div className="page-container">
           <div className="categories-row">
-            {ALL_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                className={`category-pill ${activeCategory === cat ? "active" : ""}`}
-                onClick={() => setActiveCategory(cat)}
+            <label className="category-filter-label" htmlFor="course-category">
+              Направление обучения
+            </label>
+            <div className="category-select-wrap">
+              <select
+                id="course-category"
+                className="category-select"
+                value={activeCategory}
+                onChange={(e) => setActiveCategory(e.target.value)}
+                aria-label="Фильтр по направлению обучения"
               >
-                {cat}
-              </button>
-            ))}
+                {ALL_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+              <span className="category-select-chevron" aria-hidden="true">⌄</span>
+            </div>
           </div>
 
           <div className="search-section">
