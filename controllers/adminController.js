@@ -53,6 +53,7 @@ const reviewContent = async (req, res) => {
   try {
     const { type, id } = req.params;
     const { decision, comment = "" } = req.body || {};
+    const direct = req.body?.direct === true;
     const models = {
       courses: Course, lessons: Lesson, tests: Test, deletions: Course,
       "lesson-deletions": Lesson, "test-deletions": Test,
@@ -66,7 +67,7 @@ const reviewContent = async (req, res) => {
     if (!item) return res.status(404).json({ message: "Материал не найден" });
     const isDeletion = ["deletions", "lesson-deletions", "test-deletions"].includes(type);
     if (isDeletion) {
-      if (item.deletionRequestStatus !== "pending" || item.isDeleted) return res.status(409).json({ message: "Запрос на удаление уже рассмотрен" });
+      if ((!direct && item.deletionRequestStatus !== "pending") || item.isDeleted) return res.status(409).json({ message: "Запрос на удаление уже рассмотрен" });
 
       const isCourseDeletion = type === "deletions";
       const courseId = isCourseDeletion ? item.id : item.courseId;
@@ -76,6 +77,8 @@ const reviewContent = async (req, res) => {
       const typeName = isCourseDeletion ? "Курс" : type === "lesson-deletions" ? "Урок" : "Тест";
 
       if (decision === "approve") {
+        if (direct && (typeof comment !== "string" || !comment.trim())) return res.status(400).json({ message: "Укажите причину удаления" });
+        if (direct) item.deletionReason = comment.trim().slice(0, 2000);
         const enrollments = await Enrollment.findAll({
           where: { courseId, status: ["active", "completed"] },
           attributes: ["userId"],
@@ -90,16 +93,16 @@ const reviewContent = async (req, res) => {
             );
           }
         }
-        await item.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved" });
+        await item.update({ isDeleted: true, isPublished: false, deletionRequestStatus: "approved", deletionReason: item.deletionReason });
         const reason = item.deletionReason || "Материал снят с платформы по решению администрации.";
         const notifications = enrollments.map(({ userId }) => ({
           userId, type: "course", title: `${typeName} удалён`,
-          message: `${typeName} «${materialTitle}» из курса «${course?.title || materialTitle}» больше недоступен. Причина: ${reason}${linkedTests.length ? " Вместе с уроком удалён привязанный тест." : ""}`,
+          message: `${isCourseDeletion ? `[course:${courseId}:deleted] ` : ""}${typeName} «${materialTitle}» из курса «${course?.title || materialTitle}» больше недоступен. Причина: ${reason}${linkedTests.length ? " Вместе с уроком удалён привязанный тест." : ""}`,
           link: "/my-courses",
         }));
         if (teacherId) notifications.push({
-          userId: teacherId, type: "moderation", title: `Удаление ${typeName.toLowerCase()} одобрено`,
-          message: `Администратор одобрил удаление материала «${materialTitle}». Причина: ${reason}`,
+          userId: teacherId, type: "moderation", title: direct ? `${typeName} удалён администратором` : `Удаление ${typeName.toLowerCase()} одобрено`,
+          message: `${direct ? "Администратор удалил материал" : "Администратор одобрил удаление материала"} «${materialTitle}». Причина: ${reason}`,
           link: isCourseDeletion ? "/teacher" : type === "test-deletions" ? `/teacher/courses/${courseId}/tests` : `/courses/${courseId}`,
         });
         if (notifications.length) await Notification.bulkCreate(notifications);
