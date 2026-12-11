@@ -112,6 +112,7 @@ export default function CourseDialogue() {
 
   const back = isTeacher ? `/teacher/courses/${courseId}/students` : `/learn/${courseId}`;
   const personName = thread?.person?.nickname || thread?.person?.email || (isTeacher ? "Студент" : "Преподаватель");
+  const orderedMessages = [...messages].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) || new Date(a.createdAt) - new Date(b.createdAt));
 
   return <main className="course-dialogue-page"><div className="course-dialogue-container">
     <Breadcrumbs items={isTeacher
@@ -123,9 +124,9 @@ export default function CourseDialogue() {
       <div className="course-dialogue-messages">
         {loading ? <div className="course-dialogue-empty">Загружаем переписку…</div> : messages.length === 0
           ? <div className="course-dialogue-empty"><strong>Начните диалог</strong><span>Задайте вопрос по курсу или отправьте преподавателю сообщение.</span></div>
-          : messages.map(message => {
+          : orderedMessages.map(message => {
             const mine = isTeacher ? message.senderRole === "teacher" : message.senderRole === "user";
-            return <article key={message.id} onContextMenu={event => openMessageMenu(event, message)} className={`course-dialogue-message ${mine ? "mine" : "theirs"} ${message.isPinned ? "is-pinned" : ""}`} title="Щёлкните правой кнопкой, чтобы открыть действия">
+            return <article key={message.id} onContextMenu={event => openMessageMenu(event, message)} className={`course-dialogue-message ${mine ? "mine" : "theirs"} ${message.isPinned ? "is-pinned" : ""}`} title="Правый клик — действия с сообщением">
               <span>{mine ? "Вы" : isTeacher ? "Студент" : "Преподаватель"}</span>
               {message.isPinned && <span className="course-dialogue-pin-indicator" title="Закреплено">📌</span>}
               <p>{message.message}</p>
