@@ -136,7 +136,7 @@ export default function CourseDialogue() {
         <button type="button" className="dialogue-tool" aria-label="Прикрепить файл" onClick={()=>fileInput.current?.click()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M8 13l7-7a4 4 0 015 5l-9 9a6 6 0 01-8-8l9-9M8 13a2 2 0 003 3l7-7"/></svg></button>
         <button type="button" className="dialogue-tool" aria-label="Эмодзи и стикеры" onClick={()=>setStickersOpen(v=>!v)}>☺</button>
         {stickersOpen&&<DialogueEmoji disabled={sending} onEmoji={emoji=>setText(current=>(current+emoji).slice(0,4000))} onSticker={send}/>}
-        <textarea value={text} onChange={event => setText(event.target.value)} maxLength={4000} rows={1} placeholder="Напишите сообщение…" onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();send(event);}}} />
+        <div className="dialogue-input-wrap"><div className="dialogue-input-preview" aria-hidden="true"><EmojiText value={text}/></div><textarea value={text} onScroll={e=>{const preview=e.currentTarget.previousElementSibling;preview.scrollTop=e.currentTarget.scrollTop;preview.scrollLeft=e.currentTarget.scrollLeft;}} onChange={event => setText(event.target.value)} maxLength={4000} rows={1} placeholder="Напишите сообщение…" onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();send(event);}}} /></div>
         <div><button className="course-dialogue-send" aria-label="Отправить" disabled={sending || (!text.trim()&&!file)}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 3l20 9-20 9 4-8 10-1-10-1z"/></svg></button></div>
       </form>
     </section>
