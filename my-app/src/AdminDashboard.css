@@ -5,13 +5,13 @@
 .admin-heading h1{margin:8px 0;font-size:clamp(27px,3vw,36px)}
 .admin-heading p{margin:0;color:#83768f}
 .admin-pending-count{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:130px;padding:14px 18px;border:1px solid #eee5f8;border-radius:13px;background:#fff}
-.admin-pending-count strong{color:#8050c8;font-size:28px}
+.admin-pending-count strong{color:var(--brand-primary, #6a1b9a);font-size:28px}
 .admin-pending-count span{color:#81738f;font-size:12px}
 .admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;border-bottom:1px solid #e9e0f1;padding-bottom:12px}
 .admin-tabs button{display:flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid #e8def1;border-radius:8px;background:#fff;color:#665675;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
-.admin-tabs button.active{border-color:#7c3aed;background:#f3ebff;color:#6739a0}
+.admin-tabs button.active{border-color:var(--brand-primary, #6a1b9a);background:#f3ebff;color:var(--brand-primary, #6a1b9a)}
 .admin-tabs button span{min-width:20px;padding:2px 6px;border-radius:12px;background:#f0eaf6;color:#765d91;font-size:11px}
-.admin-tabs button.active span{background:#e4d5fa;color:#6739a0}
+.admin-tabs button.active span{background:#e4d5fa;color:var(--brand-primary, #6a1b9a)}
 .admin-review-list{display:grid;gap:14px}
 .admin-review-card{padding:21px 23px;border:1px solid #eee5f8;border-radius:15px;background:#fff;box-shadow:0 5px 20px rgba(45,25,75,.035)}
 .admin-review-top{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
@@ -22,7 +22,7 @@
 .admin-review-meta,.admin-material-details{display:flex;gap:16px;flex-wrap:wrap;color:#8a7d95;font-size:11px}
 .admin-review-meta strong{color:#51445f}
 .admin-material-details{margin-top:12px}
-.admin-material-details a{color:#7041ad;text-decoration:none}
+.admin-material-details a{color:var(--brand-primary, #6a1b9a);text-decoration:none}
 .admin-review-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px;padding-top:15px;border-top:1px solid #f0eaf5}
 .admin-review-actions button{padding:9px 13px;border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .admin-approve{border:1px solid #287a4a;background:#287a4a;color:#fff}
@@ -39,14 +39,14 @@
 @media(max-width:650px){.admin-page{padding:25px 14px 50px}.admin-heading{align-items:flex-start;flex-direction:column}.admin-pending-count{align-items:flex-start}.admin-review-card{padding:17px}.admin-review-top{flex-direction:column}}
 
 .admin-content-preview{margin-top:14px;padding:12px 14px;border:1px solid #eee5f8;border-radius:9px;background:#fcfaff;color:#665675;font-size:12px;line-height:1.6}
-.admin-content-preview summary{color:#7041ad;font-weight:700;cursor:pointer}
+.admin-content-preview summary{color:var(--brand-primary, #6a1b9a);font-weight:700;cursor:pointer}
 .admin-content-preview>div{max-height:260px;overflow:auto;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .admin-content-preview ol{padding-left:20px}
 .admin-content-preview li{margin:7px 0}
 .admin-content-preview ul{padding-left:18px}
 .admin-content-preview .correct{color:#287a4a;font-weight:700}
 
-.admin-preview-link{padding:0;border:0;background:transparent;color:#7041ad;font:inherit;font-size:11px;text-decoration:none;cursor:pointer}
+.admin-preview-link{padding:0;border:0;background:transparent;color:var(--brand-primary, #6a1b9a);font:inherit;font-size:11px;text-decoration:none;cursor:pointer}
 .admin-preview-link:hover{text-decoration:underline}
 .admin-image-preview{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:56px 24px 24px;box-sizing:border-box;background:rgba(13,9,20,.88);cursor:zoom-out}
 .admin-image-preview img{display:block;max-width:min(100%,1100px);max-height:calc(100vh - 100px);object-fit:contain;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.4);cursor:default}
