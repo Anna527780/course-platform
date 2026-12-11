@@ -243,7 +243,7 @@ const getStudentCourse = async (req, res) => {
 
     const isInstructor = Boolean(req.user && (Number(course.createdById) === Number(req.user.id) || req.user.role === "admin"));
     if (!course.isPublished && !isInstructor) return res.status(404).json({ message: "Курс ещё не опубликован" });
-    const enrollment = req.user ? await getEnrollment(req.user.id, course.id) : null;
+    const enrollment = req.user?.role === "user" ? await getEnrollment(req.user.id, course.id) : null;
     const canAccessMaterials = Boolean(enrollment || isInstructor);
     const lessons = await Lesson.findAll({
       where: { courseId: course.id, isPublished: true, isDeleted: false },
