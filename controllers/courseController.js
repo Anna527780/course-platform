@@ -15,7 +15,7 @@ const upload = multer({ storage: storage });
 
 const getAllCourses = async (req, res) => {
   try {
-    const where = req.user.role === "admin" ? { isDeleted: false } : { isPublished: true, isDeleted: false };
+    const where = req.user?.role === "admin" ? { isDeleted: false } : { isPublished: true, isDeleted: false };
     const courses = await Course.findAll({ where, order: [["createdAt", "DESC"]] });
     res.json(courses);
   } catch (error) {
@@ -31,8 +31,8 @@ const getCourseById = async (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     const course = await Course.findByPk(id);
 
-    if (!course || course.isDeleted || (!course.isPublished && req.user.role !== "admin" &&
-      !(req.user.role === "teacher" && Number(course.createdById) === Number(req.user.id)))) {
+    if (!course || course.isDeleted || (!course.isPublished && req.user?.role !== "admin" &&
+      !(req.user?.role === "teacher" && Number(course.createdById) === Number(req.user.id)))) {
       return res.status(404).json({
         error: "Курс не найден",
         message: `Курс с ID ${id} не существует`,
