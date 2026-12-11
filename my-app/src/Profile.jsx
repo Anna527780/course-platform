@@ -240,6 +240,7 @@ const Profile = () => {
           <li><Link to="/profile/notifications" style={{ color: "#51445f", textDecoration: "none" }}>Уведомления</Link></li>
           {userData.role === "user" && <li><Link to="/profile/subscriptions" style={{ color: "#6a1b9a", textDecoration: "none", fontWeight: 600 }}>Подписки и покупки</Link></li>}
           {userData.role === "user" && <li><Link to="/profile/certificates" style={{ color: "#51445f", textDecoration: "none" }}>Сертификаты</Link></li>}
+          {userData.role === "admin" && <li><Link to="/admin/users" style={{color:"#51445f",textDecoration:"none"}}>Пользователи</Link></li>}
           {userData.role !== "admin" && <li><Link to="/profile/support" style={{ color: "#51445f", textDecoration: "none" }}>Техподдержка</Link></li>}
         </ul>
       </div>
