@@ -15,6 +15,7 @@ module.exports = (sequelize, DataTypes) => {
     senderRole: { type: DataTypes.STRING(20), allowNull: false },
     message: { type: DataTypes.TEXT, allowNull: false },
     isPinned: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    reactions: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
     isReadByUser: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     isReadByAdmin: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     isReadByTeacher: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
