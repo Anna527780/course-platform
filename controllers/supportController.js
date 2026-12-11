@@ -1,11 +1,11 @@
 "use strict";
-const { SupportMessage, User, Notification } = require("../models");
+const { SupportMessage, User, Notification, Course, Enrollment } = require("../models");
 const { fn, col } = require("sequelize");
 
 const myMessages = async (req, res) => {
   try {
-    const messages = await SupportMessage.findAll({ where: { userId: req.user.id }, order: [["createdAt", "ASC"]] });
-    await SupportMessage.update({ isReadByUser: true }, { where: { userId: req.user.id, senderRole: "admin", isReadByUser: false } });
+    const messages = await SupportMessage.findAll({ where: { userId: req.user.id, courseId: null }, order: [["createdAt", "ASC"]] });
+    await SupportMessage.update({ isReadByUser: true }, { where: { userId: req.user.id, courseId: null, senderRole: "admin", isReadByUser: false } });
     res.json({ messages });
   } catch (error) { res.status(500).json({ message: "Не удалось загрузить переписку" }); }
 };
@@ -24,9 +24,9 @@ const send = async (req, res) => {
 const adminThreads = async (_req, res) => {
   try {
     const users = await User.findAll({ attributes: ["id", "email", "nickname", "role", "avatar"] });
-    const rows = await SupportMessage.findAll({ attributes: ["userId", [fn("MAX", col("createdAt")), "lastMessageAt"]], group: ["userId"], raw: true });
+    const rows = await SupportMessage.findAll({ attributes: ["userId", [fn("MAX", col("createdAt")), "lastMessageAt"]], where: { courseId: null }, group: ["userId"], raw: true });
     const latest = new Map(rows.map(row => [Number(row.userId), row.lastMessageAt]));
-    const unreadRows = await SupportMessage.findAll({ attributes: ["userId", [fn("COUNT", col("id")), "unread"]], where: { senderRole: "user", isReadByAdmin: false }, group: ["userId"], raw: true });
+    const unreadRows = await SupportMessage.findAll({ attributes: ["userId", [fn("COUNT", col("id")), "unread"]], where: { courseId: null, senderRole: "user", isReadByAdmin: false }, group: ["userId"], raw: true });
     const unread = new Map(unreadRows.map(row => [Number(row.userId), Number(row.unread)]));
     const result = users.filter(user => latest.has(user.id)).map(user => ({ ...user.toJSON(), lastMessageAt: latest.get(user.id), unreadCount: unread.get(user.id) || 0 })).sort((a,b) => new Date(b.lastMessageAt)-new Date(a.lastMessageAt));
     res.json({ threads: result });
@@ -37,8 +37,8 @@ const adminMessages = async (req, res) => {
   try {
     const user = await User.findByPk(req.params.userId, { attributes: ["id", "email", "nickname", "role"] });
     if (!user) return res.status(404).json({ message: "Пользователь не найден" });
-    const messages = await SupportMessage.findAll({ where: { userId: user.id }, order: [["createdAt", "ASC"]] });
-    await SupportMessage.update({ isReadByAdmin: true }, { where: { userId: user.id, senderRole: "user", isReadByAdmin: false } });
+    const messages = await SupportMessage.findAll({ where: { userId: user.id, courseId: null }, order: [["createdAt", "ASC"]] });
+    await SupportMessage.update({ isReadByAdmin: true }, { where: { userId: user.id, courseId: null, senderRole: "user", isReadByAdmin: false } });
     res.json({ user, messages });
   } catch (error) { res.status(500).json({ message: "Не удалось загрузить переписку" }); }
 };
@@ -55,4 +55,66 @@ const adminReply = async (req, res) => {
   } catch (error) { res.status(500).json({ message: "Не удалось отправить ответ" }); }
 };
 
-module.exports = { myMessages, send, adminThreads, adminMessages, adminReply };
+
+const courseStudentMessages = async (req, res) => {
+  try {
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден или удалён" });
+    const enrollment = await Enrollment.findOne({ where: { userId: req.user.id, courseId: course.id, status: ["active", "completed"] } });
+    if (!enrollment) return res.status(403).json({ message: "Переписка доступна только записанным на курс студентам" });
+    if (!course.createdById) return res.status(404).json({ message: "У курса пока не указан преподаватель" });
+    const messages = await SupportMessage.findAll({ where: { userId: req.user.id, courseId: course.id }, order: [["createdAt", "ASC"]] });
+    await SupportMessage.update({ isReadByUser: true }, { where: { userId: req.user.id, courseId: course.id, senderRole: "teacher", isReadByUser: false } });
+    const teacher = await User.findByPk(course.createdById, { attributes: ["id", "nickname", "email"] });
+    res.json({ course: { id: course.id, title: course.title }, teacher, messages });
+  } catch (error) { console.error("Course student messages:", error); res.status(500).json({ message: "Не удалось загрузить переписку" }); }
+};
+
+const sendCourseStudentMessage = async (req, res) => {
+  try {
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден или удалён" });
+    const enrollment = await Enrollment.findOne({ where: { userId: req.user.id, courseId: course.id, status: ["active", "completed"] } });
+    if (!enrollment) return res.status(403).json({ message: "Вы не записаны на этот курс" });
+    if (!course.createdById) return res.status(404).json({ message: "У курса пока не указан преподаватель" });
+    const message = String(req.body.message || "").trim();
+    if (!message || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
+    const saved = await SupportMessage.create({ userId: req.user.id, courseId: course.id, senderId: req.user.id, senderRole: "user", message, isReadByUser: true, isReadByAdmin: true, isReadByTeacher: false });
+    await Notification.create({ userId: course.createdById, type: "teacher", title: "Новое сообщение от студента", message: "Студент " + (req.user.email || "курса") + " написал вам по курсу «" + course.title + "».", link: "/teacher/courses/" + course.id + "/students/" + req.user.id + "/chat" });
+    res.status(201).json({ message: saved });
+  } catch (error) { console.error("Send course student message:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
+};
+
+const teacherCourseMessages = async (req, res) => {
+  try {
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден или удалён" });
+    if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Нет доступа к переписке этого курса" });
+    const student = await User.findByPk(req.params.studentId, { attributes: ["id", "nickname", "email"] });
+    if (!student) return res.status(404).json({ message: "Студент не найден" });
+    const enrollment = await Enrollment.findOne({ where: { userId: student.id, courseId: course.id, status: ["active", "completed"] } });
+    if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
+    const messages = await SupportMessage.findAll({ where: { userId: student.id, courseId: course.id }, order: [["createdAt", "ASC"]] });
+    await SupportMessage.update({ isReadByTeacher: true }, { where: { userId: student.id, courseId: course.id, senderRole: "user", isReadByTeacher: false } });
+    res.json({ course: { id: course.id, title: course.title }, student, messages });
+  } catch (error) { console.error("Teacher course messages:", error); res.status(500).json({ message: "Не удалось загрузить переписку" }); }
+};
+
+const sendTeacherCourseMessage = async (req, res) => {
+  try {
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден или удалён" });
+    if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Нет доступа к переписке этого курса" });
+    const student = await User.findByPk(req.params.studentId);
+    if (!student) return res.status(404).json({ message: "Студент не найден" });
+    const enrollment = await Enrollment.findOne({ where: { userId: student.id, courseId: course.id, status: ["active", "completed"] } });
+    if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
+    const message = String(req.body.message || "").trim();
+    if (!message || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
+    const saved = await SupportMessage.create({ userId: student.id, courseId: course.id, senderId: req.user.id, senderRole: "teacher", message, isReadByUser: false, isReadByAdmin: true, isReadByTeacher: true });
+    await Notification.create({ userId: student.id, type: "teacher", title: "Сообщение от преподавателя", message: "Преподаватель ответил вам по курсу «" + course.title + "».", link: "/learn/" + course.id + "/chat" });
+    res.status(201).json({ message: saved });
+  } catch (error) { console.error("Send teacher course message:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
+};
+
+module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage };
