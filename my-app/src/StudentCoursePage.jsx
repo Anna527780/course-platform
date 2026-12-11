@@ -18,12 +18,17 @@ export default function StudentCoursePage() {
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [courseUnreadCount, setCourseUnreadCount] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const response = await api.get(`/student/courses/${courseId}`);
       setData(response.data);
+      try {
+        const unread = await api.get("/support/unread-count");
+        setCourseUnreadCount(Number(unread.data.courseCounts?.[courseId]) || 0);
+      } catch { setCourseUnreadCount(0); }
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось загрузить курс");
     } finally { setLoading(false); }
@@ -95,7 +100,7 @@ export default function StudentCoursePage() {
       <div><span>ИТОГОВЫЙ РЕЗУЛЬТАТ</span><strong>{averageTestScore === null ? "—" : averageTestScore + "%"}</strong><small>Средний результат успешно сданных тестов</small></div>
       <div className="student-completion-certificate">{certificateIssued ? <Link to="/profile/certificates">Открыть сертификаты</Link> : <span>Сертификат будет доступен после оформления администратором</span>}</div>
     </section>}
-    {enrollment && <div className="student-chat-toggle"><Link className="student-secondary" to={`/learn/${courseId}/chat`}>Написать преподавателю</Link><button className="student-secondary" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Скрыть чат курса" : "Открыть чат курса"}</button></div>}
+    {enrollment && <div className="student-chat-toggle"><Link className="student-secondary student-teacher-contact" to={`/learn/${courseId}/chat`}>Написать преподавателю{courseUnreadCount > 0 && <span className="student-unread-badge">{courseUnreadCount > 99 ? "99+" : courseUnreadCount}</span>}</Link><button className="student-secondary" onClick={() => setChatOpen((value) => !value)}>{chatOpen ? "Скрыть чат курса" : "Открыть чат курса"}</button></div>}
 
     {!enrollment ? <section className="student-enroll-card"><div className="student-enroll-icon">✦</div><h2>Начните обучение</h2><p>Запишитесь на курс, чтобы открыть уроки, проходить тесты и отслеживать личный прогресс.</p><button className="student-primary" onClick={enroll} disabled={busy}>{busy ? "Записываем…" : "Записаться на курс"}</button></section> :
       <>
