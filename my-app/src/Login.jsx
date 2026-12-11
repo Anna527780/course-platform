@@ -12,9 +12,6 @@ function Login({ onLoginSuccess }) {
   // Keep the form mode in sync when navigating between /login and /register.
   useEffect(() => {
     setMode(location.pathname === "/register" ? "register" : "login");
-    setError("");
-    setSuccess("");
-    setPassword("");
   }, [location.pathname]);
 
  
