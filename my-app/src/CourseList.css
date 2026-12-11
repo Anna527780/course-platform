@@ -728,3 +728,14 @@ body {
 
 .course-content-status { font-size: 13px; color: #625d68; margin: 8px 0; font-weight: 500; }
 .course-content-status.complete { color: #28734b; }
+
+/* Equal catalog cards across all rows. */
+.course-grid { grid-auto-rows: 1fr; align-items: stretch; }
+.course-grid > .course-card { height: 100%; min-width: 0; }
+.course-grid .card-image { flex: 0 0 150px; }
+.course-grid .card-content { flex: 1 1 auto; min-height: 0; }
+.course-grid .card-title { height: 2.6em; min-height: 2.6em; flex-shrink: 0; }
+.course-grid .card-tags { height: 25px; flex-shrink: 0; }
+.course-grid .course-content-status { min-height: 20px; line-height: 20px; }
+.course-grid .card-meta { min-height: 20px; }
+.course-grid .card-footer { margin-top: auto; }
