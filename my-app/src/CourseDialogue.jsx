@@ -15,6 +15,10 @@ export default function CourseDialogue() {
   const [error, setError] = useState("");
   const [contextMenu, setContextMenu] = useState(null);
   const [reactionBusy, setReactionBusy] = useState(false);
+  const [file,setFile]=useState(null);
+  const [stickersOpen,setStickersOpen]=useState(false);
+  const fileInput=useRef(null);
+  const stickers=["👍","❤️","😂","👏","🙏","🎉","😊","🔥","💡","✅","🚀","😎"];
   const messagesEndRef = useRef(null);
 
   const endpoint = isTeacher
@@ -48,16 +52,17 @@ export default function CourseDialogue() {
     if(panel) panel.scrollTop=panel.scrollHeight;
   }, [messages.length, messages[messages.length - 1]?.id, loading]);
 
-  const send = async (event) => {
+  const send = async (event, sticker = null) => {
     event.preventDefault();
     const message = text.trim();
-    if (!message || sending) return;
+    if ((!message && !file && !sticker) || sending) return;
     setSending(true);
     setError("");
     try {
-      const { data } = await api.post(endpoint, { message });
+      const payload=new FormData(); payload.append("message",sticker?"":message); if(sticker) payload.append("sticker",sticker); else if(file) payload.append("attachment",file);
+      const { data } = await api.post(endpoint, payload,{headers:{"Content-Type":"multipart/form-data"}});
       setMessages(current => [...current, data.message]);
-      setText("");
+      if(!sticker){setText("");setFile(null);} setStickersOpen(false);
       await load(true);
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось отправить сообщение");
@@ -112,7 +117,9 @@ export default function CourseDialogue() {
             const day = new Date(message.createdAt).toLocaleDateString("ru-RU");
             const newDay = index===0 || day!==new Date(messages[index-1].createdAt).toLocaleDateString("ru-RU");
             return <div className="course-dialogue-group" key={message.id}>{newDay&&<div className="course-dialogue-date">{day}</div>}<article onContextMenu={event => openMessageMenu(event, message)} className={`course-dialogue-message ${mine ? "mine" : "theirs"}`} title="Правый клик — действия с сообщением">
-              <p>{message.message}</p>
+              {message.sticker && <div className="dialogue-sticker">{message.sticker}</div>}
+              {message.attachment && (message.attachment.mime?.startsWith("image/") ? <a download={message.attachment.name} href={`data:${message.attachment.mime};base64,${message.attachment.data}`}><img className="dialogue-image" alt={message.attachment.name} src={`data:${message.attachment.mime};base64,${message.attachment.data}`}/></a> : <a className="dialogue-file" download={message.attachment.name} href={`data:application/octet-stream;base64,${message.attachment.data}`}>↓ {message.attachment.name}</a>)}
+              {message.message && <p>{message.message}</p>}
               {Array.isArray(message.reactions) && message.reactions.length > 0 && <div className="course-dialogue-reactions">{["👍","❤️","😂","👏","🙏"].map(emoji => { const group = message.reactions.filter(item => item.emoji === emoji); return group.length ? <button type="button" key={emoji} className={group.some(item => item.mine) ? "active" : ""} disabled={reactionBusy} onClick={() => toggleReaction(message, emoji)}>{emoji}<span>{group.length}</span></button> : null; })}</div>}
               <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
             </article></div>;
@@ -123,9 +130,14 @@ export default function CourseDialogue() {
         <div className="course-dialogue-context-title">Реакция</div>
         <div className="course-dialogue-context-emojis">{["👍","❤️","😂","👏","🙏"].map(emoji => <button type="button" key={emoji} disabled={reactionBusy} onClick={() => toggleReaction(contextMenu.message, emoji)}>{emoji}</button>)}</div>
       </div>}
+      {file&&<div className="dialogue-selected-file">{file.name}<button type="button" onClick={()=>setFile(null)}>×</button></div>}
       <form className="course-dialogue-compose" onSubmit={send}>
+        <input ref={fileInput} type="file" hidden accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx,.txt,.zip" onChange={e=>{const f=e.target.files?.[0];if(f){if(f.size>5*1024*1024)setError("Максимальный размер файла — 5 МБ");else setFile(f);}e.target.value="";}}/>
+        <button type="button" className="dialogue-tool" aria-label="Прикрепить файл" onClick={()=>fileInput.current?.click()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M8 13l7-7a4 4 0 015 5l-9 9a6 6 0 01-8-8l9-9M8 13a2 2 0 003 3l7-7"/></svg></button>
+        <button type="button" className="dialogue-tool" aria-label="Стикеры" onClick={()=>setStickersOpen(v=>!v)}>☺</button>
+        {stickersOpen&&<div className="dialogue-sticker-picker">{stickers.map(sticker=><button type="button" key={sticker} disabled={sending} onClick={e=>send(e,sticker)}>{sticker}</button>)}</div>}
         <textarea value={text} onChange={event => setText(event.target.value)} maxLength={4000} rows={1} placeholder="Напишите сообщение…" onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();send(event);}}} />
-        <div><button className="course-dialogue-send" disabled={sending || !text.trim()}>{sending ? "Отправляем…" : "Отправить"}</button></div>
+        <div><button className="course-dialogue-send" aria-label="Отправить" disabled={sending || (!text.trim()&&!file)}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 3l20 9-20 9 4-8 10-1-10-1z"/></svg></button></div>
       </form>
     </section>
   </div></main>;
