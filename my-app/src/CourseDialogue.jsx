@@ -13,6 +13,7 @@ export default function CourseDialogue() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [pinningId, setPinningId] = useState(null);
   const messagesEndRef = useRef(null);
 
   const endpoint = isTeacher
@@ -63,6 +64,19 @@ export default function CourseDialogue() {
     }
   };
 
+  const togglePin = async (message) => {
+    setPinningId(message.id);
+    setError("");
+    try {
+      const { data } = await api.patch(`/support/teacher/courses/${courseId}/students/${studentId}/messages/${message.id}/pin`);
+      setMessages(current => current.map(item => item.id === message.id ? data.message : item));
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось закрепить сообщение");
+    } finally {
+      setPinningId(null);
+    }
+  };
+
   const back = isTeacher ? `/teacher/courses/${courseId}/students` : `/learn/${courseId}`;
   const personName = thread?.person?.nickname || thread?.person?.email || (isTeacher ? "Студент" : "Преподаватель");
 
@@ -80,7 +94,9 @@ export default function CourseDialogue() {
             const mine = isTeacher ? message.senderRole === "teacher" : message.senderRole === "user";
             return <article key={message.id} className={`course-dialogue-message ${mine ? "mine" : "theirs"}`}>
               <span>{mine ? "Вы" : isTeacher ? "Студент" : "Преподаватель"}</span>
+              {message.isPinned && <strong className="course-dialogue-pinned-label">📌 Важное сообщение</strong>}
               <p>{message.message}</p>
+              {isTeacher && mine && <button type="button" className="course-dialogue-pin" disabled={pinningId === message.id} onClick={() => togglePin(message)}>{pinningId === message.id ? "Сохраняем…" : message.isPinned ? "Открепить" : "Закрепить"}</button>}
               <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
             </article>;
           })}
