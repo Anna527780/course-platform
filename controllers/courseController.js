@@ -72,7 +72,11 @@ const createCourse = async (req, res) => {
       });
     }
 
+    if (req.body.contentStatus !== undefined && !["in_progress", "complete"].includes(req.body.contentStatus)) {
+      return res.status(400).json({ message: "Недопустимый статус готовности курса" });
+    }
     const courseData = {
+      ...(req.body.contentStatus !== undefined ? { contentStatus: req.body.contentStatus } : {}),
       title,
       description,
       category: req.body.category,
@@ -120,7 +124,11 @@ const updateCourse = async (req, res) => {
       });
     }
 
+    if (req.body.contentStatus !== undefined && !["in_progress", "complete"].includes(req.body.contentStatus)) {
+      return res.status(400).json({ message: "Недопустимый статус готовности курса" });
+    }
     const courseData = {
+      ...(req.body.contentStatus !== undefined ? { contentStatus: req.body.contentStatus } : {}),
       title,
       description,
       category: req.body.category,
