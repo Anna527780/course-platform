@@ -151,7 +151,7 @@ const listUsers = async (req, res) => {
     const users = await User.findAll({
       attributes: ["id", "email", "role", "nickname", "avatar", "bio", "certificateNameRu", "certificateNameEn", "createdAt"],
       include: [
-        { model: Enrollment, as: "enrollments", include: [{ model: Course, as: "course", attributes: ["id", "title", "isDeleted"] }] },
+        { model: Enrollment, as: "enrollments", include: [{ model: Course, as: "course", attributes: ["id", "title"], where: { isDeleted: false }, required: false }] },
       ],
       order: [["createdAt", "DESC"]],
     });
