@@ -31,3 +31,5 @@
 .course-overview-actions .course-overview-chat-button{background:#f1eafa;color:var(--brand-primary, #6a1b9a)}
 .course-overview-alert{margin:14px 0;padding:12px;border-radius:9px;background:#fff0f0;color:#a12b2b;font-size:13px}
 @media(max-width:650px){.course-overview-page{padding:24px 13px 50px}.course-overview-hero-content{padding:20px}.course-overview-hero>img,.course-overview-placeholder{height:160px}.course-overview-enroll{align-items:stretch;flex-direction:column}.course-overview-enroll>button,.course-overview-actions button{width:100%}.course-overview-actions{flex-direction:column}.course-overview-section-heading{align-items:flex-start}}
+
+.course-overview-enroll button.course-overview-unavailable:disabled { background:#e5e7eb; color:#6b7280; opacity:1; cursor:not-allowed; }
