@@ -1,8 +1,85 @@
 import Avatar from "./Avatar";
+import api from "./api";
+import "./AvatarEditor.css";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./AccountPages.css";
+
+function AvatarEditor({ value, onChange }) {
+  const [photo, setPhoto] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [pos, setPos] = useState({x:0,y:0});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const frame = React.useRef(null);
+  const drag = React.useRef(null);
+  const fileInput = React.useRef(null);
+  const clamp = (p,z) => {
+    if (!photo) return p;
+    const ratio = photo.width / photo.height;
+    const x = (Math.max(1,ratio)*z-1)/2;
+    const y = (Math.max(1,1/ratio)*z-1)/2;
+    return {x:Math.max(-x,Math.min(x,p.x)),y:Math.max(-y,Math.min(y,p.y))};
+  };
+  const choose = async e => {
+    const file = e.target.files?.[0]; e.target.value = "";
+    if (!file) return;
+    setError("");
+    if (file.size > 20*1024*1024) { setError("Размер фотографии не должен превышать 20 МБ"); return; }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      setPhoto({img,url,width:img.naturalWidth,height:img.naturalHeight}); setZoom(1); setPos({x:0,y:0});
+    } catch { URL.revokeObjectURL(url); setError("Не удалось открыть фотографию. Выберите JPG, PNG или WebP."); }
+  };
+  useEffect(() => () => { if(photo) URL.revokeObjectURL(photo.url); }, [photo]);
+  useEffect(() => {
+    if (!photo) return;
+    const key = e => { if(e.key === "Escape" && !busy) setPhoto(null); };
+    window.addEventListener("keydown",key); return () => window.removeEventListener("keydown",key);
+  }, [photo,busy]);
+  const save = async () => {
+    setBusy(true); setError("");
+    try {
+      const canvas = document.createElement("canvas"); canvas.width=canvas.height=512;
+      const scale=512/Math.min(photo.width,photo.height)*zoom;
+      const w=photo.width*scale,h=photo.height*scale;
+      const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,512,512);
+      ctx.drawImage(photo.img,(512-w)/2+pos.x*512,(512-h)/2+pos.y*512,w,h);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.9));
+      if(!blob) throw new Error("Не удалось обработать фото");
+      const form=new FormData(); form.append("avatar",blob,"avatar.jpg");
+      const {data}=await api.post("/auth/profile/avatar",form);
+      onChange(data.avatar); setPhoto(null);
+    } catch(e) { setError(e.response?.data?.message || "Не удалось загрузить фотографию"); }
+    finally {setBusy(false);}
+  };
+  return <div className="avatar-editor">
+    <label className="avatar-editor-label">Фотография профиля</label>
+    <div className="avatar-editor-row"><Avatar src={value} size={64}/><div className="avatar-editor-actions">
+      <button type="button" onClick={()=>fileInput.current.click()}>Выбрать фотографию</button>
+      {value && <button type="button" className="avatar-secondary" onClick={()=>onChange("")}>Удалить</button>}
+    </div></div>
+    <input ref={fileInput} type="file" accept="image/*" onChange={choose} hidden />
+    {!photo && error && <p role="alert">{error}</p>}
+    {photo && <div className="avatar-overlay" onClick={()=>!busy && setPhoto(null)}>
+      <section className="avatar-dialog" role="dialog" aria-modal="true" aria-label="Редактирование фотографии" onClick={e=>e.stopPropagation()}>
+        <h3>Редактирование фотографии</h3>
+        <p>Переместите фото, чтобы выбрать нужную область.</p>
+        <div className="avatar-crop" ref={frame}
+          onPointerDown={e=>{if(busy)return; e.currentTarget.setPointerCapture(e.pointerId); drag.current={x:e.clientX,y:e.clientY,pos};}}
+          onPointerMove={e=>{if(!drag.current)return; const d=drag.current, size=frame.current.clientWidth; setPos(clamp({x:d.pos.x+(e.clientX-d.x)/size,y:d.pos.y+(e.clientY-d.y)/size},zoom));}}
+          onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}>
+          <img draggable={false} alt="" src={photo.url} style={{width:Math.max(1,photo.width/photo.height)*zoom*100+"%",height:Math.max(1,photo.height/photo.width)*zoom*100+"%",left:50+pos.x*100+"%",top:50+pos.y*100+"%"}}/>
+        </div>
+        <label className="avatar-zoom">Масштаб <input type="range" min="1" max="4" step="0.01" value={zoom} disabled={busy} onChange={e=>{const z=Number(e.target.value);setZoom(z);setPos(clamp(pos,z));}}/></label>
+        {error && <p role="alert">{error}</p>}
+        <div className="avatar-editor-actions"><button type="button" className="avatar-secondary" disabled={busy} onClick={()=>setPhoto(null)}>Отмена</button><button type="button" disabled={busy} onClick={save}>{busy?"Загрузка…":"Применить"}</button></div>
+      </section>
+    </div>}
+  </div>;
+}
 
 const Profile = () => {
   const [userData, setUserData] = useState({
@@ -252,32 +329,7 @@ const Profile = () => {
               />
             </div>
 
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "16px",
-                  marginBottom: "5px",
-                  color: "#555",
-                }}
-              >
-                Ссылка на аватар
-              </label>
-              <input
-                type="text"
-                name="avatar"
-                value={userData.avatar || ""}
-                onChange={handleChange}
-                placeholder="https://..."
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #ccc",
-                  boxSizing: "border-box",
-                }}
-              />
-            </div>
+            <AvatarEditor value={userData.avatar} onChange={avatar=>{setUserData(prev=>({...prev,avatar}));setSaved(false);}} />
 
             <div>
               <label
