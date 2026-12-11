@@ -27,7 +27,7 @@
 .student-primary,.student-secondary { border:0; border-radius:9px; padding:10px 15px; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
 .student-primary { background:#7c3aed; color:#fff; }
 .student-primary:disabled,.student-secondary:disabled { opacity:.55; cursor:not-allowed; }
-.student-secondary { margin-top:9px; background:#f1eaff; color:#7145a6; }
+.student-secondary { margin-top:9px; background:#f1eaff; color:#7145a6; text-decoration:none; }
 .student-completed-label { display:inline-block; margin-top:9px; color:#27834c; font-size:12px; font-weight:750; }
 .student-test-card { justify-content:space-between; align-items:center; gap:20px; }
 .student-test-card p { margin:0 0 10px; color:#82758e; font-size:13px; }
@@ -64,7 +64,7 @@
 .student-error a { display:block; margin-top:12px; color:#7145a6; }
 @media(max-width:650px) { .student-course-page { padding:24px 13px 50px; }.student-course-hero { align-items:flex-start; flex-direction:column; padding:20px; }.student-progress-summary { width:100%; }.student-test-card { align-items:flex-start; flex-direction:column; }.student-lesson-card { padding:14px; gap:11px; }.student-test-modal { padding:17px; }.student-modal-footer { flex-direction:column-reverse; }.student-modal-footer button { width:100%; } }
 
-.student-chat-toggle{display:flex;justify-content:flex-end;margin:12px 0 0}
+.student-chat-toggle{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:12px 0 0}.student-chat-toggle a.student-secondary{display:inline-flex;align-items:center}
 
 .student-lesson-card-link{display:flex;align-items:center;color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
 .student-lesson-card-link:hover{border-color:#cbb2e8;box-shadow:0 5px 18px rgba(55,30,80,.06)}
