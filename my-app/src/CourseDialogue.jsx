@@ -6,7 +6,8 @@ import DialogueEmoji, {EmojiGlyph, EmojiText} from "./DialogueEmoji";
 import "./CourseDialogue.css";
 
 export default function CourseDialogue() {
-  const { courseId, studentId } = useParams();
+  const { courseId, studentId, personId } = useParams();
+  const direct = Boolean(personId);
   const isTeacher = Boolean(studentId);
   const [thread, setThread] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -21,7 +22,7 @@ export default function CourseDialogue() {
   const fileInput=useRef(null);
   const messagesEndRef = useRef(null);
 
-  const endpoint = isTeacher
+  const endpoint = direct ? `/support/direct/${personId}/messages` : isTeacher
     ? `/support/teacher/courses/${courseId}/students/${studentId}/messages`
     : `/support/courses/${courseId}/messages`;
 
@@ -29,7 +30,7 @@ export default function CourseDialogue() {
     if (!silent) setLoading(true);
     try {
       const { data } = await api.get(endpoint);
-      setThread({ course: data.course, person: isTeacher ? data.student : data.teacher });
+      setThread({ course: data.course, person: direct ? data.person : isTeacher ? data.student : data.teacher, currentUserId: data.currentUserId });
       setMessages(data.messages || []);
       setError("");
     } catch (err) {
@@ -37,7 +38,7 @@ export default function CourseDialogue() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [endpoint, isTeacher]);
+  }, [endpoint, isTeacher, direct]);
 
   useEffect(() => {
     load();
@@ -85,7 +86,7 @@ export default function CourseDialogue() {
     setContextMenu(null);
     setError("");
     try {
-      const url = isTeacher
+      const url = direct ? `${endpoint}/${message.id}/reactions` : isTeacher
         ? `/support/teacher/courses/${courseId}/students/${studentId}/messages/${message.id}/reactions`
         : `/support/courses/${courseId}/messages/${message.id}/reactions`;
       const { data } = await api.patch(url, { emoji });
@@ -101,19 +102,19 @@ export default function CourseDialogue() {
     setContextMenu({ message, x: Math.min(event.clientX, window.innerWidth - 230), y: Math.min(event.clientY, window.innerHeight - 190) });
   };
 
-  const back = isTeacher ? `/teacher/courses/${courseId}/students` : `/learn/${courseId}`;
+  const back = direct ? "/messages" : isTeacher ? `/teacher/courses/${courseId}/students` : `/learn/${courseId}`;
   const personName = thread?.person?.nickname || thread?.person?.email || (isTeacher ? "Студент" : "Преподаватель");
 
   return <main className="course-dialogue-page"><div className="course-dialogue-container">
 
     <section className="course-dialogue-card">
-      <header className="course-dialogue-header"><Link to="/messages" className="course-dialogue-back" aria-label="К сообщениям">←</Link><Avatar src={thread?.person?.avatar} size={44}/><div><h1>{personName}</h1><p>{isTeacher ? "Студент" : "Преподаватель"} · {thread?.course?.title || "Загрузка курса…"}</p></div><Link className="course-dialogue-course-link" to={back}>К курсу</Link></header>
+      <header className="course-dialogue-header"><Link to="/messages" className="course-dialogue-back" aria-label="К сообщениям">←</Link><Avatar src={thread?.person?.avatar} size={44}/><div><h1>{personName}</h1><p>{direct ? (thread?.person?.role === "teacher" ? "Преподаватель" : "Студент") : `${isTeacher ? "Студент" : "Преподаватель"} · ${thread?.course?.title || "Загрузка курса…"}`}</p></div>{!direct && <Link className="course-dialogue-course-link" to={back}>К курсу</Link>}</header>
       {error && <div className="course-dialogue-error">{error}</div>}
       <div className="course-dialogue-messages">
         {loading ? <div className="course-dialogue-empty">Загружаем переписку…</div> : messages.length === 0
           ? <div className="course-dialogue-empty"><strong>Начните диалог</strong><span>Задайте вопрос по курсу или отправьте преподавателю сообщение.</span></div>
           : messages.map((message,index) => {
-            const mine = isTeacher ? message.senderRole === "teacher" : message.senderRole === "user";
+            const mine = direct ? Number(message.senderId) === Number(thread?.currentUserId) : isTeacher ? message.senderRole === "teacher" : message.senderRole === "user";
             const day = new Date(message.createdAt).toLocaleDateString("ru-RU");
             const newDay = index===0 || day!==new Date(messages[index-1].createdAt).toLocaleDateString("ru-RU");
             return <div className="course-dialogue-group" key={message.id}>{newDay&&<div className="course-dialogue-date">{day}</div>}<article onContextMenu={event => openMessageMenu(event, message)} className={`course-dialogue-message ${mine ? "mine" : "theirs"}`} title="Правый клик — действия с сообщением">
