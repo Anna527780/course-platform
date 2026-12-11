@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, Enrollment, User, LessonProgress, TestAttempt } = require("../models");
+const { Course, Lesson, Test, Enrollment, User, LessonProgress, TestAttempt, Notification, Certificate } = require("../models");
 
 const getDashboard = async (req, res) => {
   try {
@@ -111,4 +111,82 @@ const getDashboard = async (req, res) => {
   }
 };
 
-module.exports = { getDashboard };
+
+const getCourseStudents = async (req, res) => {
+  try {
+    const course = await Course.findOne({ where: { id: req.params.courseId, isDeleted: false } });
+    if (!course) return res.status(404).json({ message: "Курс не найден" });
+    if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Можно просматривать студентов только собственного курса" });
+    const [lessons, tests, enrollments, certificates] = await Promise.all([
+      Lesson.findAll({ where: { courseId: course.id, isPublished: true, isDeleted: false }, attributes: ["id"] }),
+      Test.findAll({ where: { courseId: course.id, isPublished: true, isDeleted: false }, attributes: ["id", "lessonId", "title"] }),
+      Enrollment.findAll({ where: { courseId: course.id, status: ["active", "completed"] }, include: [
+        { model: User, as: "student", attributes: ["id", "email", "nickname"] },
+        { model: LessonProgress, as: "lessonProgress", attributes: ["lessonId", "completedAt"] },
+        { model: TestAttempt, as: "testAttempts", attributes: ["id", "testId", "percentage", "passed", "completedAt"] },
+      ], order: [["enrolledAt", "DESC"]] }),
+      Certificate.findAll({ where: { courseId: course.id }, attributes: ["id", "userId", "certificateNumber", "issuedAt"] }),
+    ]);
+    const lessonTests = tests.filter(test => test.lessonId), finalTests = tests.filter(test => !test.lessonId);
+    const students = enrollments.map(enrollment => {
+      const materialIds = new Set((enrollment.lessonProgress || []).map(item => item.lessonId));
+      const attempts = (enrollment.testAttempts || []).filter(item => item.completedAt && tests.some(test => test.id === item.testId));
+      const passedTestIds = new Set(attempts.filter(item => item.passed).map(item => item.testId));
+      const completedLessons = lessons.filter(lesson => materialIds.has(lesson.id) && lessonTests.filter(test => test.lessonId === lesson.id).every(test => passedTestIds.has(test.id))).length;
+      const completedFinalTests = finalTests.filter(test => passedTestIds.has(test.id)).length;
+      const totalUnits = lessons.length + finalTests.length;
+      const progress = totalUnits ? Math.round(((completedLessons + completedFinalTests) / totalUnits) * 100) : 0;
+      const scoresByTest = new Map();
+      for (const attempt of attempts) scoresByTest.set(attempt.testId, Math.max(scoresByTest.get(attempt.testId) || 0, Number(attempt.percentage || 0)));
+      const scores = [...scoresByTest.values()], certificate = certificates.find(item => item.userId === enrollment.userId);
+      return {
+        enrollmentId: enrollment.id, studentId: enrollment.student?.id,
+        name: enrollment.student?.nickname || enrollment.student?.email || "Студент", email: enrollment.student?.email || "",
+        enrolledAt: enrollment.enrolledAt, status: progress === 100 && totalUnits > 0 ? "completed" : "active",
+        progress, completedLessons, totalLessons: lessons.length, passedTests: passedTestIds.size, totalTests: tests.length,
+        attemptsCount: attempts.length, averageScore: scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : null,
+        lastActivity: [...(enrollment.lessonProgress || []).map(item => item.completedAt), ...attempts.map(item => item.completedAt)].filter(Boolean).sort((a,b) => new Date(b)-new Date(a))[0] || enrollment.enrolledAt,
+        certificateRequestedAt: enrollment.certificateRequestedAt, certificate: certificate || null,
+      };
+    });
+    res.json({ course: { id: course.id, title: course.title }, students });
+  } catch (error) { console.error("Course students error:", error); res.status(500).json({ message: "Не удалось загрузить студентов курса" }); }
+};
+
+const sendStudentMessage = async (req, res) => {
+  try {
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден" });
+    if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Можно писать студентам только собственного курса" });
+    const enrollment = await Enrollment.findOne({ where: { courseId: course.id, userId: req.params.studentId, status: ["active", "completed"] } });
+    if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
+    const message = String(req.body.message || "").trim();
+    if (!message || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
+    await Notification.create({ userId: enrollment.userId, type: "teacher", title: "Сообщение преподавателя", message, link: "/learn/" + course.id });
+    res.status(201).json({ message: "Сообщение отправлено студенту" });
+  } catch (error) { console.error("Teacher message error:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
+};
+
+const requestCertificate = async (req, res) => {
+  try {
+    const course = await Course.findByPk(req.params.courseId);
+    if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден" });
+    if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Запросить сертификат можно только для собственного курса" });
+    const enrollment = await Enrollment.findOne({ where: { courseId: course.id, userId: req.params.studentId, status: "completed" }, include: [{ model: User, as: "student", attributes: ["id", "email", "nickname"] }] });
+    if (!enrollment) return res.status(409).json({ message: "Студент ещё не завершил курс" });
+    const existing = await Certificate.findOne({ where: { userId: enrollment.userId, courseId: course.id } });
+    if (existing) return res.status(409).json({ message: "Сертификат по этому курсу уже выдан" });
+    if (enrollment.certificateRequestedAt) return res.json({ message: "Запрос на выдачу сертификата уже отправлен" });
+    enrollment.certificateRequestedAt = new Date();
+    await enrollment.save();
+    const admins = await User.findAll({ where: { role: "admin" }, attributes: ["id"] });
+    if (admins.length) await Notification.bulkCreate(admins.map(admin => ({
+      userId: admin.id, type: "certificate", title: "Преподаватель запросил сертификат",
+      message: "Преподаватель отправил запрос на выдачу сертификата студенту " + (enrollment.student?.nickname || enrollment.student?.email || enrollment.userId) + " за курс «" + course.title + "».",
+      link: "/admin/users",
+    })));
+    res.json({ message: "Запрос на выдачу сертификата отправлен администратору" });
+  } catch (error) { console.error("Certificate request error:", error); res.status(500).json({ message: "Не удалось отправить запрос на сертификат" }); }
+};
+
+module.exports = { getDashboard, getCourseStudents, sendStudentMessage, requestCertificate };
