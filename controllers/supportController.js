@@ -50,7 +50,7 @@ const adminReply = async (req, res) => {
     if (!user) return res.status(404).json({ message: "Пользователь не найден" });
     if (!message || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
     const saved = await SupportMessage.create({ userId: user.id, senderId: req.user.id, senderRole: "admin", message, isReadByUser: false, isReadByAdmin: true });
-    await Notification.create({ userId: user.id, type: "support", title: "Ответ техподдержки", message: "Администратор ответил на ваше обращение.", link: "/profile/support" });
+    await Notification.create({ userId: user.id, type: "support", title: "Ответ техподдержки", message: "Администратор ответил на ваше обращение.", link: "/messages/support" });
     res.status(201).json({ message: saved });
   } catch (error) { res.status(500).json({ message: "Не удалось отправить ответ" }); }
 };
@@ -191,4 +191,40 @@ const toggleCourseMessageReaction = async (req, res) => {
   }
 };
 
-module.exports = { myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount, toggleCourseMessageReaction };
+
+const inbox = async (req,res) => {
+  try {
+    const {id,role}=req.user;
+    const threads=[];
+    const add=async (where,person,title,url,readField,senderRole, key)=>{
+      const [last,unreadCount]=await Promise.all([
+        SupportMessage.findOne({where,order:[["createdAt","DESC"],["id","DESC"]]}),
+        SupportMessage.count({where:{...where,senderRole,[readField]:false}})
+      ]);
+      threads.push({key,person,title,url,unreadCount,lastMessage:last?.message||"",lastMessageAt:last?.createdAt||null});
+    };
+    const attrs=["id","nickname","email","avatar"];
+    if(role==="admin"){
+      const rows=await SupportMessage.findAll({where:{courseId:null},attributes:["userId"],group:["userId"],raw:true});
+      const users=await User.findAll({where:{id:rows.map(r=>r.userId)},attributes:attrs});
+      await Promise.all(users.map(u=>add({userId:u.id,courseId:null},u,"Техподдержка","/messages/support/"+u.id,"isReadByAdmin","user","support-"+u.id)));
+    }else{
+      await add({userId:id,courseId:null},{nickname:"Техподдержка"},"Связь с администратором","/messages/support","isReadByUser","admin","support");
+      const courses=await Course.findAll({where:{isDeleted:false,...(role==="teacher"?{createdById:id}:{})},attributes:["id","title","createdById"]});
+      const map=new Map(courses.map(c=>[c.id,c]));
+      const enrollments=await Enrollment.findAll({where:{status:["active","completed"],courseId:courses.map(c=>c.id),...(role==="user"?{userId:id}:{})}});
+      const ids=[...new Set(enrollments.map(e=>role==="teacher"?e.userId:map.get(e.courseId)?.createdById).filter(Boolean))];
+      const users=await User.findAll({where:{id:ids},attributes:attrs});
+      const people=new Map(users.map(u=>[u.id,u]));
+      await Promise.all(enrollments.map(e=>{
+        const c=map.get(e.courseId),p=people.get(role==="teacher"?e.userId:c?.createdById);
+        if(!c||!p)return;
+        return add({userId:e.userId,courseId:c.id},p,c.title,role==="teacher"?"/teacher/courses/"+c.id+"/students/"+e.userId+"/chat":"/learn/"+c.id+"/chat",role==="teacher"?"isReadByTeacher":"isReadByUser",role==="teacher"?"user":"teacher","course-"+c.id+"-"+e.userId);
+      }));
+    }
+    threads.sort((a,b)=>new Date(b.lastMessageAt||0)-new Date(a.lastMessageAt||0));
+    res.json({threads});
+  }catch(error){console.error("Inbox:",error);res.status(500).json({message:"Не удалось загрузить диалоги"});}
+};
+
+module.exports = { inbox, myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount, toggleCourseMessageReaction };
