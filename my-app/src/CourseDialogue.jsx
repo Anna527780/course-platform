@@ -108,7 +108,7 @@ export default function CourseDialogue() {
   return <main className="course-dialogue-page"><div className="course-dialogue-container">
 
     <section className="course-dialogue-card">
-      <header className="course-dialogue-header"><Link to="/messages" className="course-dialogue-back" aria-label="К сообщениям">←</Link><Avatar src={thread?.person?.avatar} size={44}/><div><h1>{personName}</h1><p>{direct ? (thread?.person?.role === "teacher" ? "Преподаватель" : "Студент") : `${isTeacher ? "Студент" : "Преподаватель"} · ${thread?.course?.title || "Загрузка курса…"}`}</p></div>{!direct && <Link className="course-dialogue-course-link" to={back}>К курсу</Link>}</header>
+      <header className="course-dialogue-header"><Link to="/messages" className="course-dialogue-back" aria-label="К сообщениям"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg></Link><Avatar src={thread?.person?.avatar} size={44}/><div><h1>{personName}</h1><p>{direct ? (thread?.person?.role === "teacher" ? "Преподаватель" : "Студент") : `${isTeacher ? "Студент" : "Преподаватель"} · ${thread?.course?.title || "Загрузка курса…"}`}</p></div>{!direct && <Link className="course-dialogue-course-link" to={back}>К курсу</Link>}</header>
       {error && <div className="course-dialogue-error">{error}</div>}
       <div className="course-dialogue-messages">
         {loading ? <div className="course-dialogue-empty">Загружаем переписку…</div> : messages.length === 0
