@@ -66,7 +66,7 @@ const courseStudentMessages = async (req, res) => {
     const messages = await SupportMessage.findAll({ where: { userId: req.user.id, courseId: course.id }, order: [["createdAt", "ASC"]] });
     const visibleMessages = messages.map(item => ({ ...item.toJSON(), reactions: (item.reactions || []).map(reaction => ({ ...reaction, mine: Number(reaction.userId) === Number(req.user.id) })) }));
     await SupportMessage.update({ isReadByUser: true }, { where: { userId: req.user.id, courseId: course.id, senderRole: "teacher", isReadByUser: false } });
-    const teacher = await User.findByPk(course.createdById, { attributes: ["id", "nickname", "email"] });
+    const teacher = await User.findByPk(course.createdById, { attributes: ["id", "nickname", "email", "avatar"] });
     res.json({ course: { id: course.id, title: course.title }, teacher, messages: visibleMessages });
   } catch (error) { console.error("Course student messages:", error); res.status(500).json({ message: "Не удалось загрузить переписку" }); }
 };
@@ -91,7 +91,7 @@ const teacherCourseMessages = async (req, res) => {
     const course = await Course.findByPk(req.params.courseId);
     if (!course || course.isDeleted) return res.status(404).json({ message: "Курс не найден или удалён" });
     if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id)) return res.status(403).json({ message: "Нет доступа к переписке этого курса" });
-    const student = await User.findByPk(req.params.studentId, { attributes: ["id", "nickname", "email"] });
+    const student = await User.findByPk(req.params.studentId, { attributes: ["id", "nickname", "email", "avatar"] });
     if (!student) return res.status(404).json({ message: "Студент не найден" });
     const enrollment = await Enrollment.findOne({ where: { userId: student.id, courseId: course.id, status: ["active", "completed"] } });
     if (!enrollment) return res.status(404).json({ message: "Студент не записан на этот курс" });
@@ -201,7 +201,7 @@ const inbox = async (req,res) => {
         SupportMessage.findOne({where,order:[["createdAt","DESC"],["id","DESC"]]}),
         SupportMessage.count({where:{...where,senderRole,[readField]:false}})
       ]);
-      threads.push({key,person,title,url,unreadCount,lastMessage:last?.message||"",lastMessageAt:last?.createdAt||null});
+      threads.push({key,person,title,url,personRole: key.startsWith("course-") ? (role==="user"?"Преподаватель":"Студент") : "",unreadCount,lastMessage:last?.message||"",lastMessageAt:last?.createdAt||null});
     };
     const attrs=["id","nickname","email","avatar"];
     if(role==="admin"){
