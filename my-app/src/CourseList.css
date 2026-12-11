@@ -711,7 +711,7 @@ body {
 }
 
 /* Catalog layout: use available screen width without stretching cards excessively. */
-.main-wrapper { max-width:none; margin:24px 32px; border-radius:0; box-shadow:none; background:transparent; overflow:visible; }
+.main-wrapper { max-width:none; margin:24px 48px; border-radius:0; box-shadow:none; background:transparent; overflow:visible; }
 .main-wrapper .page-container { padding:0; }
 .category-desktop-options .category-pill { border-radius:8px; }
 .search-section { max-width:520px; margin-bottom:24px; }
