@@ -3,6 +3,7 @@ const router = express.Router();
 const { authenticateToken, isAdmin } = require("../middleware/auth");
 const controller = require("../controllers/supportController");
 router.use(authenticateToken);
+router.get("/unread-count", controller.unreadCount);
 router.get("/messages", controller.myMessages);
 router.get("/courses/:courseId/messages", controller.courseStudentMessages);
 router.post("/courses/:courseId/messages", controller.sendCourseStudentMessage);
