@@ -9,6 +9,7 @@ router.get("/courses/:courseId/messages", controller.courseStudentMessages);
 router.post("/courses/:courseId/messages", controller.sendCourseStudentMessage);
 router.get("/teacher/courses/:courseId/students/:studentId/messages", controller.teacherCourseMessages);
 router.post("/teacher/courses/:courseId/students/:studentId/messages", controller.sendTeacherCourseMessage);
+router.patch("/teacher/courses/:courseId/students/:studentId/messages/:messageId/pin", controller.toggleTeacherMessagePin);
 router.post("/messages", controller.send);
 router.get("/admin/threads", isAdmin, controller.adminThreads);
 router.get("/admin/threads/:userId", isAdmin, controller.adminMessages);
