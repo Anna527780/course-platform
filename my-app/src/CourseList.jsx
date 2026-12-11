@@ -396,7 +396,7 @@ function CourseModal({ initialData, onClose, onSave }) {
 
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               id="file-upload"
               style={{ display: "none" }}
               onChange={(e) => { setImage(e.target.files?.[0] || null); setFileError(""); }}
