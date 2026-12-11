@@ -65,7 +65,28 @@ export default function TeacherDashboard() {
           <Stat label="Тесты" value={stats.tests || 0} />
           <Stat label="Студенты" value={stats.students || 0} hint={`${stats.enrollments || 0} записей на курсы`} />
           <Stat label="Средний прогресс" value={`${stats.averageProgress || 0}%`} />
+          <Stat label="Средний результат тестов" value={stats.averageTestScore === null || stats.averageTestScore === undefined ? "—" : `${stats.averageTestScore}%`} hint="Среднее по студентам" />
         </section>
+
+        {data.mostUncompletedLessons?.length > 0 && (
+          <section className="teacher-section teacher-analytics-section">
+            <div className="teacher-section-heading">
+              <div><h2>Уроки, которые чаще остаются непройденными</h2><p>Показаны опубликованные уроки с наибольшей долей студентов, которые ещё не завершили материал или связанные с ним тесты.</p></div>
+            </div>
+            <div className="teacher-table-wrap">
+              <table className="teacher-table teacher-analytics-table">
+                <thead><tr><th>Курс</th><th>Урок</th><th>Не завершили</th><th>Доля студентов</th></tr></thead>
+                <tbody>{data.mostUncompletedLessons.map((lesson) => (
+                  <tr key={`${lesson.courseId}-${lesson.lessonId}`}>
+                    <td>{lesson.courseTitle}</td><td>{lesson.title}</td>
+                    <td>{lesson.studentsNotCompleted} из {lesson.studentsCount}</td>
+                    <td><div className="teacher-analytics-value"><strong>{lesson.notCompletedPercent}%</strong><span className="teacher-analytics-track"><i style={{width:`${lesson.notCompletedPercent}%`}} /></span></div></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         {actionError && <div className="teacher-alert">{actionError}</div>}
         <section className="teacher-section">
@@ -76,7 +97,7 @@ export default function TeacherDashboard() {
                 <div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.reviewStatus === "approved" ? "published" : course.reviewStatus === "pending" ? "pending" : course.reviewStatus === "rejected" ? "rejected" : ""}`}>{course.reviewStatus === "pending" ? "На модерации" : course.reviewStatus === "rejected" ? "Отклонён" : course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>{course.moderationComment && <p className="teacher-moderation-comment">Комментарий модератора: {course.moderationComment}</p>}
                   {course.deletionRequestStatus === "pending" && <p className="teacher-moderation-comment">Запрос на удаление отправлен администратору. Курс пока не удалён.</p>}
                   {course.deletionRequestStatus === "rejected" && <p className="teacher-moderation-comment">Администратор отклонил предыдущий запрос на удаление. При необходимости можно отправить его повторно.</p>}
-                  <div className="teacher-course-metrics"><span>{course.lessonsCount} уроков</span><span>{course.testsCount} тестов</span><span>{course.studentsCount} студентов</span><span>{course.completedStudentsCount} завершили</span></div>
+                  <div className="teacher-course-metrics"><span>{course.lessonsCount} уроков</span><span>{course.testsCount} тестов</span><span>{course.studentsCount} студентов</span><span>{course.completedStudentsCount} завершили</span><span>{course.averageTestScore === null ? "Нет результатов тестов" : `Средний результат: ${course.averageTestScore}%`}</span></div>
                 </div>
                 <div className="teacher-course-actions">
                   <Link to={`/courses/${course.id}`}>Уроки</Link>
