@@ -81,6 +81,7 @@ export default function TeacherDashboard() {
                 <div className="teacher-course-actions">
                   <Link to={`/courses/${course.id}`}>Уроки</Link>
                   <Link to={`/teacher/courses/${course.id}/tests`}>Тесты</Link>
+                  <Link to={`/teacher/courses/${course.id}/students`}>Студенты курса</Link>
                   <Link to={`/teacher/courses/${course.id}/edit`}>Изменить курс</Link>
                   <button type="button" disabled={course.deletionRequestStatus === "pending"} onClick={() => handleDeleteCourse(course)}>{course.deletionRequestStatus === "pending" ? "Запрос отправлен" : course.deletionRequestStatus === "rejected" ? "Повторить запрос" : "Удалить курс"}</button>
                 </div>
