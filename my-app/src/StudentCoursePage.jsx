@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
@@ -90,7 +91,7 @@ export default function StudentCoursePage() {
   return <main className="student-course-page"><div className="student-course-container">
     <Breadcrumbs items={enrollment ? [{ label: "Мои курсы", to: "/my-courses" }, { label: course.title }] : [{ label: "Каталог курсов", to: "/" }, { label: course.title }]} />
     <section className="student-course-hero">
-      <div><span className="student-eyebrow">ОБУЧЕНИЕ</span><h1>{course.title}</h1><p>{course.description}</p></div>
+      <div className="student-course-intro">{course.imageUrl && <img className="student-course-cover" src={mediaUrl(course.imageUrl)} alt="" />}<div><span className="student-eyebrow">ОБУЧЕНИЕ</span><h1>{course.title}</h1><p>{course.description}</p>{data.teacher && <div className="course-teacher-person"><Avatar src={data.teacher.avatar}/><span>Преподаватель: <strong>{data.teacher.nickname || "Преподаватель курса"}</strong></span></div>}</div></div>
       {enrollment && <div className="student-progress-summary"><strong>{progress}%</strong><span>пройдено</span><div className="student-progress-bar"><i style={{ width: `${progress}%` }} /></div><small>{completedCount} из {lessons.length} уроков</small></div>}
     </section>
 
