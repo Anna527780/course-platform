@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
-import Breadcrumbs from "./Breadcrumbs";
+import Avatar from "./Avatar";
 import "./CourseDialogue.css";
 
 export default function CourseDialogue() {
@@ -44,7 +44,8 @@ export default function CourseDialogue() {
   }, [load]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const panel=messagesEndRef.current?.parentElement;
+    if(panel) panel.scrollTop=panel.scrollHeight;
   }, [messages.length, messages[messages.length - 1]?.id, loading]);
 
   const send = async (event) => {
@@ -99,23 +100,22 @@ export default function CourseDialogue() {
   const personName = thread?.person?.nickname || thread?.person?.email || (isTeacher ? "Студент" : "Преподаватель");
 
   return <main className="course-dialogue-page"><div className="course-dialogue-container">
-    <Breadcrumbs items={isTeacher
-      ? [{ label: "Кабинет преподавателя", to: "/teacher" }, { label: thread?.course?.title || "Курс", to: back }, { label: "Диалог со студентом" }]
-      : [{ label: "Мои курсы", to: "/my-courses" }, { label: thread?.course?.title || "Курс", to: back }, { label: "Преподаватель" }]} />
+
     <section className="course-dialogue-card">
-      <header className="course-dialogue-header"><Link to="/messages" className="course-dialogue-back">← Назад</Link><div><span className="course-dialogue-eyebrow">ЛИЧНАЯ ПЕРЕПИСКА ПО КУРСУ</span><h1>{personName}</h1><p>{thread?.course?.title || "Загрузка курса…"}</p></div><span className="course-dialogue-avatar">{personName.slice(0,1).toUpperCase()}</span></header>
+      <header className="course-dialogue-header"><Link to="/messages" className="course-dialogue-back" aria-label="К сообщениям">←</Link><Avatar src={thread?.person?.avatar} size={44}/><div><h1>{personName}</h1><p>{isTeacher ? "Студент" : "Преподаватель"} · {thread?.course?.title || "Загрузка курса…"}</p></div><Link className="course-dialogue-course-link" to={back}>К курсу</Link></header>
       {error && <div className="course-dialogue-error">{error}</div>}
       <div className="course-dialogue-messages">
         {loading ? <div className="course-dialogue-empty">Загружаем переписку…</div> : messages.length === 0
           ? <div className="course-dialogue-empty"><strong>Начните диалог</strong><span>Задайте вопрос по курсу или отправьте преподавателю сообщение.</span></div>
-          : messages.map(message => {
+          : messages.map((message,index) => {
             const mine = isTeacher ? message.senderRole === "teacher" : message.senderRole === "user";
-            return <article key={message.id} onContextMenu={event => openMessageMenu(event, message)} className={`course-dialogue-message ${mine ? "mine" : "theirs"}`} title="Правый клик — действия с сообщением">
-              <span>{mine ? "Вы" : isTeacher ? "Студент" : "Преподаватель"}</span>
+            const day = new Date(message.createdAt).toLocaleDateString("ru-RU");
+            const newDay = index===0 || day!==new Date(messages[index-1].createdAt).toLocaleDateString("ru-RU");
+            return <div className="course-dialogue-group" key={message.id}>{newDay&&<div className="course-dialogue-date">{day}</div>}<article onContextMenu={event => openMessageMenu(event, message)} className={`course-dialogue-message ${mine ? "mine" : "theirs"}`} title="Правый клик — действия с сообщением">
               <p>{message.message}</p>
               {Array.isArray(message.reactions) && message.reactions.length > 0 && <div className="course-dialogue-reactions">{["👍","❤️","😂","👏","🙏"].map(emoji => { const group = message.reactions.filter(item => item.emoji === emoji); return group.length ? <button type="button" key={emoji} className={group.some(item => item.mine) ? "active" : ""} disabled={reactionBusy} onClick={() => toggleReaction(message, emoji)}>{emoji}<span>{group.length}</span></button> : null; })}</div>}
-              <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
-            </article>;
+              <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
+            </article></div>;
           })}
         <div ref={messagesEndRef} />
       </div>
@@ -124,8 +124,8 @@ export default function CourseDialogue() {
         <div className="course-dialogue-context-emojis">{["👍","❤️","😂","👏","🙏"].map(emoji => <button type="button" key={emoji} disabled={reactionBusy} onClick={() => toggleReaction(contextMenu.message, emoji)}>{emoji}</button>)}</div>
       </div>}
       <form className="course-dialogue-compose" onSubmit={send}>
-        <textarea value={text} onChange={event => setText(event.target.value)} maxLength={4000} rows={3} placeholder="Напишите сообщение…" />
-        <div><small>{text.length}/4000</small><button className="course-dialogue-send" disabled={sending || !text.trim()}>{sending ? "Отправляем…" : "Отправить сообщение"}</button></div>
+        <textarea value={text} onChange={event => setText(event.target.value)} maxLength={4000} rows={1} placeholder="Напишите сообщение…" onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();send(event);}}} />
+        <div><button className="course-dialogue-send" disabled={sending || !text.trim()}>{sending ? "Отправляем…" : "Отправить"}</button></div>
       </form>
     </section>
   </div></main>;
