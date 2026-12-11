@@ -241,9 +241,9 @@ const getStudentCourse = async (req, res) => {
     });
     if (!course || course.isDeleted) return res.status(404).json({ message: "Курс удалён или больше недоступен" });
 
-    const isInstructor = Number(course.createdById) === Number(req.user.id) || req.user.role === "admin";
+    const isInstructor = Boolean(req.user && (Number(course.createdById) === Number(req.user.id) || req.user.role === "admin"));
     if (!course.isPublished && !isInstructor) return res.status(404).json({ message: "Курс ещё не опубликован" });
-    const enrollment = await getEnrollment(req.user.id, course.id);
+    const enrollment = req.user ? await getEnrollment(req.user.id, course.id) : null;
     const canAccessMaterials = Boolean(enrollment || isInstructor);
     const lessons = await Lesson.findAll({
       where: { courseId: course.id, isPublished: true, isDeleted: false },
