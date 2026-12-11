@@ -51,8 +51,11 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 :root { --brand-primary:#6a1b9a; --brand-hover:#531477; --brand-soft:#f2e9f7; }
 /* Shared page gutters; preserve readable form and lesson text widths. */
 #root :is(.teacher-container,.admin-container,.course-overview-container,.my-courses-container,.purchase-history-container,.student-course-container,.demo-payment-container,.course-dialogue-container,.teacher-course-editor-container) { width:100%; max-width:none; min-width:0; }
-#root :is(.teacher-page,.admin-page,.course-overview-page,.my-courses-page,.purchase-history-page,.student-course-page,.demo-payment-page,.course-dialogue-page,.teacher-course-editor) { padding-inline:32px; box-sizing:border-box; }
-#root :is(.account-layout,.profile-page,.lesson-page) { max-width:none !important; width:auto; padding-inline:32px; box-sizing:border-box; }
+#root :is(.teacher-page,.admin-page,.course-overview-page,.my-courses-page,.purchase-history-page,.student-course-page,.demo-payment-page,.course-dialogue-page,.teacher-course-editor) { padding-inline:48px; box-sizing:border-box; }
+#root .lesson-page { max-width:none; width:auto; padding-inline:48px; box-sizing:border-box; }
 #root .teacher-course-editor-card form { max-width:900px; }
 @media(max-width:1024px){#root :is(.teacher-page,.admin-page,.course-overview-page,.my-courses-page,.purchase-history-page,.student-course-page,.demo-payment-page,.course-dialogue-page,.teacher-course-editor,.account-layout,.profile-page,.lesson-page){padding-inline:24px;}}
 @media(max-width:760px){#root :is(.teacher-page,.admin-page,.course-overview-page,.my-courses-page,.purchase-history-page,.student-course-page,.demo-payment-page,.course-dialogue-page,.teacher-course-editor,.account-layout,.profile-page,.lesson-page){padding-inline:14px;}}
+
+#root :is(.account-layout,.profile-page) { max-width:1250px !important; width:auto; margin-inline:auto; padding-inline:24px; box-sizing:border-box; }
+@media(max-width:760px){#root :is(.account-layout,.profile-page){padding-inline:14px;}}
