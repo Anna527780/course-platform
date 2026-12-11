@@ -293,6 +293,7 @@ export default function CourseList() {
                         {course.category || course.level || "Без категории"}
                       </span>
                     </div>
+                    <div className={`course-content-status ${course.contentStatus === "complete" ? "complete" : ""}`}>{course.contentStatus === "complete" ? "Курс завершён" : "Курс в разработке"}</div>
                     <div className="card-meta">
                       <span>
                         ⏱{" "}
@@ -336,6 +337,7 @@ function CourseModal({ initialData, onClose, onSave }) {
   const [description, setDescription] = useState(
     initialData?.description || "",
   );
+  const [contentStatus, setContentStatus] = useState(initialData?.contentStatus || "in_progress");
   const [image, setImage] = useState(null);
   const [fileError, setFileError] = useState("");
 
@@ -357,6 +359,7 @@ function CourseModal({ initialData, onClose, onSave }) {
     formData.append("title", title.trim());
     formData.append("category", category);
     formData.append("level", level);
+    formData.append("contentStatus", contentStatus);
     formData.append("price", Number(price) || 0);
     formData.append("description", description);
     formData.append("duration", initialData?.duration || "Не указано");
@@ -431,6 +434,10 @@ function CourseModal({ initialData, onClose, onSave }) {
             </select>
           </div>
 
+          <div className="form-group">
+            <label className="form-label" htmlFor="course-content-status">Готовность курса</label>
+            <select id="course-content-status" className="form-input" value={contentStatus} onChange={e=>setContentStatus(e.target.value)}><option value="in_progress">Курс в разработке</option><option value="complete">Курс завершён</option></select>
+          </div>
           <div className="form-group">
             <label className="form-label">Цена (руб.)</label>
             <input
