@@ -44,7 +44,7 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
       </div>
       <div className="site-header-actions">
         {isAuthenticated ? <>
-          <Link to={userRole === "admin" ? "/admin/support" : userRole === "teacher" ? "/teacher" : "/my-courses"} title={unreadMessages ? `Непрочитанных сообщений: ${unreadMessages}` : "Сообщения"} aria-label="Сообщения" className="site-header-icon site-header-messages">
+          <Link to="/messages" title={unreadMessages ? `Непрочитанных сообщений: ${unreadMessages}` : "Сообщения"} aria-label="Сообщения" className="site-header-icon site-header-messages">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" />
             </svg>
