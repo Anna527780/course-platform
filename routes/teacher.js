@@ -5,5 +5,8 @@ const teacherController = require("../controllers/teacherController");
 
 router.use(authenticateToken, isTeacherOrAdmin);
 router.get("/dashboard", teacherController.getDashboard);
+router.get("/courses/:courseId/students", teacherController.getCourseStudents);
+router.post("/courses/:courseId/students/:studentId/message", teacherController.sendStudentMessage);
+router.post("/courses/:courseId/students/:studentId/certificate-request", teacherController.requestCertificate);
 
 module.exports = router;
