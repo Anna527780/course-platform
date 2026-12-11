@@ -120,7 +120,7 @@ const getMyCourses = async (req, res) => {
           attributes: ["id"],
         }),
         TestAttempt.findAll({
-          where: { enrollmentId: enrollment.id, completedAt: { [Op.ne]: null } },
+          where: { enrollmentId: enrollment.id, passed: true, completedAt: { [Op.ne]: null } },
           attributes: ["testId", "percentage"],
         }),
         Certificate.findOne({
@@ -280,6 +280,17 @@ const getStudentCourse = async (req, res) => {
           order: [["createdAt", "DESC"]],
         })
       : [];
+    const [certificate] = enrollment ? await Promise.all([
+      Certificate.findOne({ where: { userId: req.user.id, courseId: course.id }, attributes: ["id", "certificateNumber", "issuedAt"] }),
+    ]) : [null];
+    const bestPassedScores = new Map();
+    for (const attempt of attempts.filter(item => item.passed && item.completedAt)) {
+      bestPassedScores.set(attempt.testId, Math.max(bestPassedScores.get(attempt.testId) || 0, Number(attempt.percentage || 0)));
+    }
+    const passedScores = [...bestPassedScores.values()];
+    const averageTestScore = passedScores.length
+      ? Math.round(passedScores.reduce((sum, value) => sum + value, 0) / passedScores.length)
+      : null;
 
     res.json({
       course,
@@ -305,6 +316,11 @@ const getStudentCourse = async (req, res) => {
         })),
       })),
       attempts,
+      completedAt: enrollment?.completedAt || null,
+      averageTestScore,
+      testsCompleted: passedScores.length,
+      certificateIssued: Boolean(certificate),
+      certificateNumber: certificate?.certificateNumber || null,
       progress: summary?.progress || 0,
     });
   } catch (error) {
