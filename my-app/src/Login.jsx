@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { login, registerUser } from "./api";
 import "./Login.css";
 
@@ -35,8 +35,9 @@ function Login({ onLoginSuccess }) {
       
         await registerUser(email, password, selectedRole);
         setSuccess("Регистрация успешна! Теперь войдите.");
-        setMode("login"); 
-        setPassword(""); 
+        setMode("login");
+        setPassword("");
+        navigate("/login", { replace: true, state: location.state }); 
       }
     } catch (err) {
       setError(
@@ -52,6 +53,7 @@ function Login({ onLoginSuccess }) {
 
   const switchMode = (newMode) => {
     setMode(newMode);
+    navigate(newMode === "register" ? "/register" : "/login", { replace: true, state: location.state });
     setError("");
     setSuccess("");
     setPassword("");
