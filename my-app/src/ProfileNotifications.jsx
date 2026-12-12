@@ -29,7 +29,7 @@ export default function ProfileNotifications() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); const timer = window.setInterval(load, 5000); window.addEventListener("focus", load); return () => { window.clearInterval(timer); window.removeEventListener("focus", load); }; }, [load]);
 
   const markAllRead = async () => {
     setBusy(true);
