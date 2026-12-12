@@ -86,13 +86,14 @@ export default function StudentCoursePage() {
 
   const { course, enrollment, lessons, tests, attempts, progress, completedAt, averageTestScore, certificateIssued } = data;
   const attemptsFor = (testId) => attempts.filter(attempt => attempt.testId === testId);
+  const passedCount = tests.filter(test => attemptsFor(test.id).some(attempt => attempt.passed)).length;
   const completedCount = lessons.filter(lesson => lesson.completed).length;
 
   return <main className="student-course-page"><div className="student-course-container">
     <Breadcrumbs items={enrollment ? [{ label: "Мои курсы", to: "/my-courses" }, { label: course.title }] : [{ label: "Каталог курсов", to: "/" }, { label: course.title }]} />
     <section className="student-course-hero">
       <div className="student-course-intro">{course.imageUrl && <img className="student-course-cover" src={mediaUrl(course.imageUrl)} alt="" />}<div><span className="student-eyebrow">ОБУЧЕНИЕ</span><h1>{course.title}</h1><p>{course.description}</p>{data.teacher && <div className="course-teacher-person"><Avatar src={data.teacher.avatar}/><span>Преподаватель: <strong>{data.teacher.nickname?.trim() || data.teacher.email || "Преподаватель курса"}</strong></span></div>}</div></div>
-      {enrollment && <div className="student-progress-summary"><strong>{progress}%</strong><span>пройдено</span><div className="student-progress-bar"><i style={{ width: `${progress}%` }} /></div><small>{completedCount} из {lessons.length} уроков</small></div>}
+      {enrollment && <div className="student-progress-summary"><strong>{progress}%</strong><span>пройдено</span><div className="student-progress-bar"><i style={{ width: `${progress}%` }} /></div><small>Уроки: {completedCount} из {lessons.length}</small><small>Тесты: {passedCount} из {tests.length}</small></div>}
     </section>
 
     {error && <div className="student-alert">{error}</div>}
@@ -107,13 +108,14 @@ export default function StudentCoursePage() {
       <>
         <section className="student-section"><div className="student-section-title"><div><h2>Программа курса</h2><p>Изучайте материалы последовательно и отмечайте завершённые уроки.</p></div><span className="student-count">{lessons.length} уроков</span></div>
           {lessons.length === 0 ? <div className="student-empty">Преподаватель ещё не опубликовал уроки.</div> :
-            <div className="student-lesson-list">{lessons.map((lesson, index) => <Link className="student-lesson-card student-lesson-card-link" key={lesson.id} to={`/learn/${courseId}/lessons/${lesson.id}`}>
+            <div className="student-lesson-list">{lessons.map((lesson, index) => <article key={lesson.id} className="student-lesson-group"><Link className="student-lesson-card student-lesson-card-link" to={`/learn/${courseId}/lessons/${lesson.id}`}>
+              {lesson.imageUrl && <img src={mediaUrl(lesson.imageUrl)} alt="" style={{width:116,height:74,objectFit:"cover",borderRadius:9,flexShrink:0}} />}
               <div className={`student-lesson-number ${lesson.completed ? "done" : ""}`}>{lesson.completed ? "✓" : String(index + 1).padStart(2, "0")}</div>
               <div className="student-lesson-body"><h3>{lesson.title}</h3>
                 <p className="student-lesson-text">{lesson.completed ? "Урок полностью пройден" : lesson.materialCompleted ? "Материал изучен — осталось пройти тест" : "Откройте урок, чтобы изучить материал"}</p>
-                {lesson.requiredTests?.length > 0 && <div className="student-test-meta">{lesson.requiredTests.map(test => <span key={test.id}>{test.title}: {test.passed ? "пройден" : "не пройден"}</span>)}</div>}
+                
               </div><span className="student-lesson-open">Открыть урок</span>
-            </Link>)}</div>}
+            </Link>{tests.filter(test => test.lessonId === lesson.id).map(test => { const history = attemptsFor(test.id); const passed = history.some(a => a.passed); const exhausted = test.maxAttempts && history.length >= test.maxAttempts; return <div className="student-test-card" key={test.id} style={{margin:"8px 0 12px 24px"}}><div><h3>Тест: {test.title}</h3><div className="student-test-meta"><span>{test.questions.length} вопросов</span><span>Проходной балл: {test.passingScore}%</span><span>{passed ? "Сдан" : history.length ? "Не сдан" : "Не начат"}</span></div>{history.length > 0 && <div className="student-last-result">Последний результат: {history[0].percentage}%</div>}</div><button className="student-primary" disabled={!lesson.materialCompleted || !!exhausted} onClick={() => openTest(test)}>{exhausted ? "Попытки закончились" : !lesson.materialCompleted ? "Сначала изучите урок" : history.length ? "Пройти ещё раз" : "Начать тест"}</button></div>; })}</article>)}</div>}
         </section>
 
         <section className="student-section"><div className="student-section-title"><div><h2>Итоговое тестирование</h2><p>Проверьте знания по всему курсу.</p></div><span className="student-count">{tests.filter(test => !test.lessonId).length} тестов</span></div>
