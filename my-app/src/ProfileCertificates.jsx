@@ -1,4 +1,5 @@
 import Avatar from "./Avatar";
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "./api";
 import Breadcrumbs from "./Breadcrumbs";
@@ -10,7 +11,7 @@ const DeletedCourseLabel = () => <span style={{display:"inline-block",marginLeft
 
 const previewUrl = (certificate, language) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(certificateSvg(certificate, language));
 
-export default function ProfileCertificates() {
+export default function ProfileCertificates({ adminPage = false }) {
   const [user, setUser] = useState(null);
   const [form, setForm] = useState({ certificateNameRu: "", certificateNameEn: "" });
   const [certificates, setCertificates] = useState([]);
@@ -58,10 +59,10 @@ export default function ProfileCertificates() {
   };
 
   return <main className="account-layout"><div style={{width:"100%"}}>
-    <Breadcrumbs items={[{label:"Профиль",to:"/profile"},{label:"Сертификаты"}]}/>
+    {!adminPage && <Breadcrumbs items={[{label:"Профиль",to:"/profile"},{label:"Сертификаты"}]}/>}
     <div className="account-layout" style={{margin:"18px 0 0",padding:0}}>
-      <ProfileSidebar user={user}/>
-      <section className="account-panel">
+      {!adminPage && <ProfileSidebar user={user}/>}
+      <section className="account-panel" style={adminPage?{width:"100%"}:undefined}>
         <h1>{isAdmin?"Выданные сертификаты":"Сертификаты"}</h1>
         <p className="account-panel-subtitle">{isAdmin?"Реестр всех выданных сертификатов платформы.":"Укажите имя и фамилию так, как они должны быть напечатаны в сертификате. После проверки завершённого курса администратор сформирует документы на двух языках."}</p>
         {error&&<div className="account-message error">{error}</div>}{success&&<div className="account-message success">{success}</div>}
