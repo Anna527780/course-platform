@@ -1,4 +1,4 @@
-const { Notification, Course, Lesson, Test, User } = require("../models");
+const { Notification, Course, Lesson, Test, User, Enrollment } = require("../models");
 
 const pendingModeration = async (user) => {
   if (user.role !== "admin") return [];
@@ -35,6 +35,14 @@ const list = async (req, res) => {
         const email = data.message.match(/^Пользователь (\S+) отправил сообщение в техподдержку\./)?.[1];
         const sender = email ? await User.findOne({where:{email},attributes:["id"]}) : null;
         data.link = sender ? "/messages/support/" + sender.id : "/admin/support";
+      }
+      if (req.user.role === "admin" && data.type === "certificate" && data.link?.startsWith("/admin/users")) {
+        const match = data.message.match(/студенту (.+?) за курс «(.+?)»/) || data.message.match(/Студент (.+?) завершил курс «(.+?)»/);
+        if (match) {
+          const candidates = await Enrollment.findAll({where:{status:"completed"},include:[{model:User,as:"student",attributes:["id","email","nickname"]},{model:Course,as:"course",where:{title:match[2]}}]});
+          const matches = candidates.filter(e => e.student?.email === match[1] || e.student?.nickname === match[1]);
+          data.link = matches.length === 1 ? "/admin/certificates?userId="+matches[0].userId+"&courseId="+matches[0].courseId : "/admin/certificates";
+        } else data.link = "/admin/certificates";
       }
       return data;
     }));
