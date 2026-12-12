@@ -1,4 +1,4 @@
-const { Course, Lesson, Test, Enrollment, User, LessonProgress, TestAttempt, Notification, Certificate, SupportMessage } = require("../models");
+const { Question, AnswerOption, AttemptAnswer, Course, Lesson, Test, Enrollment, User, LessonProgress, TestAttempt, Notification, Certificate, SupportMessage } = require("../models");
 
 const getDashboard = async (req, res) => {
   try {
@@ -242,4 +242,40 @@ const requestCertificate = async (req, res) => {
   } catch (error) { console.error("Certificate request error:", error); res.status(500).json({ message: "Не удалось отправить запрос на сертификат" }); }
 };
 
-module.exports = { getDashboard, getCourseStudents, sendStudentMessage, requestCertificate };
+
+const getTestAnalytics = async (req, res) => {
+  try {
+    const course = await Course.findOne({ where: { id: req.params.courseId, isDeleted: false } });
+    if (!course) return res.status(404).json({ message: "Курс не найден" });
+    if (req.user.role !== "admin" && Number(course.createdById) !== Number(req.user.id))
+      return res.status(403).json({ message: "Нет доступа к курсу" });
+    const enrollments = await Enrollment.findAll({ where: { courseId: course.id, status: ["active", "completed"], ...(req.params.studentId ? { userId: req.params.studentId } : {}) }, attributes: ["id", "userId"] });
+    if (req.params.studentId && !enrollments.length) return res.status(404).json({ message: "Студент не записан на курс" });
+    const tests = await Test.findAll({ where: { courseId: course.id, isDeleted: false }, attributes: ["id", "title"], order: [["id", "ASC"]] });
+    const attempts = await TestAttempt.findAll({ where: { enrollmentId: enrollments.map(e => e.id), testId: tests.map(t => t.id), completedAt: { [require("sequelize").Op.ne]: null } }, include: [{ model: AttemptAnswer, as: "answers" }], order: [["completedAt", "DESC"], ["id", "DESC"]] });
+    const questions = await Question.findAll({ where: { testId: tests.map(t => t.id) }, include: [{ model: AnswerOption, as: "options" }], order: [["position", "ASC"]] });
+    const users = new Map(enrollments.map(e => [e.id, e.userId]));
+    res.json({ tests: tests.map(test => {
+      const rows = attempts.filter(a => a.testId === test.id);
+      const qs = questions.filter(q => q.testId === test.id);
+      const latest = [...new Map(rows.slice().reverse().map(a => [users.get(a.enrollmentId), a])).values()];
+      if (req.params.studentId) return { id: test.id, title: test.title, attempts: rows.map(a => ({
+        id: a.id, percentage: a.percentage, passed: a.passed, completedAt: a.completedAt,
+        answers: a.answers.map(answer => {
+          const q = qs.find(item => item.id === answer.questionId);
+          const selected = (answer.selectedOptionIds || []).map(id => q?.options.find(o => Number(o.id) === Number(id))?.text || "Вариант недоступен");
+          return { questionId: answer.questionId, text: q?.text || "Вопрос недоступен", isCorrect: answer.isCorrect, selected, correct: q?.options.filter(o => o.isCorrect).map(o => o.text) || [] };
+        })
+      })) };
+      return { id: test.id, title: test.title, studentsCount: latest.length,
+        average: latest.length ? Math.round(latest.reduce((sum,a) => sum + Number(a.percentage),0)/latest.length) : null,
+        questions: qs.map(q => {
+          const answers = latest.flatMap(a => a.answers.filter(x => x.questionId === q.id));
+          const correct = answers.filter(a => a.isCorrect).length;
+          return { id: q.id, text: q.text, correct, total: answers.length, percentage: answers.length ? Math.round(correct / answers.length * 100) : null };
+        }) };
+    }) });
+  } catch (error) { console.error("Test analytics error:", error); res.status(500).json({ message: "Не удалось загрузить статистику тестов" }); }
+};
+
+module.exports = { getTestAnalytics, getDashboard, getCourseStudents, sendStudentMessage, requestCertificate };
