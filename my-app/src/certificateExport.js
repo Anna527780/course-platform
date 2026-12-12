@@ -20,7 +20,6 @@ export function certificateSvg(certificate, language) {
   <rect width="1600" height="1100" fill="#fff"/><rect x="18" y="18" width="1564" height="1064" rx="28" fill="url(#wash)" opacity=".45"/><rect x="18" y="18" width="1564" height="1064" rx="28" fill="none" stroke="#9b69d4" stroke-width="3"/>
   <path d="M18 840 Q160 950 18 1082 L18 840 M1582 200 Q1440 80 1582 18 L1582 200" fill="#dfcefa" opacity=".6"/>
   <g fill="#6f3fa3" transform="translate(90 76)"><path d="M0 24 36 4 72 24 36 44Z"/><path d="M14 35v18q22 18 44 0V35L36 48Z"/></g><text x="180" y="115" font-family="Arial,sans-serif" font-size="38" font-weight="700" fill="#211632">Course Platform</text>
-  <g transform="translate(800 150)" fill="none" stroke="#8d5bc2" stroke-width="8"><path d="M-145 15 Q-205 -70 -170 -120 M145 15 Q205 -70 170 -120"/><path d="M-165 -45l-45 -10m45 10-10 -42m10 42 25 -40m135 40 45 -10m-45 10 10 -42m-10 42-25 -40"/></g>
   <g transform="translate(800 170)" fill="#7650aa"><path d="M-78 -20 0 -62 78 -20 0 22Z"/><path d="M-50 5v35q50 40 100 0V5L0 34Z"/></g>
   <text x="800" y="330" text-anchor="middle" font-family="Georgia,serif" font-size="88" font-weight="bold" letter-spacing="3" fill="#201432">${title}</text>
   <text x="800" y="390" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" fill="#30243e">${subtitle}</text>
