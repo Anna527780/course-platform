@@ -1,4 +1,24 @@
-const { Notification } = require("../models");
+const { Notification, Course, Lesson, Test } = require("../models");
+
+const pendingModeration = async (user) => {
+  if (user.role !== "admin") return [];
+  const groups = [
+    [Course, { reviewStatus: "pending", deletionRequestStatus: null }, "courses", "Курс ожидает публикации"],
+    [Lesson, { reviewStatus: "pending" }, "lessons", "Урок ожидает публикации"],
+    [Test, { reviewStatus: "pending" }, "tests", "Тест ожидает публикации"],
+    [Course, { deletionRequestStatus: "pending" }, "deletions", "Запрос на удаление курса"],
+    [Lesson, { deletionRequestStatus: "pending" }, "lesson-deletions", "Запрос на удаление урока"],
+    [Test, { deletionRequestStatus: "pending" }, "test-deletions", "Запрос на удаление теста"],
+  ];
+  const rows = await Promise.all(groups.map(async ([Model, where, key, title]) =>
+    (await Model.findAll({ where: { ...where, isDeleted: false }, attributes: ["id", "title", "updatedAt"] })).map(item => ({
+      id: "pending-" + key + "-" + item.id, type: "moderation", title,
+      message: "«" + item.title + "» — ожидает решения администратора.",
+      createdAt: item.updatedAt, link: "/admin", isRead: false, pending: true,
+    }))
+  ));
+  return rows.flat().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+};
 
 const list = async (req, res) => {
   try {
@@ -12,7 +32,8 @@ const list = async (req, res) => {
       data.message = String(data.message || "").replace(/\[course:\d+:deleted\]\s*/g, "");
       return data;
     });
-    res.json({ notifications: cleanNotifications, unreadCount: notifications.filter(item => !item.isRead).length });
+    const pending = await pendingModeration(req.user);
+    res.json({ notifications: [...pending, ...cleanNotifications], unreadCount: pending.length + notifications.filter(item => !item.isRead).length });
   } catch (error) {
     res.status(500).json({ message: "Не удалось загрузить уведомления" });
   }
@@ -21,7 +42,7 @@ const list = async (req, res) => {
 const unreadCount = async (req, res) => {
   try {
     const count = await Notification.count({ where: { userId: req.user.id, isRead: false } });
-    res.json({ count });
+    res.json({ count: count + (await pendingModeration(req.user)).length });
   } catch (error) {
     res.status(500).json({ message: "Не удалось проверить уведомления" });
   }
