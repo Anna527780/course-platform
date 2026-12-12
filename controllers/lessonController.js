@@ -89,7 +89,7 @@ const getLessons = async (req, res) => {
       order: [["position", "ASC"], ["id", "ASC"]],
     });
 
-    res.json({ course: { id: course.id, title: course.title }, lessons });
+    res.json({ course: { id: course.id, title: course.title, imageUrl: course.imageUrl }, lessons });
   } catch (error) {
     res.status(500).json({ message: "Не удалось загрузить уроки", error: error.message });
   }
