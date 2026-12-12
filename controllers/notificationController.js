@@ -21,6 +21,7 @@ const pendingModeration = async (user) => {
 };
 
 const list = async (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
     const notifications = await Notification.findAll({
       where: { userId: req.user.id },
@@ -35,15 +36,18 @@ const list = async (req, res) => {
     const pending = await pendingModeration(req.user);
     res.json({ notifications: [...pending, ...cleanNotifications], unreadCount: pending.length + notifications.filter(item => !item.isRead).length });
   } catch (error) {
+    console.error("Notification list:", error);
     res.status(500).json({ message: "Не удалось загрузить уведомления" });
   }
 };
 
 const unreadCount = async (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
     const count = await Notification.count({ where: { userId: req.user.id, isRead: false } });
     res.json({ count: count + (await pendingModeration(req.user)).length });
   } catch (error) {
+    console.error("Notification count:", error);
     res.status(500).json({ message: "Не удалось проверить уведомления" });
   }
 };
