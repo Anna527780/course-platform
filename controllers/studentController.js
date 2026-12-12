@@ -27,7 +27,7 @@ const getProgressSummary = async (enrollment) => {
     }
   }
   const completedLessonIds = new Set(lessons
-    .filter((lesson) => materialIds.has(lesson.id) &&
+    .filter((lesson) => materialIds.has(Number(lesson.id)) &&
       (lessonTests.get(lesson.id) || []).every((testId) => passedTestIds.has(testId)))
     .map((lesson) => lesson.id));
   const finalTests = tests.filter((test) => !test.lessonId);
@@ -258,7 +258,7 @@ const getStudentCourse = async (req, res) => {
       : [];
     const summary = enrollment ? await getProgressSummary(enrollment) : null;
     if (enrollment) await syncEnrollmentCompletion(enrollment, summary);
-    const materialIds = new Set(lessonProgress.map((item) => item.lessonId));
+    const materialIds = new Set(lessonProgress.map((item) => Number(item.lessonId)));
 
     const tests = (enrollment || req.user?.role === "admin")
       ? await Test.findAll({
@@ -276,7 +276,8 @@ const getStudentCourse = async (req, res) => {
     const attempts = enrollment
       ? await TestAttempt.findAll({
           where: { enrollmentId: enrollment.id },
-          attributes: ["id", "testId", "percentage", "passed", "startedAt", "completedAt"],
+          attributes: ["id", "testId", "score", "maxScore", "percentage", "passed", "startedAt", "completedAt"],
+          include: [{model: AttemptAnswer, as: "answers", attributes: ["questionId", "selectedOptionIds", "isCorrect", "awardedPoints"]}],
           order: [["createdAt", "DESC"]],
         })
       : [];
@@ -441,6 +442,10 @@ const submitTest = async (req, res) => {
       return res.status(403).json({ message: "Сначала запишитесь на курс" });
     }
 
+    if (test.lessonId && !await LessonProgress.findOne({where:{enrollmentId:enrollment.id,lessonId:test.lessonId},transaction})) {
+      await transaction.rollback();
+      return res.status(403).json({message:"Сначала отметьте материал урока изученным"});
+    }
     const previousAttempts = await TestAttempt.count({
       where: { enrollmentId: enrollment.id, testId: test.id },
       transaction,
