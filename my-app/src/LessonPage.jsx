@@ -278,7 +278,7 @@ export default function LessonPage() {
         <Breadcrumbs items={[
           { label: role === "admin" ? "Каталог курсов" : "Кабинет преподавателя", to: role === "admin" ? "/" : "/teacher" },
           { label: course?.title || "Курс", to: `/course/${courseId}` },
-          ...(activeLesson ? [{ label: "Учебные материалы", to: `/courses/${courseId}` }, { label: activeLesson.title }] : [{ label: "Учебные материалы" }]),
+          ...(activeLesson ? [...(role === "admin" ? [] : [{ label: "Учебные материалы", to: `/courses/${courseId}` }]), { label: activeLesson.title }] : [{ label: "Учебные материалы" }]),
         ]} />
         {canManage && !lessonId && <button className="lesson-button primary" onClick={openCreate}>+ Добавить урок</button>}
         {lessonId && <button className="lesson-button subtle" onClick={() => navigate(role === "admin" ? `/course/${courseId}` : `/courses/${courseId}`)}>← Все уроки</button>}
@@ -287,8 +287,7 @@ export default function LessonPage() {
       {lessonId ? (
         activeLesson ? (
           <>
-            <section className="lesson-detail-heading lesson-heading-with-cover">
-              {(course?.imageUrl || activeLesson.imageUrl) && <img className="lesson-heading-cover" src={mediaUrl(course?.imageUrl || activeLesson.imageUrl)} alt="" /> }
+            <section className="lesson-detail-heading">
               <span className="lesson-eyebrow">УРОК {String(activeLesson.position).padStart(2, "0")}</span>
               <h1>{activeLesson.title}</h1>
               <span className="lesson-detail-status">{activeLesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : activeLesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : activeLesson.reviewStatus === "pending" ? "На модерации" : activeLesson.reviewStatus === "rejected" ? "Отклонён" : activeLesson.isPublished ? "Опубликован" : "Черновик"}</span>
@@ -296,7 +295,6 @@ export default function LessonPage() {
             {activeLesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {activeLesson.moderationComment}</p>}
             {activeLesson.deletionRequestStatus === "pending" && <p className="lesson-moderation-comment">Запрос на удаление отправлен администратору. Урок пока не удалён.</p>}
             <article className="lesson-detail-card">
-              {activeLesson.imageUrl && course?.imageUrl && activeLesson.imageUrl !== course.imageUrl && <img className="lesson-detail-image" src={mediaUrl(activeLesson.imageUrl)} alt={activeLesson.title} />}
               {activeLesson.textContent && <LessonContent content={activeLesson.textContent} images={activeLesson.inlineImages || []} />}
               {activeLesson.videoUrl && <div className="lesson-video">
                 {getVideoEmbedUrl(activeLesson.videoUrl) ? (
