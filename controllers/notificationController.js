@@ -77,4 +77,17 @@ const markAllRead = async (req, res) => {
   }
 };
 
-module.exports = { list, unreadCount, markRead, markAllRead };
+const remove = async (req,res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).json({message:"Активную заявку необходимо рассмотреть"});
+    await Notification.destroy({where:{id:req.params.id,userId:req.user.id}});
+    res.json({success:true});
+  } catch(error) {res.status(500).json({message:"Не удалось удалить уведомление"});}
+};
+const clear = async (req,res) => {
+  try {
+    await Notification.destroy({where:{userId:req.user.id}});
+    res.json({success:true});
+  } catch(error) {res.status(500).json({message:"Не удалось очистить уведомления"});}
+};
+module.exports = { list, unreadCount, markRead, markAllRead, remove, clear };
