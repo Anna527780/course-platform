@@ -113,6 +113,7 @@ export default function CourseOverviewPage({ userRole }) {
             <ol className="course-overview-lessons">
               {lessons.map((lesson, index) => (
                 <li key={lesson.id}>
+                  {lesson.imageUrl && <img className="overview-lesson-thumb" src={mediaUrl(lesson.imageUrl)} alt="" />}
                   <span className="course-overview-lesson-number">{String(index + 1).padStart(2, "0")}</span>
                   {userRole === "admin" ? <Link to={`/courses/${courseId}/lessons/${lesson.id}`} style={{color:"inherit",textDecoration:"none",flex:1}}>{lesson.title}</Link> : <span>{lesson.title}</span>}
                   {userRole === "admin" ? deleteButton("lesson-deletions", lesson, "Удалить урок") : canOpenChat && <small>Доступен участникам</small>}
