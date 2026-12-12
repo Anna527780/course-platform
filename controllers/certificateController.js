@@ -50,8 +50,13 @@ const issue = async (req, res) => {
     const course = await Course.findByPk(req.params.courseId);
     if (!user || !course) return res.status(404).json({ message: "Пользователь или курс не найден" });
     if (course.isDeleted) return res.status(409).json({ message: "Нельзя сформировать сертификат за удалённый курс" });
-    const courseTitleEn = String(req.body.courseTitleEn || "").trim();
-    if (!courseTitleEn || courseTitleEn.length > 255) return res.status(400).json({ message: "Укажите название курса на английском языке" });
+    const translations = {
+      "Основы графического дизайна: от идеи до готового проекта": "Graphic Design Fundamentals: From Idea to Finished Project",
+      "JavaScript с нуля: от основ до первых проектов": "JavaScript from Scratch: From Basics to First Projects",
+      "Основы Python: программирование с нуля": "Python Fundamentals: Programming from Scratch",
+    };
+    const courseTitleEn = String(req.body.courseTitleEn || translations[course.title] || course.title || "").trim();
+    if (!courseTitleEn || courseTitleEn.length > 255) return res.status(400).json({ message: "Некорректное название курса" });
     if (!user.certificateNameRu.trim() || !user.certificateNameEn.trim()) {
       return res.status(400).json({ message: "Студент должен заполнить имя и фамилию на русском и английском языках" });
     }
