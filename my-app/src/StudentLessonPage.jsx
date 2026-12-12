@@ -1,3 +1,4 @@
+import QuestionStatistics from "./QuestionStatistics";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
@@ -86,7 +87,7 @@ export default function StudentLessonPage() {
     <div className="student-lesson-navigation"><Link className="student-secondary" to={"/learn/" + courseId}>Вернуться к программе курса</Link></div>
     {activeTest && <div className="student-modal-backdrop"><section className="student-test-modal" role="dialog" aria-modal="true" aria-label={activeTest.title}>
       <div className="student-modal-heading"><div><span className="student-eyebrow">ТЕСТИРОВАНИЕ</span><h2>{activeTest.title}</h2><p>{activeTest.description}</p></div><button className="student-modal-close" onClick={() => setActiveTest(null)} aria-label="Закрыть">×</button></div>
-      {result ? <div className="student-result-panel"><div className={"student-result-icon " + (result.passed ? "passed" : "failed")}>{result.passed ? "✓" : "!"}</div><h3>{result.passed ? "Тест успешно пройден!" : "Тест не пройден"}</h3><strong>{result.percentage}%</strong><p>Баллы: {result.score} из {result.maxScore}. Проходной балл: {result.passingScore}%.</p><button className="student-primary" onClick={() => setActiveTest(null)}>Вернуться к уроку</button></div> :
+      {result ? <div className="student-result-panel"><div className={"student-result-icon " + (result.passed ? "passed" : "failed")}>{result.passed ? "✓" : "!"}</div><h3>{result.passed ? "Тест успешно пройден!" : "Тест не пройден"}</h3><strong>{result.percentage}%</strong><p>Баллы: {result.score} из {result.maxScore}. Проходной балл: {result.passingScore}%.</p><QuestionStatistics questions={data.questionStats?.[activeTest.id] || []}/><button className="student-primary" onClick={() => setActiveTest(null)}>Вернуться к уроку</button></div> :
         <form onSubmit={submitTest}><div className="student-test-instructions">Вопросов: {activeTest.questions.length} · Проходной балл: {activeTest.passingScore}%</div>
           {activeTest.questions.map((question, index) => <fieldset className="student-question" key={question.id}><legend>{index + 1}. {question.text}</legend><small>{question.type === "single" ? "Выберите один ответ" : "Выберите все подходящие ответы"} · {question.points} балл(ов)</small>
             {question.options.map(option => <label className="student-answer-option" key={option.id}><input type={question.type === "single" ? "radio" : "checkbox"} name={"question-" + question.id} checked={(answers[question.id] || []).includes(option.id)} onChange={e => toggleAnswer(question, option.id, e.target.checked)} /><span>{option.text}</span></label>)}
