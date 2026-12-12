@@ -67,9 +67,9 @@ export default function StudentLessonPage() {
   return <main className="student-course-page"><div className="student-course-container">
     <Breadcrumbs items={[{ label: "Мои курсы", to: "/my-courses" }, { label: data.course.title, to: "/learn/" + courseId }, { label: lesson.title }]} />
     <section className="student-section student-lesson-detail">
-      <div className="student-section-title"><div><span className="student-eyebrow">УРОК</span><h1>{lesson.title}</h1><p>{fullyCompleted ? "Урок полностью пройден" : lesson.materialCompleted ? "Материал изучен — осталось пройти тест" : "Изучите материал и выполните проверку знаний."}</p></div></div>
+      <div className="student-section-title lesson-heading-with-cover">{(data.course.imageUrl || lesson.imageUrl) && <img className="lesson-heading-cover" src={mediaUrl(data.course.imageUrl || lesson.imageUrl)} alt="" />}<div><span className="student-eyebrow">УРОК</span><h1>{lesson.title}</h1><p>{fullyCompleted ? "Урок полностью пройден" : lesson.materialCompleted ? "Материал изучен — осталось пройти тест" : "Изучите материал и выполните проверку знаний."}</p></div></div>
       {error && <div className="student-alert">{error}</div>}
-      {lesson.imageUrl && <img className="student-lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
+      {lesson.imageUrl && data.course.imageUrl && lesson.imageUrl !== data.course.imageUrl && <img className="student-lesson-image" src={mediaUrl(lesson.imageUrl)} alt={lesson.title} />}
       <LessonContent content={lesson.textContent || ""} images={lesson.inlineImages || []} />
       {lesson.videoUrl && <div className="student-video">{lesson.videoUrl.startsWith("/uploads/") ? <video controls src={mediaUrl(lesson.videoUrl)} /> : <a href={lesson.videoUrl} target="_blank" rel="noreferrer">Открыть видеоурок</a>}</div>}
       <div className="student-lesson-completion">{lesson.materialCompleted ? <span className="student-completed-label">Материал отмечен как изученный</span> : <button className="student-primary" disabled={busy} onClick={completeMaterial}>{busy ? "Сохраняем…" : "Отметить материал изученным"}</button>}</div>
