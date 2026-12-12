@@ -656,3 +656,5 @@ h4.lesson-content-heading { font-size: 17px; }
   .lesson-card-compact .lesson-actions { width: 100%; }
   .lesson-detail-card { padding: 18px; }
 }
+
+.lesson-heading-with-cover{display:flow-root;position:relative;min-height:100px}.lesson-heading-with-cover .lesson-heading-cover{float:right;width:140px;height:90px;object-fit:cover;border-radius:10px;margin:0 0 10px 20px}.student-section-title.lesson-heading-with-cover{display:flow-root}@media(max-width:600px){.lesson-heading-with-cover .lesson-heading-cover{width:90px;height:65px;margin-left:10px}}
