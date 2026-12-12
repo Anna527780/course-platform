@@ -103,7 +103,7 @@ function AppContent() {
           <Route path="/profile/notifications" element={guard(<ProfileNotifications />)} />
           <Route path="/profile/certificates" element={guard(<ProfileCertificates />, ["user","admin"].includes(userRole))} />
           <Route path="/messages" element={guard(<MessagesPage />)} />
-          <Route path="/messages/direct/:personId" element={guard(<CourseDialogue />, ["user","teacher"].includes(userRole))} />
+          <Route path="/messages/direct/:personId" element={guard(<CourseDialogue />, ["user","teacher","admin"].includes(userRole))} />
           <Route path="/messages/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
           <Route path="/messages/support/:userId" element={guard(<AdminSupportPage />, userRole === "admin")} />
           <Route path="/profile/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
