@@ -41,3 +41,5 @@
 .course-overview-page .course-moderation-delete:disabled{opacity:.55;cursor:wait}
 .course-moderation-delete svg{width:16px;height:16px;flex-shrink:0}
 @media(max-width:650px){.course-overview-title-row{align-items:flex-start;flex-direction:column}.course-overview-title-row .course-moderation-delete{margin-left:0}.course-overview-lessons li{flex-wrap:wrap}.course-overview-lessons li .course-moderation-delete{margin-left:auto}}
+
+.overview-lesson-thumb{width:116px;height:74px;object-fit:cover;border-radius:9px;flex-shrink:0}.course-overview-lessons li a:hover{color:var(--brand-primary,#6a1b9a)!important;text-decoration:underline!important}
