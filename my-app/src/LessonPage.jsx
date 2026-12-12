@@ -276,12 +276,12 @@ export default function LessonPage() {
     <main className="lesson-page">
       <div className="lesson-topline">
         <Breadcrumbs items={[
-          { label: "Кабинет преподавателя", to: "/teacher" },
+          { label: role === "admin" ? "Каталог курсов" : "Кабинет преподавателя", to: role === "admin" ? "/" : "/teacher" },
           { label: course?.title || "Курс", to: `/course/${courseId}` },
           ...(activeLesson ? [{ label: "Учебные материалы", to: `/courses/${courseId}` }, { label: activeLesson.title }] : [{ label: "Учебные материалы" }]),
         ]} />
         {canManage && !lessonId && <button className="lesson-button primary" onClick={openCreate}>+ Добавить урок</button>}
-        {lessonId && <button className="lesson-button subtle" onClick={() => navigate(`/courses/${courseId}`)}>← Все уроки</button>}
+        {lessonId && <button className="lesson-button subtle" onClick={() => navigate(role === "admin" ? `/course/${courseId}` : `/courses/${courseId}`)}>← Все уроки</button>}
       </div>
 
       {lessonId ? (
