@@ -24,6 +24,7 @@ import DemoPaymentPage from "./DemoPaymentPage";
 import TeacherCourseEditor from "./TeacherCourseEditor";
 import MyCoursesPage from "./MyCoursesPage";
 import PurchaseHistoryPage from "./PurchaseHistoryPage";
+import AdminCertificatePage from "./AdminCertificatePage";
 import AdminDashboard from "./AdminDashboard";
 import { fetchProfile } from "./api";
 
@@ -101,7 +102,7 @@ function AppContent() {
           <Route path="/profile" element={guard(<Profile />)} />
           <Route path="/profile/security" element={guard(<ProfileSecurity />)} />
           <Route path="/profile/notifications" element={guard(<ProfileNotifications />)} />
-          <Route path="/profile/certificates" element={guard(<ProfileCertificates />, ["user","admin"].includes(userRole))} />
+          <Route path="/profile/certificates" element={guard(userRole === "admin" ? <Navigate to="/admin/certificates?tab=issued" replace /> : <ProfileCertificates />, ["user","admin"].includes(userRole))} />
           <Route path="/messages" element={guard(<MessagesPage />)} />
           <Route path="/messages/direct/:personId" element={guard(<CourseDialogue />, ["user","teacher","admin"].includes(userRole))} />
           <Route path="/messages/support" element={guard(<ProfileSupport />, userRole !== "admin")} />
@@ -110,6 +111,7 @@ function AppContent() {
           <Route path="/profile/subscriptions" element={guard(<ProfileSubscriptions />, userRole === "user")} />
           <Route path="/purchase-history" element={guard(<PurchaseHistoryPage />, userRole === "user")} />
           <Route path="/admin" element={guard(<AdminDashboard />, userRole === "admin")} />
+          <Route path="/admin/certificates" element={guard(<AdminCertificatePage />, userRole === "admin")} />
           <Route path="/admin/users" element={guard(<AdminUsersPage />, userRole === "admin")} />
           <Route path="/admin/support" element={guard(<AdminSupportPage />, userRole === "admin")} />
           <Route path="/teacher" element={guard(<TeacherDashboard />, ["teacher", "admin"].includes(userRole))} />
