@@ -13,12 +13,12 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
   const loadUnread = useCallback(async () => {
     if (!isAuthenticated) { setUnreadCount(0); setUnreadMessages(0); return; }
     try {
-      const [notifications, messages] = await Promise.all([
+      const [notifications, messages] = await Promise.allSettled([
         api.get("/notifications/unread-count"),
         api.get("/support/unread-count"),
       ]);
-      setUnreadCount(Number(notifications.data.count) || 0);
-      setUnreadMessages(Number(messages.data.count) || 0);
+      if (notifications.status === "fulfilled") setUnreadCount(Number(notifications.value.data.count) || 0);
+      if (messages.status === "fulfilled") setUnreadMessages(Number(messages.value.data.count) || 0);
     } catch { /* Ошибка счётчиков не должна блокировать навигацию. */ }
   }, [isAuthenticated]);
 
@@ -40,8 +40,9 @@ const Header = ({ isAuthenticated, userRole, onLogout }) => {
   useEffect(() => {
     loadUnread();
     if (!isAuthenticated) return undefined;
-    const timer = window.setInterval(loadUnread, 20000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(loadUnread, 5000);
+    window.addEventListener("focus", loadUnread);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", loadUnread); };
   }, [isAuthenticated, location.pathname, loadUnread]);
 
   return (
