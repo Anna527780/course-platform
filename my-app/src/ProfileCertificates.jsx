@@ -76,7 +76,7 @@ export default function ProfileCertificates() {
           <h2 style={{fontSize:20,margin:"32px 0 14px"}}>{isAdmin?"Всего выдано: "+certificates.length:"Мои сертификаты"}</h2>
           {isAdmin ? <div style={{display:"grid",gap:12}}>
             {selectedCourse===null ? (groups.length ? groups.map(g=><button key={g.id} type="button" className="account-secondary" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,textAlign:"left",padding:"16px",width:"100%",whiteSpace:"normal"}} onClick={()=>setSelectedCourse(g.id)}><span><strong style={{display:"block",fontSize:16}}>{g.title}{g.deleted&&<DeletedCourseLabel/>}</strong><small style={{display:"block",marginTop:6,fontWeight:400}}>Выдано сертификатов: {g.certificates.length}</small></span><span aria-hidden="true">›</span></button>) : <p>Сертификаты не найдены.</p>) : <>
-              <button type="button" className="account-secondary" style={{justifySelf:"start"}} onClick={()=>setSelectedCourse(null)}>← Все курсы</button>
+              <button type="button" className="account-secondary" style={{justifySelf:"start"}} onClick={()=>setSelectedCourse(null)}>Все курсы</button>
               <h3>{activeGroup?.title}{activeGroup?.deleted&&<DeletedCourseLabel/>}</h3>
               {(activeGroup?.certificates||[]).map(c=><article key={c.id} className="account-certificate" style={{padding:16}}>
                 <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
