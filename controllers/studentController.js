@@ -280,6 +280,20 @@ const getStudentCourse = async (req, res) => {
           order: [["createdAt", "DESC"]],
         })
       : [];
+    const questionStats = {};
+    const completedTestIds = [...new Set(attempts.filter(a => a.completedAt).map(a => a.testId))].filter(id => tests.some(t => t.id === id));
+    if (enrollment && completedTestIds.length) {
+      const peers = await Enrollment.findAll({where:{courseId:course.id,status:["active","completed"]},attributes:["id","userId"]});
+      const peerUsers = new Map(peers.map(e => [e.id,e.userId]));
+      const rows = await TestAttempt.findAll({where:{enrollmentId:peers.map(e=>e.id),testId:completedTestIds,completedAt:{[Op.ne]:null}},include:[{model:AttemptAnswer,as:"answers",attributes:["questionId","isCorrect"]}],order:[["completedAt","DESC"],["id","DESC"]]});
+      for(const test of tests.filter(t=>completedTestIds.includes(t.id))){
+        const latest = [...new Map(rows.filter(a=>a.testId===test.id).reverse().map(a=>[peerUsers.get(a.enrollmentId),a])).values()];
+        questionStats[test.id] = test.questions.map(q=>{
+          const answers=latest.flatMap(a=>a.answers.filter(x=>x.questionId===q.id));
+          return {id:q.id,text:q.text,percentage:answers.length?Math.round(100*answers.filter(a=>a.isCorrect).length/answers.length):null};
+        });
+      }
+    }
     const [certificate] = enrollment ? await Promise.all([
       Certificate.findOne({ where: { userId: req.user.id, courseId: course.id }, attributes: ["id", "certificateNumber", "issuedAt"] }),
     ]) : [null];
@@ -318,6 +332,7 @@ const getStudentCourse = async (req, res) => {
         })),
       })),
       attempts,
+      questionStats,
       completedAt: enrollment?.completedAt || null,
       averageTestScore,
       testsCompleted: passedScores.length,
