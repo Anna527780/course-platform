@@ -54,6 +54,20 @@ export default function ProfileNotifications() {
     if (item.link) navigate(item.link, {state:{returnTo:"/profile/notifications"}});
   };
 
+  const removeNotifications = async (id) => {
+    if (busy) return;
+    if (id == null && !window.confirm("Удалить все уведомления? Активные заявки на модерацию сохранятся.")) return;
+    setBusy(true);
+    try {
+      await api.delete(id == null ? "/notifications" : "/notifications/" + id);
+      setNotifications(current => current.filter(item => item.pending || (id != null && item.id !== id)));
+      window.dispatchEvent(new Event("notifications-updated"));
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || "Не удалось удалить уведомления");
+    } finally { setBusy(false); }
+  };
+
   const unread = notifications.filter(item => !item.isRead && !item.pending).length;
 
   return <main className="account-layout">
@@ -64,17 +78,17 @@ export default function ProfileNotifications() {
         <section className="account-panel">
           <div className="account-notifications-heading">
             <div><h1>Уведомления</h1><p className="account-panel-subtitle">{user?.role === "admin" ? "Заявки на модерацию и важные события платформы." : "Сообщения администратора и важные события вашего аккаунта."}</p></div>
-            {unread > 0 && <button className="account-primary" disabled={busy} onClick={markAllRead}>Отметить всё прочитанным</button>}
+            <div className="notification-tools">{unread > 0 && <button className="account-primary" disabled={busy} onClick={markAllRead}>Отметить всё прочитанным</button>}{notifications.some(item => !item.pending) && <button type="button" className="notification-clear" disabled={busy} onClick={() => removeNotifications(null)}>Очистить все</button>}</div>
           </div>
           {error && <div className="account-message error">{error}</div>}
           {loading ? <div className="account-empty">Загружаем уведомления…</div> :
             notifications.length === 0 ? <div className="account-empty"><h2>Пока нет уведомлений</h2><p>Здесь появятся сообщения администратора и технические уведомления.</p></div> :
               <div className="account-notification-list">
-                {notifications.map(item => <button type="button" key={item.id} className={"account-notification " + (item.isRead ? "read" : "unread")} onClick={() => openNotification(item)}>
+                {notifications.map(item => <div className="notification-entry" key={item.id}><button type="button" className={"account-notification " + (item.isRead ? "read" : "unread")} onClick={() => openNotification(item)}>
                   <span className="account-notification-icon">{iconFor(item.type)}</span>
                   <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{String(item.message || "").replace(/\[course:\d+:deleted\]\s*/g, "")}</span>{item.link && <small className="account-notification-action">{item.pending ? "Рассмотреть заявку" : item.type === "support" ? "Открыть обращение" : "Перейти к материалу"}</small>}</span>
                   {!item.isRead && <span className="account-notification-dot" aria-label={item.pending ? "Ожидает решения" : "Не прочитано"} />}
-                </button>)}
+                </button>{!item.pending && <button type="button" className="notification-remove" disabled={busy} title="Удалить уведомление" aria-label="Удалить уведомление" onClick={() => removeNotifications(item.id)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg></button>}</div>)}
               </div>}
         </section>
       </div>
