@@ -1,4 +1,4 @@
-const { Notification, Course, Lesson, Test } = require("../models");
+const { Notification, Course, Lesson, Test, User } = require("../models");
 
 const pendingModeration = async (user) => {
   if (user.role !== "admin") return [];
@@ -28,11 +28,16 @@ const list = async (req, res) => {
       order: [["createdAt", "DESC"]],
       limit: 100,
     });
-    const cleanNotifications = notifications.map((item) => {
+    const cleanNotifications = await Promise.all(notifications.map(async (item) => {
       const data = item.toJSON();
       data.message = String(data.message || "").replace(/\[course:\d+:deleted\]\s*/g, "");
+      if (req.user.role === "admin" && data.type === "support" && ["/admin/users","/messages","/admin/support"].includes(data.link)) {
+        const email = data.message.match(/^Пользователь (\S+) отправил сообщение в техподдержку\./)?.[1];
+        const sender = email ? await User.findOne({where:{email},attributes:["id"]}) : null;
+        data.link = sender ? "/messages/support/" + sender.id : "/admin/support";
+      }
       return data;
-    });
+    }));
     const pending = await pendingModeration(req.user);
     res.json({ notifications: [...pending, ...cleanNotifications], unreadCount: pending.length + notifications.filter(item => !item.isRead).length });
   } catch (error) {
