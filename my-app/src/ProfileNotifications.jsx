@@ -51,7 +51,7 @@ export default function ProfileNotifications() {
         return;
       }
     }
-    if (item.link) navigate(item.link);
+    if (item.link) navigate(item.link, {state:{returnTo:"/profile/notifications"}});
   };
 
   const unread = notifications.filter(item => !item.isRead && !item.pending).length;
@@ -72,7 +72,7 @@ export default function ProfileNotifications() {
               <div className="account-notification-list">
                 {notifications.map(item => <button type="button" key={item.id} className={"account-notification " + (item.isRead ? "read" : "unread")} onClick={() => openNotification(item)}>
                   <span className="account-notification-icon">{iconFor(item.type)}</span>
-                  <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{String(item.message || "").replace(/\[course:\d+:deleted\]\s*/g, "")}</span>{item.link && <small className="account-notification-action">{item.pending ? "Рассмотреть заявку" : "Перейти к материалу"}</small>}</span>
+                  <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{String(item.message || "").replace(/\[course:\d+:deleted\]\s*/g, "")}</span>{item.link && <small className="account-notification-action">{item.pending ? "Рассмотреть заявку" : item.type === "support" ? "Открыть обращение" : "Перейти к материалу"}</small>}</span>
                   {!item.isRead && <span className="account-notification-dot" aria-label={item.pending ? "Ожидает решения" : "Не прочитано"} />}
                 </button>)}
               </div>}
