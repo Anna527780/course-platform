@@ -79,7 +79,7 @@ export default function TeacherDashboard() {
                 <thead><tr><th>Курс</th><th>Урок</th><th>Не завершили</th><th>Доля студентов</th></tr></thead>
                 <tbody>{data.mostUncompletedLessons.map((lesson) => (
                   <tr key={`${lesson.courseId}-${lesson.lessonId}`}>
-                    <td>{lesson.courseTitle}</td><td>{lesson.title}</td>
+                    <td>{lesson.courseTitle}{lesson.courseDeleted && <small style={{marginLeft:8,color:"#777"}}>Удалён</small>}</td><td>{lesson.title}</td>
                     <td>{lesson.studentsNotCompleted} из {lesson.studentsCount}</td>
                     <td><div className="teacher-analytics-value"><strong>{lesson.notCompletedPercent}%</strong><span className="teacher-analytics-track"><i style={{width:`${lesson.notCompletedPercent}%`}} /></span></div></td>
                   </tr>
@@ -95,19 +95,19 @@ export default function TeacherDashboard() {
           {data.courses.length === 0 ? <div className="teacher-empty"><h3>Пока нет созданных курсов</h3><p>Создайте курс в каталоге, чтобы начать добавлять уроки и тесты.</p><Link to="/">Перейти к курсам</Link></div> :
             <div className="teacher-course-list">{data.courses.map(course => (
               <article className="teacher-course-card" key={course.id}>
-                <div className="teacher-course-intro">{course.imageUrl && <img className="teacher-course-cover" src={mediaSource(course.imageUrl)} alt="" />}<div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.reviewStatus === "approved" ? "published" : course.reviewStatus === "pending" ? "pending" : course.reviewStatus === "rejected" ? "rejected" : ""}`}>{course.reviewStatus === "pending" ? "На модерации" : course.reviewStatus === "rejected" ? "Отклонён" : course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>{course.moderationComment && <p className="teacher-moderation-comment">Комментарий модератора: {course.moderationComment}</p>}
+                <div className="teacher-course-intro">{course.imageUrl && <img className="teacher-course-cover" src={mediaSource(course.imageUrl)} alt="" />}<div className="teacher-course-main"><div className="teacher-course-title-row"><h3>{course.title}</h3><span className={`teacher-status ${course.isDeleted ? "" : course.reviewStatus === "approved" ? "published" : course.reviewStatus === "pending" ? "pending" : course.reviewStatus === "rejected" ? "rejected" : ""}`}>{course.isDeleted ? "Удалён" : course.reviewStatus === "pending" ? "На модерации" : course.reviewStatus === "rejected" ? "Отклонён" : course.isPublished ? "Опубликован" : "Черновик"}</span></div><p>{course.category || "Без категории"}</p>{course.moderationComment && <p className="teacher-moderation-comment">Комментарий модератора: {course.moderationComment}</p>}
                   {course.deletionRequestStatus === "pending" && <p className="teacher-moderation-comment">Запрос на удаление отправлен администратору. Курс пока не удалён.</p>}
                   {course.deletionRequestStatus === "rejected" && <p className="teacher-moderation-comment">Администратор отклонил предыдущий запрос на удаление. При необходимости можно отправить его повторно.</p>}
                   <div className="teacher-course-metrics"><span>{course.lessonsCount} уроков</span><span>{course.testsCount} тестов</span><span>{course.studentsCount} студентов</span><span>{course.completedStudentsCount} завершили</span><span>{course.averageTestScore === null ? "Нет результатов тестов" : `Средний результат: ${course.averageTestScore}%`}</span></div>
                 </div>
                 </div>
-                <div className="teacher-course-actions">
+                {!course.isDeleted && <div className="teacher-course-actions">
                   <Link to={`/courses/${course.id}`}>Уроки</Link>
                   <Link to={`/teacher/courses/${course.id}/tests`}>Тесты</Link>
                   <Link to={`/teacher/courses/${course.id}/students`}>Студенты курса</Link>
                   <Link to={`/teacher/courses/${course.id}/edit`}>Изменить курс</Link>
                   <button type="button" disabled={course.deletionRequestStatus === "pending"} onClick={() => handleDeleteCourse(course)}>{course.deletionRequestStatus === "pending" ? "Запрос отправлен" : course.deletionRequestStatus === "rejected" ? "Повторить запрос" : "Удалить курс"}</button>
-                </div>
+                </div>}
                 {course.students.length > 0 && <div className="teacher-progress-list"><h4>Прогресс студентов</h4>{course.students.slice(0, 5).map(student => <div className="teacher-progress-row" key={student.enrollmentId}><div className="teacher-person"><Avatar src={student.avatar}/><div className="teacher-student"><strong>{student.name}</strong>{student.email !== student.name && <small>{student.email}</small>}</div></div><div className="teacher-progress-track"><span style={{ width: `${student.progress}%` }} /></div><b>{student.progress}%</b><small>{student.averageScore === null ? "Нет попыток" : `Тесты: ${student.averageScore}%`}</small></div>)}</div>}
               </article>
             ))}</div>
@@ -117,7 +117,7 @@ export default function TeacherDashboard() {
         <section className="teacher-section">
           <div className="teacher-section-heading"><div><h2>Последняя активность студентов</h2><p>Недавнее обучение по вашим курсам</p></div></div>
           {data.students.length === 0 ? <div className="teacher-empty compact">Пока никто не записался на ваши курсы.</div> :
-            <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Студент</th><th>Курс</th><th>Прогресс</th><th>Пройдено тестов</th><th>Последняя активность</th></tr></thead><tbody>{data.students.slice(0, 12).map((student, index) => <tr key={`${student.enrollmentId}-${index}`}><td><div className="teacher-person"><Avatar src={student.avatar}/><div><strong>{student.name}</strong>{student.email !== student.name && <small>{student.email}</small>}</div></div></td><td>{student.courseTitle}</td><td>{student.progress}%</td><td>{student.passedTests} / {student.attemptsCount}</td><td>{student.lastActivity ? new Date(student.lastActivity).toLocaleDateString("ru-RU") : "—"}</td></tr>)}</tbody></table></div>
+            <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Студент</th><th>Курс</th><th>Прогресс</th><th>Пройдено тестов</th><th>Последняя активность</th></tr></thead><tbody>{data.students.slice(0, 12).map((student, index) => <tr key={`${student.enrollmentId}-${index}`}><td><div className="teacher-person"><Avatar src={student.avatar}/><div><strong>{student.name}</strong>{student.email !== student.name && <small>{student.email}</small>}</div></div></td><td>{student.courseTitle}{student.courseDeleted && <small style={{marginLeft:8,color:"#777"}}>Удалён</small>}</td><td>{student.progress}%</td><td>{student.passedTests} / {student.attemptsCount}</td><td>{student.lastActivity ? new Date(student.lastActivity).toLocaleDateString("ru-RU") : "—"}</td></tr>)}</tbody></table></div>
           }
         </section>
       </div>
