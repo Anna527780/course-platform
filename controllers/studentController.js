@@ -249,7 +249,7 @@ const getStudentCourse = async (req, res) => {
       where: { courseId: course.id, ...(req.user?.role === "admin" ? {} : { isPublished: true }), isDeleted: false },
       attributes: canAccessMaterials
         ? ["id", "title", "textContent", "imageUrl", "inlineImages", "videoUrl", "position"]
-        : ["id", "title", "position"],
+        : ["id", "title", "imageUrl", "position"],
       order: [["position", "ASC"], ["id", "ASC"]],
     });
 
