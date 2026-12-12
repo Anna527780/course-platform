@@ -9,4 +9,6 @@ router.get("/courses/:courseId/students", teacherController.getCourseStudents);
 router.post("/courses/:courseId/students/:studentId/message", teacherController.sendStudentMessage);
 router.post("/courses/:courseId/students/:studentId/certificate-request", teacherController.requestCertificate);
 
+router.get("/courses/:courseId/test-analytics", teacherController.getTestAnalytics);
+router.get("/courses/:courseId/students/:studentId/test-analytics", teacherController.getTestAnalytics);
 module.exports = router;
