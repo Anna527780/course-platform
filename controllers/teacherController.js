@@ -2,10 +2,10 @@ const { Question, AnswerOption, AttemptAnswer, Course, Lesson, Test, Enrollment,
 
 const getDashboard = async (req, res) => {
   try {
-    const where = req.user.role === "admin" ? { isDeleted: false } : { createdById: req.user.id, isDeleted: false };
+    const where = req.user.role === "admin" ? { isDeleted: false } : { createdById: req.user.id };
     const courses = await Course.findAll({
       where,
-      attributes: ["id", "title", "description", "category", "imageUrl", "isPublished", "reviewStatus", "moderationComment", "deletionRequestStatus", "createdAt"],
+      attributes: ["id", "title", "description", "category", "imageUrl", "isDeleted", "isPublished", "reviewStatus", "moderationComment", "deletionRequestStatus", "createdAt"],
       include: [
         { model: Lesson, as: "courseLessons", where: { isDeleted: false }, required: false, attributes: ["id", "title", "isPublished", "isDeleted", "reviewStatus", "moderationComment"] },
         { model: Test, as: "courseTests", where: { isDeleted: false }, required: false, attributes: ["id", "title", "lessonId", "isPublished", "isDeleted", "reviewStatus", "moderationComment"] },
@@ -102,6 +102,7 @@ const getDashboard = async (req, res) => {
         category: data.category,
         imageUrl: data.imageUrl,
         isPublished: data.isPublished,
+        isDeleted: data.isDeleted,
         reviewStatus: data.reviewStatus,
         moderationComment: data.moderationComment,
         deletionRequestStatus: data.deletionRequestStatus,
@@ -118,7 +119,7 @@ const getDashboard = async (req, res) => {
     });
 
     const allStudents = courseRows.flatMap((course) =>
-      course.students.map((student) => ({ ...student, courseId: course.id, courseTitle: course.title }))
+      course.students.map((student) => ({ ...student, courseId: course.id, courseTitle: course.title, courseDeleted: course.isDeleted }))
     );
     const uniqueStudents = new Set(allStudents.map((student) => student.studentId)).size;
     const totalEnrollments = allStudents.length;
