@@ -58,11 +58,11 @@ export default function ProfileCertificates({ adminPage = false }) {
     finally { setBusy(""); }
   };
 
-  return <main className="account-layout"><div style={{width:"100%"}}>
+  return <main className={adminPage?"":"account-layout"}><div style={{width:"100%"}}>
     {!adminPage && <Breadcrumbs items={[{label:"Профиль",to:"/profile"},{label:"Сертификаты"}]}/>}
-    <div className="account-layout" style={{margin:"18px 0 0",padding:0}}>
+    <div className="account-layout" style={{margin:"18px 0 0",padding:0,maxWidth:adminPage?"none":undefined}}>
       {!adminPage && <ProfileSidebar user={user}/>}
-      <section className="account-panel" style={adminPage?{width:"100%"}:undefined}>
+      <section className="account-panel" style={adminPage?{width:"100%",padding:0,boxShadow:"none",minHeight:0}:undefined}>
         <h1>{isAdmin?"Выданные сертификаты":"Сертификаты"}</h1>
         <p className="account-panel-subtitle">{isAdmin?"Реестр всех выданных сертификатов платформы.":"Укажите имя и фамилию так, как они должны быть напечатаны в сертификате. После проверки завершённого курса администратор сформирует документы на двух языках."}</p>
         {error&&<div className="account-message error">{error}</div>}{success&&<div className="account-message success">{success}</div>}
