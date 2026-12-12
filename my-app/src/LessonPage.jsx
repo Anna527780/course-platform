@@ -287,7 +287,8 @@ export default function LessonPage() {
       {lessonId ? (
         activeLesson ? (
           <>
-            <section className="lesson-detail-heading">
+            <section className="lesson-detail-heading lesson-heading-with-cover">
+              {(course?.imageUrl || activeLesson.imageUrl) && <img className="lesson-heading-cover" src={mediaUrl(course?.imageUrl || activeLesson.imageUrl)} alt="" /> }
               <span className="lesson-eyebrow">УРОК {String(activeLesson.position).padStart(2, "0")}</span>
               <h1>{activeLesson.title}</h1>
               <span className="lesson-detail-status">{activeLesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : activeLesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : activeLesson.reviewStatus === "pending" ? "На модерации" : activeLesson.reviewStatus === "rejected" ? "Отклонён" : activeLesson.isPublished ? "Опубликован" : "Черновик"}</span>
@@ -295,7 +296,7 @@ export default function LessonPage() {
             {activeLesson.moderationComment && <p className="lesson-moderation-comment">Комментарий модератора: {activeLesson.moderationComment}</p>}
             {activeLesson.deletionRequestStatus === "pending" && <p className="lesson-moderation-comment">Запрос на удаление отправлен администратору. Урок пока не удалён.</p>}
             <article className="lesson-detail-card">
-              {activeLesson.imageUrl && <img className="lesson-detail-image" src={mediaUrl(activeLesson.imageUrl)} alt={activeLesson.title} />}
+              {activeLesson.imageUrl && course?.imageUrl && activeLesson.imageUrl !== course.imageUrl && <img className="lesson-detail-image" src={mediaUrl(activeLesson.imageUrl)} alt={activeLesson.title} />}
               {activeLesson.textContent && <LessonContent content={activeLesson.textContent} images={activeLesson.inlineImages || []} />}
               {activeLesson.videoUrl && <div className="lesson-video">
                 {getVideoEmbedUrl(activeLesson.videoUrl) ? (
