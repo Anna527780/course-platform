@@ -17,7 +17,7 @@ const send = async (req, res) => {
     if (!message || message.length > 4000) return res.status(400).json({ message: "Сообщение должно содержать от 1 до 4000 символов" });
     const saved = await SupportMessage.create({ userId: req.user.id, senderId: req.user.id, senderRole: "user", message, isReadByUser: true, isReadByAdmin: false });
     const admins = await User.findAll({ where: { role: "admin" }, attributes: ["id"] });
-    if (admins.length) await Notification.bulkCreate(admins.map(admin => ({ userId: admin.id, type: "support", title: "Новое обращение в техподдержку", message: "Пользователь " + req.user.email + " отправил сообщение в техподдержку.", link: "/admin/users" })));
+    if (admins.length) await Notification.bulkCreate(admins.map(admin => ({ userId: admin.id, type: "support", title: "Новое обращение в техподдержку", message: "Пользователь " + req.user.email + " отправил сообщение в техподдержку.", link: "/messages/support/" + req.user.id })));
     res.status(201).json({ message: saved });
   } catch (error) { res.status(500).json({ message: "Не удалось отправить сообщение" }); }
 };
