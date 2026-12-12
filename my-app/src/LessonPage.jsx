@@ -281,7 +281,7 @@ export default function LessonPage() {
           ...(activeLesson ? [...(role === "admin" ? [] : [{ label: "Учебные материалы", to: `/courses/${courseId}` }]), { label: activeLesson.title }] : [{ label: "Учебные материалы" }]),
         ]} />
         {canManage && !lessonId && <button className="lesson-button primary" onClick={openCreate}>+ Добавить урок</button>}
-        {lessonId && <button className="lesson-button subtle" onClick={() => navigate(role === "admin" ? `/course/${courseId}` : `/courses/${courseId}`)}>← Все уроки</button>}
+        {lessonId && <button className="lesson-button subtle" onClick={() => navigate(role === "admin" ? `/course/${courseId}` : `/courses/${courseId}`)}>Все уроки</button>}
       </div>
 
       {lessonId ? (
@@ -342,7 +342,7 @@ export default function LessonPage() {
                       <h2>{lesson.title}</h2>
                       <span>{lesson.deletionRequestStatus === "pending" ? "Ожидает удаления" : lesson.deletionRequestStatus === "rejected" ? "Запрос отклонён" : lesson.reviewStatus === "pending" ? "На модерации" : lesson.reviewStatus === "rejected" ? "Отклонён" : lesson.isPublished ? "Опубликован" : "Черновик"}</span>
                     </div>
-                    <span className="lesson-card-open">Открыть урок →</span>
+                    <span className="lesson-card-open">Открыть урок</span>
                   </Link>
                   {canManage && <div className="lesson-actions">
                     <button className="lesson-button subtle" disabled={lesson.deletionRequestStatus === "pending"} onClick={() => openEdit(lesson)}>Изменить</button>
