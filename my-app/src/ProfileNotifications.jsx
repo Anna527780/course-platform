@@ -35,14 +35,14 @@ export default function ProfileNotifications() {
     setBusy(true);
     try {
       await api.patch("/notifications/read-all");
-      setNotifications(current => current.map(item => ({ ...item, isRead: true })));
+      setNotifications(current => current.map(item => ({ ...item, isRead: item.pending ? false : true })));
     } catch (err) {
       setError(err.response?.data?.message || "Не удалось обновить уведомления");
     } finally { setBusy(false); }
   };
 
   const openNotification = async (item) => {
-    if (!item.isRead) {
+    if (!item.isRead && !item.pending) {
       try {
         await api.patch(`/notifications/${item.id}/read`);
         setNotifications(current => current.map(n => n.id === item.id ? { ...n, isRead: true } : n));
@@ -54,7 +54,7 @@ export default function ProfileNotifications() {
     if (item.link) navigate(item.link);
   };
 
-  const unread = notifications.filter(item => !item.isRead).length;
+  const unread = notifications.filter(item => !item.isRead && !item.pending).length;
 
   return <main className="account-layout">
     <div style={{ width: "100%" }}>
@@ -63,7 +63,7 @@ export default function ProfileNotifications() {
         <ProfileSidebar user={user} />
         <section className="account-panel">
           <div className="account-notifications-heading">
-            <div><h1>Уведомления</h1><p className="account-panel-subtitle">Сообщения администратора и важные события вашего аккаунта.</p></div>
+            <div><h1>Уведомления</h1><p className="account-panel-subtitle">{user?.role === "admin" ? "Заявки на модерацию и важные события платформы." : "Сообщения администратора и важные события вашего аккаунта."}</p></div>
             {unread > 0 && <button className="account-primary" disabled={busy} onClick={markAllRead}>Отметить всё прочитанным</button>}
           </div>
           {error && <div className="account-message error">{error}</div>}
@@ -72,8 +72,8 @@ export default function ProfileNotifications() {
               <div className="account-notification-list">
                 {notifications.map(item => <button type="button" key={item.id} className={"account-notification " + (item.isRead ? "read" : "unread")} onClick={() => openNotification(item)}>
                   <span className="account-notification-icon">{iconFor(item.type)}</span>
-                  <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{String(item.message || "").replace(/\[course:\d+:deleted\]\s*/g, "")}</span>{item.link && <small className="account-notification-action">Перейти к материалу</small>}</span>
-                  {!item.isRead && <span className="account-notification-dot" aria-label="Не прочитано" />}
+                  <span className="account-notification-body"><span className="account-notification-top"><strong>{item.title}</strong><small>{labelFor(item.type)} · {new Date(item.createdAt).toLocaleString("ru-RU")}</small></span><span>{String(item.message || "").replace(/\[course:\d+:deleted\]\s*/g, "")}</span>{item.link && <small className="account-notification-action">{item.pending ? "Рассмотреть заявку" : "Перейти к материалу"}</small>}</span>
+                  {!item.isRead && <span className="account-notification-dot" aria-label={item.pending ? "Ожидает решения" : "Не прочитано"} />}
                 </button>)}
               </div>}
         </section>
