@@ -215,6 +215,7 @@ const inbox = async (req,res) => {
     ]);
     if(last)threads.push({key:"support-"+person.id,person,title:"Техподдержка",url:"/messages/support/"+person.id,personRole:"",unreadCount,lastMessage:last.sticker?"Стикер":last.attachment?"Вложение":last.message,lastMessageAt:last.createdAt});
    }));
+   const adminDirect=await direct.threads(id);threads.push(...adminDirect.map(t=>({...t,key:"person-"+t.person.id,url:"/messages/direct/"+t.person.id})));
   }else{
    const supportWhere={userId:id,courseId:null};
    const [supportLast,supportUnread]=await Promise.all([
