@@ -3,7 +3,6 @@ import Avatar from "./Avatar";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "./api";
-import Chat from "./Chat";
 import "./StudentCoursePage.css";
 import Breadcrumbs from "./Breadcrumbs";
 
@@ -19,7 +18,6 @@ export default function StudentCoursePage() {
   const [activeTest, setActiveTest] = useState(null);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
-  const [chatOpen, setChatOpen] = useState(false);
   const [courseUnreadCount, setCourseUnreadCount] = useState(0);
 
   const load = useCallback(async () => {
@@ -130,7 +128,6 @@ export default function StudentCoursePage() {
         </section>
       </>}
 
-    {enrollment && chatOpen && <Chat key={course.id} courseId={course.id} courseTitle={course.title} userEmail="" onClose={() => setChatOpen(false)} />}
 
     {activeTest && <div className="student-modal-backdrop"><section className="student-test-modal" role="dialog" aria-modal="true" aria-label={activeTest.title}>
       <div className="student-modal-heading"><div><span className="student-eyebrow">ТЕСТИРОВАНИЕ</span><h2>{activeTest.title}</h2><p>{activeTest.description}</p></div><button className="student-modal-close" onClick={() => setActiveTest(null)} aria-label="Закрыть">×</button></div>
