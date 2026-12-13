@@ -10,15 +10,16 @@ exports.read=wrap(async(req,res,id,other,person)=>{
  if(req.user.role==="user"&&person.role==="teacher"){
   const courses=await Course.findAll({where:{createdById:other},attributes:["id"]});
   const ids=courses.map(c=>c.id);
-  const enroll=ids.length?await Enrollment.findOne({where:{userId:id,courseId:{[Op.in]:ids},status:["active","completed"]}}):null;
-  if(enroll){courseMessages=await SupportMessage.findAll({where:{userId:id,courseId:{[Op.in]:ids}},order:[["createdAt","ASC"],["id","ASC"]]});await SupportMessage.update({isReadByUser:true},{where:{userId:id,courseId:{[Op.in]:ids},senderRole:"teacher",isReadByUser:false}});}
+  const enrollments=ids.length?await Enrollment.findAll({where:{userId:id,courseId:{[Op.in]:ids},status:["active","completed"]},attributes:["courseId"]}):[];
+  const enrolledIds=enrollments.map(e=>e.courseId);
+  if(enrolledIds.length){courseMessages=await SupportMessage.findAll({where:{userId:id,courseId:{[Op.in]:enrolledIds}},order:[["createdAt","ASC"],["id","ASC"]]});await SupportMessage.update({isReadByUser:true},{where:{userId:id,courseId:{[Op.in]:enrolledIds},senderRole:"teacher",isReadByUser:false}});}
  }else if(req.user.role==="teacher"&&person.role==="user"){
   const courses=await Course.findAll({where:{createdById:id},attributes:["id"]});
   const ids=courses.map(c=>c.id);
   if(ids.length){const enrollments=await Enrollment.findAll({where:{userId:other,courseId:{[Op.in]:ids},status:["active","completed"]},attributes:["courseId"]});const enrolledIds=enrollments.map(e=>e.courseId);if(enrolledIds.length){courseMessages=await SupportMessage.findAll({where:{userId:other,courseId:{[Op.in]:enrolledIds}},order:[["createdAt","ASC"],["id","ASC"]]});await SupportMessage.update({isReadByTeacher:true},{where:{userId:other,courseId:{[Op.in]:enrolledIds},senderRole:"user",isReadByTeacher:false}});}}
  }
  const directMessages=await DirectMessage.findAll({where:pair(id,other),order:[["createdAt","ASC"],["id","ASC"]]});
- const normalized=courseMessages.map(m=>({...m.toJSON(),senderId:m.senderId,recipientId:Number(m.senderId)===id?other:id,isRead:Number(m.senderId)===id?true:(req.user.role==="user"?m.isReadByUser:m.isReadByTeacher),reactions:(m.reactions||[]).map(r=>({...r,mine:Number(r.userId)===id}))}));
+ const normalized=courseMessages.map(m=>({...m.toJSON(),id:"course-"+m.id,originalId:m.id,source:"course",courseId:m.courseId,senderId:m.senderId,recipientId:Number(m.senderId)===id?other:id,isRead:Number(m.senderId)===id?true:(req.user.role==="user"?m.isReadByUser:m.isReadByTeacher),reactions:(m.reactions||[]).map(r=>({...r,mine:Number(r.userId)===id}))}));
  const merged=[...normalized,...directMessages.map(m=>visible(m,id))].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)||Number(a.id)-Number(b.id));
  res.json({person,currentUserId:id,messages:merged});
 });
