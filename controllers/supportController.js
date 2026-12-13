@@ -85,7 +85,7 @@ const sendCourseStudentMessage = async (req, res) => {
     if (req.body.sticker && !sticker) return res.status(400).json({message:"Недоступный стикер"});
     const attachment = req.file ? {name:req.file.originalname, data:req.file.buffer.toString("base64"), mime: /\.png$/i.test(req.file.originalname) ? "image/png" : /\.jpe?g$/i.test(req.file.originalname) ? "image/jpeg" : /\.webp$/i.test(req.file.originalname) ? "image/webp" : /\.gif$/i.test(req.file.originalname) ? "image/gif" : "application/octet-stream"} : null;
     const saved = await SupportMessage.create({ attachment, sticker, userId: req.user.id, courseId: course.id, senderId: req.user.id, senderRole: "user", message, isReadByUser: true, isReadByAdmin: true, isReadByTeacher: false });
-    await Notification.create({ userId: course.createdById, type: "teacher", title: "Новое сообщение от студента", message: "Студент " + (req.user.email || "курса") + " написал вам по курсу «" + course.title + "».", link: "/teacher/courses/" + course.id + "/students/" + req.user.id + "/chat" });
+    await Notification.create({ userId: course.createdById, type: "teacher", title: "Новое сообщение от студента", message: "Студент " + (req.user.email || "курса") + " написал вам по курсу «" + course.title + "».", link: "/messages/direct/" + req.user.id });
     res.status(201).json({ message: saved });
   } catch (error) { console.error("Send course student message:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
 };
@@ -121,7 +121,7 @@ const sendTeacherCourseMessage = async (req, res) => {
     if (req.body.sticker && !sticker) return res.status(400).json({message:"Недоступный стикер"});
     const attachment = req.file ? {name:req.file.originalname, data:req.file.buffer.toString("base64"), mime: /\.png$/i.test(req.file.originalname) ? "image/png" : /\.jpe?g$/i.test(req.file.originalname) ? "image/jpeg" : /\.webp$/i.test(req.file.originalname) ? "image/webp" : /\.gif$/i.test(req.file.originalname) ? "image/gif" : "application/octet-stream"} : null;
     const saved = await SupportMessage.create({ attachment, sticker, userId: student.id, courseId: course.id, senderId: req.user.id, senderRole: "teacher", message, isReadByUser: false, isReadByAdmin: true, isReadByTeacher: true });
-    await Notification.create({ userId: student.id, type: "teacher", title: "Сообщение от преподавателя", message: "Преподаватель ответил вам по курсу «" + course.title + "».", link: "/learn/" + course.id + "/chat" });
+    await Notification.create({ userId: student.id, type: "teacher", title: "Сообщение от преподавателя", message: "Преподаватель ответил вам по курсу «" + course.title + "».", link: "/messages/direct/" + student.id });
     res.status(201).json({ message: saved });
   } catch (error) { console.error("Send teacher course message:", error); res.status(500).json({ message: "Не удалось отправить сообщение" }); }
 };
