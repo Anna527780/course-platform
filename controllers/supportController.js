@@ -201,39 +201,58 @@ const toggleCourseMessageReaction = async (req, res) => {
 
 
 const inbox = async (req,res) => {
-  try {
-    const {id,role}=req.user;
-    const threads=[];
-    const add=async (where,person,title,url,readField,senderRole, key)=>{
-      const [last,unreadCount]=await Promise.all([
-        SupportMessage.findOne({where,order:[["createdAt","DESC"],["id","DESC"]]}),
-        SupportMessage.count({where:{...where,senderRole,[readField]:false}})
-      ]);
-      threads.push({key,person,title,url,personRole: key.startsWith("course-") ? (role==="user"?"Преподаватель":"Студент") : "",unreadCount,lastMessage:last?.sticker?"Стикер":last?.attachment?"Вложение":last?.message||"",lastMessageAt:last?.createdAt||null});
-    };
-    const attrs=["id","nickname","email","avatar"];
-    if(role==="admin"){
-      const rows=await SupportMessage.findAll({where:{courseId:null},attributes:["userId"],group:["userId"],raw:true});
-      const users=await User.findAll({where:{id:rows.map(r=>r.userId)},attributes:attrs});
-      await Promise.all(users.map(u=>add({userId:u.id,courseId:null},u,"Техподдержка","/messages/support/"+u.id,"isReadByAdmin","user","support-"+u.id)));
-    }else{
-      await add({userId:id,courseId:null},{nickname:"Техподдержка"},"Связь с администратором","/messages/support","isReadByUser","admin","support");
-      const courses=await Course.findAll({where:{isDeleted:false,...(role==="teacher"?{createdById:id}:{})},attributes:["id","title","createdById"]});
-      const map=new Map(courses.map(c=>[c.id,c]));
-      const enrollments=await Enrollment.findAll({where:{status:["active","completed"],courseId:courses.map(c=>c.id),...(role==="user"?{userId:id}:{})}});
-      const ids=[...new Set(enrollments.map(e=>role==="teacher"?e.userId:map.get(e.courseId)?.createdById).filter(Boolean))];
-      const users=await User.findAll({where:{id:ids},attributes:attrs});
-      const people=new Map(users.map(u=>[u.id,u]));
-      await Promise.all(enrollments.map(e=>{
-        const c=map.get(e.courseId),p=people.get(role==="teacher"?e.userId:c?.createdById);
-        if(!c||!p)return;
-        return add({userId:e.userId,courseId:c.id},p,c.title,role==="teacher"?"/teacher/courses/"+c.id+"/students/"+e.userId+"/chat":"/learn/"+c.id+"/chat",role==="teacher"?"isReadByTeacher":"isReadByUser",role==="teacher"?"user":"teacher","course-"+c.id+"-"+e.userId);
-      }));
-    }
-    threads.push(...await direct.threads(id));
-    threads.sort((a,b)=>new Date(b.lastMessageAt||0)-new Date(a.lastMessageAt||0));
-    res.json({threads});
-  }catch(error){console.error("Inbox:",error);res.status(500).json({message:"Не удалось загрузить диалоги"});}
+ try{
+  const {id,role}=req.user,threads=[];
+  const attrs=["id","nickname","email","avatar","role"];
+  if(role==="admin"){
+   const rows=await SupportMessage.findAll({where:{courseId:null},attributes:["userId"],group:["userId"],raw:true});
+   const users=await User.findAll({where:{id:rows.map(r=>r.userId)},attributes:attrs});
+   await Promise.all(users.map(async person=>{
+    const where={userId:person.id,courseId:null};
+    const [last,unreadCount]=await Promise.all([
+     SupportMessage.findOne({where,order:[["createdAt","DESC"],["id","DESC"]]}),
+     SupportMessage.count({where:{...where,senderRole:"user",isReadByAdmin:false}})
+    ]);
+    if(last)threads.push({key:"support-"+person.id,person,title:"Техподдержка",url:"/messages/support/"+person.id,personRole:"",unreadCount,lastMessage:last.sticker?"Стикер":last.attachment?"Вложение":last.message,lastMessageAt:last.createdAt});
+   }));
+  }else{
+   const supportWhere={userId:id,courseId:null};
+   const [supportLast,supportUnread]=await Promise.all([
+    SupportMessage.findOne({where:supportWhere,order:[["createdAt","DESC"],["id","DESC"]]}),
+    SupportMessage.count({where:{...supportWhere,senderRole:"admin",isReadByUser:false}})
+   ]);
+   if(role==="user"&&supportLast)threads.push({key:"support",person:{nickname:"Техподдержка"},title:"Связь с администратором",url:"/messages/support",personRole:"",unreadCount:supportUnread,lastMessage:supportLast.sticker?"Стикер":supportLast.attachment?"Вложение":supportLast.message,lastMessageAt:supportLast.createdAt});
+   if(role==="teacher"&&supportLast)threads.push({key:"support",person:{nickname:"Техподдержка"},title:"Связь с администратором",url:"/messages/support",personRole:"",unreadCount:supportUnread,lastMessage:supportLast.sticker?"Стикер":supportLast.attachment?"Вложение":supportLast.message,lastMessageAt:supportLast.createdAt});
+   const grouped=new Map();
+   if(role==="user"){
+    const enrollments=await Enrollment.findAll({where:{userId:id,status:["active","completed"]},attributes:["courseId"]});
+    const courseIds=[...new Set(enrollments.map(e=>e.courseId))];
+    const courses=courseIds.length?await Course.findAll({where:{id:courseIds},attributes:["id","title","createdById"]}):[];
+    for(const course of courses){if(!course.createdById)continue;const item=grouped.get(course.createdById)||{personId:course.createdById,studentId:id,courseIds:[],titles:[]};item.courseIds.push(course.id);item.titles.push(course.title);grouped.set(course.createdById,item);}
+   }else if(role==="teacher"){
+    const courses=await Course.findAll({where:{createdById:id},attributes:["id","title"]});
+    const courseIds=courses.map(c=>c.id);
+    const enrollments=courseIds.length?await Enrollment.findAll({where:{courseId:{[Op.in]:courseIds},status:["active","completed"]},attributes:["userId","courseId"]}):[];
+    for(const e of enrollments){const item=grouped.get(e.userId)||{personId:e.userId,studentId:e.userId,courseIds:[],titles:[]};item.courseIds.push(e.courseId);item.titles.push(courses.find(c=>Number(c.id)===Number(e.courseId))?.title);grouped.set(e.userId,item);}
+   }
+   const directThreads=await direct.threads(id),directByPerson=new Map(directThreads.map(t=>[Number(t.person.id),t]));
+   const people=grouped.size?await User.findAll({where:{id:[...grouped.keys()]},attributes:attrs}):[];
+   for(const person of people){
+    const group=grouped.get(person.id),uniqueIds=[...new Set(group.courseIds)];
+    const where={userId:group.studentId,courseId:{[Op.in]:uniqueIds}};
+    const [last,unreadCount]=await Promise.all([
+     SupportMessage.findOne({where,order:[["createdAt","DESC"],["id","DESC"]]}),
+     SupportMessage.count({where:{...where,...(role==="teacher"?{senderRole:"user",isReadByTeacher:false}:{senderRole:"teacher",isReadByUser:false})}})
+    ]);
+    const directThread=directByPerson.get(Number(person.id));
+    if(!last&&!directThread)continue;
+    const latestDirect=directThread?.lastMessageAt&&(!last||new Date(directThread.lastMessageAt)>new Date(last.createdAt));
+    threads.push({key:"person-"+person.id,person,title:"Личная переписка",url:"/messages/direct/"+person.id,personRole:role==="user"?"Преподаватель":"Студент",unreadCount:unreadCount+(directThread?.unreadCount||0),lastMessage:latestDirect?directThread.lastMessage:last?(last.sticker?"Стикер":last.attachment?"Вложение":last.message):directThread?.lastMessage,lastMessageAt:latestDirect?directThread.lastMessageAt:last?.createdAt||directThread?.lastMessageAt});
+   }
+   for(const t of directThreads){if(!grouped.has(Number(t.person.id)))threads.push({...t,key:"person-"+t.person.id,url:"/messages/direct/"+t.person.id});}
+  }
+  threads.sort((a,b)=>new Date(b.lastMessageAt||0)-new Date(a.lastMessageAt||0));
+  res.json({threads});
+ }catch(error){console.error("Inbox:",error);res.status(500).json({message:"Не удалось загрузить диалоги"});}
 };
-
 module.exports = { inbox, myMessages, send, adminThreads, adminMessages, adminReply, courseStudentMessages, sendCourseStudentMessage, teacherCourseMessages, sendTeacherCourseMessage, unreadCount, toggleCourseMessageReaction };
