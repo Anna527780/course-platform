@@ -87,7 +87,7 @@ export default function CourseDialogue() {
     setContextMenu(null);
     setError("");
     try {
-      const url = direct ? (message.source === "course" ? (isTeacher ? `/support/teacher/courses/${message.courseId}/students/${personId}/messages/${message.originalId}/reactions` : `/support/courses/${message.courseId}/messages/${message.originalId}/reactions`) : `${endpoint}/${message.id}/reactions`) : isTeacher
+      const url = direct ? (message.source === "course" ? (thread?.person?.role === "user" ? `/support/teacher/courses/${message.courseId}/students/${personId}/messages/${message.originalId}/reactions` : `/support/courses/${message.courseId}/messages/${message.originalId}/reactions`) : `${endpoint}/${message.id}/reactions`) : isTeacher
         ? `/support/teacher/courses/${courseId}/students/${studentId}/messages/${message.id}/reactions`
         : `/support/courses/${courseId}/messages/${message.id}/reactions`;
       const { data } = await api.patch(url, { emoji });
