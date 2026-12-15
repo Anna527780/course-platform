@@ -10,7 +10,7 @@ import {
 import "./LessonPage.css";
 import Breadcrumbs from "./Breadcrumbs";
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api")
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "https://course-platform-backend-k3j8.onrender.com/api")
   .replace(/\/api\/?$/, "");
 
 const mediaUrl = (value) =>
