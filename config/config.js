@@ -15,5 +15,13 @@ module.exports = {
     ...config,
     database: "course_platform_test",
   },
-  production: { ...config },
+  production: {
+    ...config,
+    dialectOptions: {
+      ssl: {
+        require: true,
+        rejectUnauthorized: false,
+      },
+    },
+  },
 };
