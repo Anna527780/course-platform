@@ -1,4 +1,4 @@
-import Avatar from "./Avatar";
+import Avatar, { mediaSource } from "./Avatar";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "./api";
@@ -84,7 +84,7 @@ export default function CourseOverviewPage({ userRole }) {
       <div className="course-overview-container">
         <Breadcrumbs items={[{ label: "Каталог курсов", to: "/" }, { label: course.title }]} />
         <section className="course-overview-hero">
-          {course.imageUrl ? <img src={mediaUrl(course.imageUrl)} alt="" /> : <div className="course-overview-placeholder" />}
+          {course.imageUrl ? <img src={mediaSource(course.imageUrl)} alt="" /> : <div className="course-overview-placeholder" />}
           <div className="course-overview-hero-content">
             <span className="course-overview-eyebrow">ОНЛАЙН-КУРС</span>
             <div className="course-overview-title-row"><h1>{course.title}</h1>
@@ -113,7 +113,7 @@ export default function CourseOverviewPage({ userRole }) {
             <ol className="course-overview-lessons">
               {lessons.map((lesson, index) => (
                 <li key={lesson.id}>
-                  {lesson.imageUrl && <img className="overview-lesson-thumb" src={mediaUrl(lesson.imageUrl)} alt="" />}
+                  {lesson.imageUrl && <img className="overview-lesson-thumb" src={mediaSource(lesson.imageUrl)} alt="" />}
                   <span className="course-overview-lesson-number">{String(index + 1).padStart(2, "0")}</span>
                   {userRole === "admin" ? <Link to={`/courses/${courseId}/lessons/${lesson.id}`} style={{color:"inherit",textDecoration:"none",flex:1}}>{lesson.title}</Link> : <span>{lesson.title}</span>}
                   {userRole === "admin" ? deleteButton("lesson-deletions", lesson, "Удалить урок") : canOpenChat && <small>Доступен участникам</small>}
