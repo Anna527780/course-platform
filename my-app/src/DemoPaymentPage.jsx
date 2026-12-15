@@ -90,7 +90,7 @@ export default function DemoPaymentPage() {
         <aside className="demo-payment-order">
           <h2>Ваш заказ</h2>
           <div className="demo-payment-course">
-            {course.imageUrl ? <img src={(import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "") + course.imageUrl} alt="" /> : <div className="demo-payment-course-placeholder" />}
+            {course.imageUrl ? <img src={(import.meta.env.VITE_API_URL || "https://course-platform-backend-k3j8.onrender.com/api").replace(/\/api\/?$/, "") + course.imageUrl} alt="" /> : <div className="demo-payment-course-placeholder" />}
             <div><strong>{course.title}</strong><small>{course.category || "Онлайн-курс"}</small></div>
           </div>
           <div className="demo-payment-price-row"><span>Стоимость курса</span><strong>{Number(course.price).toLocaleString("ru-RU")} руб.</strong></div>
