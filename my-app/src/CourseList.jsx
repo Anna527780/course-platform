@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchCourses, addCourse, fetchProfile } from "./api";
 import "./CourseList.css";
+import { mediaSource } from "./Avatar";
 
 const ALL_CATEGORIES = [
   "Все направления",
@@ -263,7 +264,7 @@ export default function CourseList() {
                     className="card-image"
                     style={{
                       backgroundImage: course.imageUrl
-                        ? `url(http://localhost:3000${course.imageUrl})`
+                        ? `url(${mediaSource(course.imageUrl)})`
                         : "none",
                       backgroundSize: "cover",
                       backgroundPosition: "center",
