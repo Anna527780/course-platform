@@ -2,7 +2,6 @@ import Avatar from "./Avatar";
 import api from "./api";
 import "./AvatarEditor.css";
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import ProfileSidebar from "./ProfileSidebar";
 import Breadcrumbs from "./Breadcrumbs";
 import "./AccountPages.css";
@@ -97,13 +96,7 @@ const Profile = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await axios.get(
-          "http://localhost:3000/api/auth/profile",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
-        );
+        const response = await api.get("/auth/profile");
         const user = response.data.user;
         setUserData(user);
 
@@ -132,10 +125,7 @@ const Profile = () => {
 
   const handleSave = async () => {
     try {
-      const token = localStorage.getItem("token");
-      await axios.put("http://localhost:3000/api/auth/profile", userData, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await api.put("/auth/profile", userData);
       setSaved(true);
       window.dispatchEvent(new Event("profile-updated"));
 
