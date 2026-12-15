@@ -6,7 +6,7 @@ import "./AdminDashboard.css";
 import { LessonContent } from "./LessonPage";
 import "./LessonPage.css";
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "https://course-platform-backend-k3j8.onrender.com/api").replace(/\/api\/?$/, "");
 const mediaUrl = (value) => value && value.startsWith("/uploads/") ? API_ORIGIN + value : value;
 const videoEmbedUrl = (url) => {
   if (!url || url.startsWith("/uploads/")) return null;
@@ -175,7 +175,7 @@ export default function AdminDashboard() {
                       <span>Отправлено: {new Date(item.updatedAt || item.createdAt).toLocaleDateString("ru-RU")}</span>
                     </div>
                     {(activeTab === "courses" || activeTab === "deletions") && item.imageUrl && (
-                      <div className="admin-material-details"><button type="button" className="admin-preview-link" onClick={() => setPreviewImage("http://localhost:3000" + item.imageUrl)}>Посмотреть обложку курса</button></div>
+                      <div className="admin-material-details"><button type="button" className="admin-preview-link" onClick={() => setPreviewImage(mediaUrl(item.imageUrl))}>Посмотреть обложку курса</button></div>
                     )}
                     {["lessons", "lesson-deletions"].includes(activeTab) && (
                       <section className="admin-lesson-preview">
