@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://course-platform-backend-k3j8.onrender.com/api",
+  baseURL: import.meta.env.VITE_API_URL || "https://course-platform-backend-k3j8.onrender.com/api",
 });
 
 api.interceptors.request.use((config) => {
