@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import io from "socket.io-client";
 
-const socket = io("https://course-platform-backend-k3j8.onrender.com", { autoConnect: false });
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "https://course-platform-backend-k3j8.onrender.com/api").replace(/\/api\/?$/, "");
+const socket = io(API_ORIGIN, { autoConnect: false });
 
 const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
   const [message, setMessage] = useState("");
