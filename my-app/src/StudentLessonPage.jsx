@@ -7,7 +7,7 @@ import { LessonContent } from "./LessonPage";
 import "./LessonPage.css";
 import "./StudentCoursePage.css";
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "https://course-platform-backend-k3j8.onrender.com/api").replace(/\/api\/?$/, "");
 const mediaUrl = (value) => value && value.startsWith("/uploads/") ? API_ORIGIN + value : value;
 
 export default function StudentLessonPage() {
