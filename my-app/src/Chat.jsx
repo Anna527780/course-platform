@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import io from "socket.io-client";
 
-const socket = io("http://localhost:3000", { autoConnect: false });
+const socket = io("https://course-platform-backend-k3j8.onrender.com", { autoConnect: false });
 
 const Chat = ({ courseId, courseTitle, userEmail, onClose }) => {
   const [message, setMessage] = useState("");
