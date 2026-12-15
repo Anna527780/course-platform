@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-const origin = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/api\/?$/, "");
+const origin = (import.meta.env.VITE_API_URL || "https://course-platform-backend-k3j8.onrender.com/api").replace(/\/api\/?$/, "");
 export const mediaSource = value => value?.startsWith("/uploads/") ? origin + value : value;
 export default function Avatar({ src, size = 40, style, ...props }) {
   const [failed, setFailed] = useState(false);
